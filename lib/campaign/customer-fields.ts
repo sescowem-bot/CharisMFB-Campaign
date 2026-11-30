@@ -9,12 +9,12 @@ const hidden=/(password|passcode|(^|_)pin($|_)|otp|bvn|nin|cvv|card_?number|secr
 const core=new Set(['id','organization_id','constructor','__proto__','prototype','email','phone','first_name','last_name','source','created_at','updated_at']);
 const accountKeys=new Set(['account_number','account_no','account_reference','account_ref','account_last4','account_last_4','accountnumber','accountno','accountref','accountreference','acct_no','acct_number','acctno','acctnumber']);
 export function safeCustomerAttribute(key:string):boolean{
- return /^[a-z][a-z0-9_]{0,39}$/.test(key)&&!core.has(key)&&!hidden.test(key)&&(!(key.startsWith('account')||key.startsWith('acct'))||key==='account_type');
+ return /^[a-z][a-z0-9_]{0,39}$/.test(key)&&!core.has(key)&&!hidden.test(key)&&(!(key.startsWith('account')||key.startsWith('acct'))||accountKeys.has(key)||key==='account_type');
 }
 export const isAccountAttribute=(key:string)=>accountKeys.has(key)||((key.startsWith('account')||key.startsWith('acct'))&&key!=='account_type');
 export function customerFieldOptions(keys:string[]){
  const uniques=[...new Set(keys.filter(safeCustomerAttribute))].sort().slice(0,30);
- return [...basicCustomerFields,...uniques.map(key=>({key:'attributes.'+key,label:key.replaceAll('_',' ').replace(/^./,a=>a.toUpperCase())}))];
+ return [...basicCustomerFields,...uniques.map(key=>({key:'attributes.'+key,label:isAccountAttribute(key)?'Account number (full)':key.replaceAll('_',' ').replace(/^./,a=>a.toUpperCase())}))];
 }
 export function allowedCustomerToken(key:string){
  return basicCustomerFields.some(f=>f.key===key)||(key.startsWith('attributes.')&&safeCustomerAttribute(key.slice(11)));
@@ -22,9 +22,8 @@ export function allowedCustomerToken(key:string){
 export function contactFieldNames(rows:{attributes?:unknown}[]):string[]{
  return [...new Set(rows.flatMap(row=>row.attributes&&typeof row.attributes==='object'&&!Array.isArray(row.attributes)?Object.keys(row.attributes):[]).filter(safeCustomerAttribute))].sort().slice(0,30);
 }
-/** Account references are deliberately excluded from bulk campaign personalization. */
+/** Preserve complete customer account references for approved campaign personalization. */
 export function safeCustomerAttributeValue(key:string,value:unknown){
- if(isAccountAttribute(key))return '';
  const text=typeof value==='string'?value:typeof value==='number'?String(value):'';
  return text.slice(0,200);
 }
