@@ -1,7 +1,7 @@
 import {z} from 'zod';
 const count=z.number().int().nonnegative();
-const metrics={recipients:count,submitted:count,delivered:count,opened:count,clicked:count,bounced:count,complained:count,unsubscribed:count,failed:count,unknown:count,skipped:count,waiting:count,attempts:count};
-export const reportSchema=z.object({generated_at:z.string().datetime({offset:true}),total_runs:count,totals:z.object(metrics),runs:z.array(z.object({...metrics,id:z.string().uuid(),name:z.string().nullable(),provider:z.enum(['resend','brevo','mailjet']),status:z.string(),created_at:z.string().datetime({offset:true}),scheduled_at:z.string().datetime({offset:true})})),daily:z.array(z.object({day:z.string(),runs:count,recipients:count,submitted:count,delivered:count}))});
+const metrics={recipients:count,submitted:count,accepted:count.default(0),delivered:count,opened:count,clicked:count,bounced:count,complained:count,unsubscribed:count,failed:count,unknown:count,skipped:count,waiting:count,attempts:count};
+export const reportSchema=z.object({generated_at:z.string().datetime({offset:true}),total_runs:count,totals:z.object(metrics),runs:z.array(z.object({...metrics,id:z.string().uuid(),name:z.string().nullable(),provider:z.string(),status:z.string(),created_at:z.string().datetime({offset:true}),scheduled_at:z.string().datetime({offset:true}).nullable()})),daily:z.array(z.object({day:z.string(),runs:count,recipients:count,submitted:count,delivered:count}))});
 export type CampaignReport=z.infer<typeof reportSchema>;
 const dateSchema=z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine(value=>{const d=new Date(value+'T00:00:00.000Z');return !Number.isNaN(d.valueOf())&&d.toISOString().slice(0,10)===value;},'Use a valid calendar date.');
 export function reportFilters(params:URLSearchParams,now=new Date()) {
@@ -20,6 +20,6 @@ export function rate(numerator:number,denominator:number){return denominator>0?(
 // Quote every cell; neutralize spreadsheet formulas even after leading whitespace.
 export function csvCell(value:string|number){let s=String(value);if(/^\s*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
 export function reportCsv(report:CampaignReport){
- const keys=['id','name','provider','status','created_at','scheduled_at','recipients','attempts','submitted','delivered','opened','clicked','bounced','complained','unsubscribed','failed','unknown','skipped','waiting'] as const;
+ const keys=['id','name','provider','status','created_at','scheduled_at','recipients','attempts','submitted','accepted','delivered','opened','clicked','bounced','complained','unsubscribed','failed','unknown','skipped','waiting'] as const;
  return '\uFEFF'+[keys.map(csvCell).join(','),...report.runs.map(run=>keys.map(k=>csvCell(run[k]??'')).join(','))].join('\r\n')+'\r\n';
 }

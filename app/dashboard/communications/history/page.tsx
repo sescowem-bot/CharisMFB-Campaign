@@ -10,6 +10,7 @@ import {designSchema} from '@/lib/campaign/design';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {messageStatusLabel,deliverySummaryText} from '@/lib/direct/delivery-view';
 import {DirectRecipientOutcomes} from '@/components/direct-recipient-outcomes';
+import {DirectDeliveryRecoveryActions} from '@/components/direct-delivery-recovery-actions';
 import {Clock3,Mail,UsersRound,RefreshCcw,Copy} from 'lucide-react';
 export const dynamic='force-dynamic';
 export default async function DirectHistory({searchParams}:{searchParams:Promise<{id?:string}>}){
@@ -18,13 +19,13 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  const [{data:canManage},{data:isAdmin},{data:message}]=await Promise.all([db.rpc('charis_direct_can_manage_history',{p_org:org}),db.rpc('charis_direct_is_admin',{p_org:org}),db.from('charis_direct_messages').select('id,title,subject,body,channel,purpose,product,status,recipient_count,created_at,archived_at,design,scheduled_at,created_by').eq('organization_id',org).eq('id',id.data).maybeSingle()]);
  if(!message)redirect('/dashboard/communications');
  let {data:rows,error}=await db.from('charis_direct_recipients')
-  .select('status,provider,error_code,updated_at,delivery_batch')
+  .select('id,recipient_email,provider_message_id,status,provider,error_code,updated_at,delivery_batch,retry_attempts')
   .eq('organization_id',org).eq('message_id',id.data).order('delivery_batch',{ascending:true}).order('updated_at',{ascending:true});
  if(error&&['42703','PGRST204'].includes(error.code||'')){
   const legacy=await db.from('charis_direct_recipients')
-   .select('status,provider,error_code,updated_at')
+   .select('id,recipient_email,provider_message_id,status,provider,error_code,updated_at')
    .eq('organization_id',org).eq('message_id',id.data);
-  rows=(legacy.data||[]).map(x=>({...x,delivery_batch:null}));
+  rows=(legacy.data||[]).map(x=>({...x,delivery_batch:null,retry_attempts:0}));
   error=legacy.error;
  }
  const {data:branding}=message.design?await db.from('organization_branding').select('display_name,postal_address,primary_color').eq('organization_id',org).maybeSingle():{data:null};
@@ -58,6 +59,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  <section className="panel">
   <div className="workspace-heading"><h2>Delivery results</h2><Link className="inline-link" href={'/dashboard/communications/history?id='+message.id}><RefreshCcw size={15}/> Refresh results</Link></div>
   <p role="status" className="charis-delivery-summary">{deliverySummaryText(totals)}</p>
+  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={(rows||[]).filter(row=>row.status==='pending').length}/>}
   {phases.length>1&&<div className="charis-delivery-kpis" aria-label="Delivery groups of 50">
    {phases.map(phase=>{
     const items=(rows||[]).filter(r=>r.delivery_batch===phase);
@@ -76,7 +78,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
   </div>
   <p className="charis-delivery-explain"><strong>How to interpret these figures:</strong> Accepted means the email provider received the request. It does not prove inbox delivery or that the customer read the message. Delivered is shown only when the provider reports it. Not all providers report delivery events.</p>
   {error?<p className="feedback-error" role="alert">Unable to load recipient outcomes. Refresh this page or contact your administrator.</p>:
-   <DirectRecipientOutcomes rows={rows||[]}/>}
+   <DirectRecipientOutcomes rows={rows||[]} messageId={message.id} canManage={canManage===true}/>}
  </section>
  </WorkspaceShell>;
 }

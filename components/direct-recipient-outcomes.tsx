@@ -1,33 +1,78 @@
 'use client';
 import {useMemo,useState} from 'react';
-import {Search,RefreshCcw} from 'lucide-react';
+import {useRouter} from 'next/navigation';
+import {Search,RefreshCcw,RotateCcw} from 'lucide-react';
 import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
 
-type Outcome={status:string;provider:string|null;error_code:string|null;updated_at:string};
-export function DirectRecipientOutcomes({rows}:{rows:Outcome[]}){
+type Outcome={id:string;recipient_email:string|null;provider_message_id:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
+const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce','email_domain_validation_unknown']);
+function maskEmail(value:string|null){
+ if(!value)return 'Email unavailable';
+ const [local,domain]=value.split('@');
+ if(!domain)return value;
+ return (local.length<3?local[0]+'*':local.slice(0,2)+'***')+'@'+domain;
+}
+function reasonLabel(value:string|null){
+ if(!value)return 'No reason supplied';
+ return value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
+}
+export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:Outcome[];messageId:string;canManage?:boolean}){
+ const router=useRouter();
  const [filter,setFilter]=useState('all');
  const [search,setSearch]=useState('');
+ const [busy,setBusy]=useState<string|null>(null);
+ const [notice,setNotice]=useState('');
+ const eligible=rows.filter(r=>r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce'));
  const outcomes=useMemo(()=>rows.filter(r=>{
   const statusOk=filter==='all'||r.status===filter;
-  const searchOk=[r.provider||'',r.status,r.error_code||''].join(' ').toLowerCase().includes(search.toLowerCase());
+  const searchOk=[r.recipient_email||'',r.provider||'',r.status,r.error_code||''].join(' ').toLowerCase().includes(search.toLowerCase());
   return statusOk&&searchOk;
  }),[rows,filter,search]);
  const options=[...new Set(rows.map(r=>r.status))].sort();
+ async function retry(recipientIds?:string[]){
+  const targetCount=recipientIds?.length||eligible.length;
+  if(!window.confirm(`Queue ${targetCount} failed recipient(s) for a controlled retry? Accepted, uncertain, hard-bounced, invalid and suppressed addresses will not be resent.`))return;
+  const key=recipientIds?.[0]||'all';
+  setBusy(key);setNotice('');
+  try{
+   const response=await fetch('/api/communications/retry-recipient',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messageId,...(recipientIds?{recipientIds}:{allEligible:true})}),cache:'no-store'});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok&&!(response.status===503&&data.queued))throw new Error(data.error||'The retry could not be queued.');
+   setNotice(recipientIds?.length===1
+    ?data.processed? 'Recipient retry processed. Refresh to see the provider result.': 'Recipient safely queued for retry; the worker will process it when eligible.'
+    :`${data.requeued||0} eligible recipients queued for retry. Accepted, uncertain, invalid and suppressed addresses were excluded.`);
+   router.refresh();
+  }catch(error){setNotice(error instanceof Error?error.message:'Retry failed.');}
+  finally{setBusy(null);}
+ }
  return <div className="charis-outcomes">
+  {canManage&&eligible.length>0&&<div className="charis-retry-toolbar">
+   <div><strong>{eligible.length} safely retryable</strong><p className="muted">Only definite temporary or preparation failures can be retried. Accepted and hard-bounced emails are excluded.</p></div>
+   <button className="btn secondary" type="button" disabled={busy!==null} onClick={()=>retry()}>
+    <RotateCcw size={15}/>{busy==='all'?'Queueing…':'Retry all eligible'}
+   </button>
+  </div>}
+  {notice&&<p className="muted" role="status">{notice}</p>}
   <div className="charis-history-tools">
-   <label className="charis-history-search"><Search size={17}/><input aria-label="Search delivery outcomes" value={search} placeholder="Search status, provider or error code…" onChange={e=>setSearch(e.target.value)}/></label>
+   <label className="charis-history-search"><Search size={17}/><input aria-label="Search delivery outcomes" value={search} placeholder="Search email, status, provider or error…" onChange={e=>setSearch(e.target.value)}/></label>
    <label className="charis-history-filter">Status<select aria-label="Filter delivery outcomes" value={filter} onChange={e=>setFilter(e.target.value)}>
     <option value="all">All outcomes</option>{options.map(v=><option key={v} value={v}>{recipientStatusLabel(v)}</option>)}
    </select></label>
   </div>
   <p className="charis-history-count" role="status">{outcomes.length} of {rows.length} recipient outcomes shown. Refresh the page for the latest provider reports.</p>
   {outcomes.length?<div className="table-scroll"><table className="admin-table charis-history-table">
-   <thead><tr><th>Status</th><th>Provider</th><th>Reason (where available)</th><th>Last update (WAT)</th></tr></thead>
-   <tbody>{outcomes.map((r,i)=><tr key={i}><td><span className={'charis-history-status charis-history-status-'+(['pending','sending'].includes(r.status)?'pending':['delivered','accepted'].includes(r.status)?'done':['failed','bounced','blocked','unknown','complained'].includes(r.status)?'review':'neutral')}>{recipientStatusLabel(r.status)}</span></td>
-    <td>{r.provider||'Not assigned'}</td>
-    <td>{['failed','unknown','skipped','bounced','complained','unsubscribed','blocked'].includes(r.status)?r.error_code||'No reason supplied':'—'}</td>
-    <td>{new Date(r.updated_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})}</td></tr>)}</tbody>
+   <thead><tr><th>Customer email</th><th>Status</th><th>Provider</th><th>Reason</th><th>Retries</th><th>Last update (WAT)</th>{canManage&&<th>Action</th>}</tr></thead>
+   <tbody>{outcomes.map(r=>{
+    const canRetry=canManage&&r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce');
+    return <tr key={r.id}><td>{maskEmail(r.recipient_email)}</td><td><span className={'charis-history-status charis-history-status-'+(['pending','sending'].includes(r.status)?'pending':['delivered','accepted'].includes(r.status)?'done':['failed','bounced','blocked','unknown','complained'].includes(r.status)?'review':'neutral')}>{recipientStatusLabel(r.status)}</span></td>
+     <td>{r.provider||'Not assigned'}</td>
+     <td>{['failed','unknown','skipped','bounced','complained','unsubscribed','blocked'].includes(r.status)?reasonLabel(r.error_code):'—'}</td>
+     <td>{r.retry_attempts||0}</td>
+     <td>{new Date(r.updated_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})}</td>
+     {canManage&&<td>{canRetry?<button className="btn secondary" type="button" disabled={busy!==null} onClick={()=>retry([r.id])}><RotateCcw size={14}/>{busy===r.id?'Retrying…':'Retry'}</button>:<span className="muted">—</span>}</td>}
+    </tr>;
+   })}</tbody>
   </table></div>:<div className="charis-history-empty"><RefreshCcw size={22}/><strong>No matching delivery outcomes</strong><span>Try another status or search.</span><button type="button" onClick={()=>{setFilter('all');setSearch('');}}>Clear filters</button></div>}
  </div>;
 }

@@ -430,3 +430,26 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .charis-paragraph-spacing-controls label{display:grid;gap:6px;font-size:12px;font-weight:700;color:#443a5c}
 .charis-paragraph-spacing-controls input[type=range]{width:100%;accent-color:#40239a}
 @media(max-width:680px){.charis-gjs-quick-format{padding:11px}.charis-gjs-quick-format-buttons button{min-height:46px;flex-direction:column;gap:2px}.charis-gjs-quick-format-buttons button span{font-size:11px}}
+
+
+/* Campaign dashboard PDF export: print the report itself, not application chrome. */
+.campaign-report-print-header{display:none}
+@media print{
+  @page{size:A4 landscape;margin:12mm}
+  html,body{background:#fff!important;color:#17152a!important}
+  body *{visibility:hidden!important}
+  .campaign-report-print,.campaign-report-print *{visibility:visible!important}
+  .campaign-report-print{position:absolute!important;inset:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+  .campaign-report-print-header{display:block!important;margin:0 0 18px!important;padding:0 0 12px!important;border-bottom:2px solid #40239a!important}
+  .campaign-report-print-header h1{font-size:22px!important;margin:0 0 5px!important;color:#352078!important}
+  .campaign-report-print-header p{margin:0 0 5px!important;font-size:12px!important}
+  .campaign-report-print-header small{font-size:10px!important;color:#5d5870!important}
+  .campaign-report-print .report-filters,.campaign-report-print .report-pagination,.campaign-report-print .report-print-action,.campaign-report-print .report-empty .btn{display:none!important}
+  .campaign-report-print .panel,.campaign-report-print .audience-kpi{break-inside:avoid!important;box-shadow:none!important}
+  .campaign-report-print .report-table-wrap{overflow:visible!important}
+  .campaign-report-print .report-table{width:100%!important;font-size:8px!important}
+  .campaign-report-print .report-table th,.campaign-report-print .report-table td{padding:4px!important}
+  .campaign-report-print .report-chart-row{break-inside:avoid!important}
+  .campaign-report-print a{color:#352078!important;text-decoration:none!important}
+  .campaign-report-print .report-metrics{break-inside:avoid!important}
+}

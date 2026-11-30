@@ -2,6 +2,7 @@
 import {revalidatePath} from 'next/cache';
 import {z} from 'zod';
 import {contactsAccess,organizationIdSchema} from '@/lib/contacts/access';
+import {validateEmailAddress} from '@/lib/email/address-check';
 export type FormResult = {success?: string; error?: string};
 /** Bank-authorised contact management with staff-friendly feedback. */
 function contactActionMessage(message?:string, code?:string):string {
@@ -66,6 +67,11 @@ export async function saveContact(_:FormResult,form:FormData):Promise<FormResult
   if(!authorized)return {error:'You do not have permission to manage customers. Please contact your administrator.'};
   const {error}=await db.rpc('charis_save_contact_with_details',{p_org:data.organization_id,p_id:data.contact_id||null,p_first:data.first_name,p_last:data.last_name,p_email:data.email,p_phone:data.phone,p_consent:data.consent_status,p_evidence:data.consent_evidence,p_details:details});
   if(error)return {error:contactActionMessage(error.message,error.code)};
+  if(data.email){
+   const checked=await validateEmailAddress(data.email);
+   const {error:validationError}=await db.rpc('charis_contact_email_validation_batch_093',{p_org:data.organization_id,p_items:[{email:checked.email,status:checked.status,reason:checked.reason,validated_at:checked.validated_at}]});
+   if(validationError)return {success:'Contact saved. Email validation is pending; validate it again before sending.'};
+  }
   revalidatePath('/dashboard/contacts');return {success:'Contact saved successfully.'};
  }catch{return {error:'Unable to save contact'};}
 }

@@ -7,8 +7,9 @@ import {reservePreferenceLink} from '@/lib/preferences/tokens';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {directEmailReadiness} from '@/lib/direct/readiness';
 import {isCharisSenderDomain,isCharisSenderEmail} from '@/lib/email/charis-sender';
+import {validateEmailAddress} from '@/lib/email/address-check';
 
-type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null};
+type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null;retry_attempts:number};
 type Message={id:string;organization_id:string;subject:string;body:string;design:unknown|null;channel:'email'|'sms';purpose:string;status:string;cc_emails?:string[];bcc_emails?:string[]};
 const charisOrg=()=>process.env.SINGLE_COMPANY_ORG_ID||'';
 const preparedOrigin=()=>{const origin=new URL(process.env.NEXT_PUBLIC_APP_URL||'');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash)throw Error('Set NEXT_PUBLIC_APP_URL to an HTTPS origin without a path');return origin;};
@@ -27,19 +28,24 @@ export async function sendDirectSms(text:string,phone:string):Promise<{status:'a
 }
 
 /** Claims one recipient atomically. No replay of sending/unknown outcomes. */
-export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}){
+export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;recipient?:string}){
  const outcomes:Record<string,number>={};let processed=0;
  if(process.env.CHARIS_SIMPLE_SENDING_ENABLED!=='true'||process.env.EMAIL_DELIVERY_ENABLED!=='true')return {processed,outcomes:{disabled:1}};
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
  const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||5),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
+ const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
-  const {data:claimed,error:claimError}=await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
+  const claim=scope?.recipient
+   ?await db.rpc('charis_direct_claim_093',{p_org:scope.org,p_message:scope.message,p_recipient:scope.recipient})
+   :await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
+  const claimed=claim.data;
+  const claimError=claim.error;
   if(claimError)throw Error('Unable to claim communication safely: '+claimError.message);
   if(!claimed){outcomes.idle=(outcomes.idle||0)+1;return false;}
   processed++;
-  const {data:item,error:itemError}=await db.from('charis_direct_recipients').select('id,organization_id,message_id,contact_id,recipient_email,recipient_phone').eq('id',claimed).single();
+  const {data:item,error:itemError}=await db.from('charis_direct_recipients').select('id,organization_id,message_id,contact_id,recipient_email,recipient_phone,retry_attempts').eq('id',claimed).single();
   let provider='none',status:'accepted'|'failed'|'unknown'|'skipped'='failed',reason='preparation_failed',providerId:string|null=null;
   try{
    if(itemError||!item)throw Error('claimed_record_unavailable');
@@ -56,6 +62,11 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}
    if(contact.archived_at)throw Error('customer_archived');
    if(m.channel==='email'){
     if(!settings.email_enabled||!row.recipient_email||contact.email?.toLowerCase()!==row.recipient_email.toLowerCase())throw Error('email_destination_changed');
+    const addressCheck=await validateEmailAddress(row.recipient_email,recipientDomainCache);
+    const {error:validationWriteError}=await db.from('contacts').update({email_validation_status:addressCheck.status,email_validation_reason:addressCheck.reason,email_validated_at:addressCheck.validated_at}).eq('organization_id',row.organization_id).eq('id',row.contact_id);
+    if(validationWriteError)throw Error('email_validation_result_not_saved');
+    if(addressCheck.status==='invalid')throw Error('invalid_email_domain');
+    if(addressCheck.status==='unknown')throw Error('email_domain_validation_unknown');
     const {data:suppressed,error:suppError}=await db.from('email_suppressions').select('email,reason').eq('organization_id',row.organization_id).ilike('email',row.recipient_email).limit(1);
     if(suppError)throw Error('suppression_check_unavailable');
     // Respect all recorded opt-outs for manually composed Charis messages.
@@ -124,8 +135,13 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}
        if((used||0)+(legacyUsed||0)>=providerLimit.daily_limit)continue;
       }
       transportStarted=true;
-      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?')});
+      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
       status=result.status==='retry'?'failed':result.status;reason=result.reason;providerId=result.message||null;
+      if(result.reason==='provider_suppressed_recipient'){
+       const {error:suppressionWriteError}=await db.from('email_suppressions').insert({organization_id:row.organization_id,email:row.recipient_email.toLowerCase(),reason:'blocked'});
+       if(suppressionWriteError&&suppressionWriteError.code!=='23505')throw Error('provider_suppression_sync_failed');
+       status='skipped';reason='email_suppressed';
+      }
       if(status==='accepted'||status==='unknown')break;
       // Definitive rejection only; never fail over after a potentially accepted submission.
      }catch(e){
