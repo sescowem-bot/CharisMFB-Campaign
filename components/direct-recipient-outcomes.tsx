@@ -5,7 +5,7 @@ import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
 
 type Outcome={id:string;recipient_email:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
-const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429']);
+const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce']);
 function maskEmail(value:string|null){
  if(!value)return 'Email unavailable';
  const [local,domain]=value.split('@');
@@ -21,7 +21,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
  const [search,setSearch]=useState('');
  const [busy,setBusy]=useState<string|null>(null);
  const [notice,setNotice]=useState('');
- const eligible=rows.filter(r=>r.status==='failed'&&!r.provider_message_id&&retryableReasons.has(r.error_code||''));
+ const eligible=rows.filter(r=>r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce'));
  const outcomes=useMemo(()=>rows.filter(r=>{
   const statusOk=filter==='all'||r.status===filter;
   const searchOk=[r.recipient_email||'',r.provider||'',r.status,r.error_code||''].join(' ').toLowerCase().includes(search.toLowerCase());
@@ -44,7 +44,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
  }
  return <div className="charis-outcomes">
   {canManage&&eligible.length>0&&<div className="charis-retry-toolbar">
-   <div><strong>{eligible.length} safely retryable</strong><p className="muted">Only definite failures without a provider message ID can be retried.</p></div>
+   <div><strong>{eligible.length} safely retryable</strong><p className="muted">Only definite temporary or preparation failures can be retried. Accepted and hard-bounced emails are excluded.</p></div>
    <button className="btn secondary" type="button" disabled={busy!==null} onClick={()=>retry()}>
     <RotateCcw size={15}/>{busy==='all'?'Queueing…':'Retry all eligible'}
    </button>
@@ -60,7 +60,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
   {outcomes.length?<div className="table-scroll"><table className="admin-table charis-history-table">
    <thead><tr><th>Customer email</th><th>Status</th><th>Provider</th><th>Reason</th><th>Retries</th><th>Last update (WAT)</th>{canManage&&<th>Action</th>}</tr></thead>
    <tbody>{outcomes.map(r=>{
-    const canRetry=canManage&&r.status==='failed'&&!r.provider_message_id&&retryableReasons.has(r.error_code||'');
+    const canRetry=canManage&&r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce');
     return <tr key={r.id}><td>{maskEmail(r.recipient_email)}</td><td><span className={'charis-history-status charis-history-status-'+(['pending','sending'].includes(r.status)?'pending':['delivered','accepted'].includes(r.status)?'done':['failed','bounced','blocked','unknown','complained'].includes(r.status)?'review':'neutral')}>{recipientStatusLabel(r.status)}</span></td>
      <td>{r.provider||'Not assigned'}</td>
      <td>{['failed','unknown','skipped','bounced','complained','unsubscribed','blocked'].includes(r.status)?reasonLabel(r.error_code):'—'}</td>
