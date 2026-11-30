@@ -19,7 +19,7 @@ export function DirectDeliveryRecoveryActions({messageId,pendingCount=0}:{messag
       const data=await response.json().catch(()=>({}));
       if(!response.ok)throw new Error(data.error||'The requested delivery action could not be completed.');
       if(action==='reconcile'){
-        setNotice(`Checked ${data.checked} SendByte messages; recorded ${data.eventsRecorded} delivery events; ${data.failed} lookups failed.`);
+        setNotice(`Checked ${data.checked} SendByte messages; recorded ${data.eventsRecorded} delivery events; ignored ${data.ignored||0} unsupported events; ${data.failed} lookups failed.${data.moreMayRemain?' More than 500 messages may need reconciliation; run this action again after reviewing the updated results.':''}`);
       }else{
         const outcomes=Object.entries(data.outcomes||{}).map(([key,value])=>key+': '+value).join(', ');
         setNotice(`Processed ${data.processed} pending recipients across ${data.batches} batches. ${outcomes||'No eligible recipients were processed'}.${data.needsReview?' Processing stopped because an outcome needs provider review.':''}${data.moreMayRemain?' More pending recipients may remain; run the next batch when ready.':''}`);
