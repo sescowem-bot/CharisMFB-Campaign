@@ -6,7 +6,7 @@ import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
 
 type Outcome={id:string;recipient_email:string|null;provider_message_id:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
-const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce']);
+const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce','email_domain_validation_unknown']);
 function maskEmail(value:string|null){
  if(!value)return 'Email unavailable';
  const [local,domain]=value.split('@');
