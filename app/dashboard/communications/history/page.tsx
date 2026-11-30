@@ -59,7 +59,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  <section className="panel">
   <div className="workspace-heading"><h2>Delivery results</h2><Link className="inline-link" href={'/dashboard/communications/history?id='+message.id}><RefreshCcw size={15}/> Refresh results</Link></div>
   <p role="status" className="charis-delivery-summary">{deliverySummaryText(totals)}</p>
-  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id}/ >}
+  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id}/>}
   {phases.length>1&&<div className="charis-delivery-kpis" aria-label="Delivery groups of 50">
    {phases.map(phase=>{
     const items=(rows||[]).filter(r=>r.delivery_batch===phase);
