@@ -72,6 +72,8 @@ BEGIN
       )
       AND (r.provider_message_id IS NULL OR r.error_code='soft_bounce')
       AND (p_recipient_ids IS NULL OR r.id=ANY(p_recipient_ids))
+    ORDER BY r.updated_at,r.id
+    LIMIT 100
     FOR UPDATE
   ), logged AS (
     INSERT INTO public.charis_direct_retry_events_093(
