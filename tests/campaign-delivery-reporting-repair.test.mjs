@@ -161,5 +161,7 @@ test('campaign report reconciles audience, provider submissions and final delive
  assert.match(view,/notSubmittedExplanation/);
  assert.match(view,/These outcome groups account for all provider submissions/);
  assert.match(view,/otherSubmitted/);
+ assert.match(read('app/globals.css'),/report-track i\\.failed/);
+ assert.match(read('app/globals.css'),/report-track i\\.bounced/);
  assert.doesNotMatch(view,/remaining \{number\(notConfirmed\)\} submissions/);
 });
