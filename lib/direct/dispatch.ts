@@ -9,7 +9,7 @@ import {directEmailReadiness} from '@/lib/direct/readiness';
 import {isCharisSenderDomain,isCharisSenderEmail} from '@/lib/email/charis-sender';
 import {validateEmailAddress} from '@/lib/email/address-check';
 
-type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null};
+type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null;retry_attempts:number};
 type Message={id:string;organization_id:string;subject:string;body:string;design:unknown|null;channel:'email'|'sms';purpose:string;status:string;cc_emails?:string[];bcc_emails?:string[]};
 const charisOrg=()=>process.env.SINGLE_COMPANY_ORG_ID||'';
 const preparedOrigin=()=>{const origin=new URL(process.env.NEXT_PUBLIC_APP_URL||'');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash)throw Error('Set NEXT_PUBLIC_APP_URL to an HTTPS origin without a path');return origin;};
@@ -44,7 +44,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
   if(claimError)throw Error('Unable to claim communication safely: '+claimError.message);
   if(!claimed){outcomes.idle=(outcomes.idle||0)+1;return false;}
   processed++;
-  const {data:item,error:itemError}=await db.from('charis_direct_recipients').select('id,organization_id,message_id,contact_id,recipient_email,recipient_phone').eq('id',claimed).single();
+  const {data:item,error:itemError}=await db.from('charis_direct_recipients').select('id,organization_id,message_id,contact_id,recipient_email,recipient_phone,retry_attempts').eq('id',claimed).single();
   let provider='none',status:'accepted'|'failed'|'unknown'|'skipped'='failed',reason='preparation_failed',providerId:string|null=null;
   try{
    if(itemError||!item)throw Error('claimed_record_unavailable');
@@ -134,7 +134,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
        if((used||0)+(legacyUsed||0)>=providerLimit.daily_limit)continue;
       }
       transportStarted=true;
-      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?')});
+      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
       status=result.status==='retry'?'failed':result.status;reason=result.reason;providerId=result.message||null;
       if(status==='accepted'||status==='unknown')break;
       // Definitive rejection only; never fail over after a potentially accepted submission.
