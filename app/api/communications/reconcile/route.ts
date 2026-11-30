@@ -38,7 +38,7 @@ export async function POST(request:Request){
   try{parsed=requestSchema.parse(await request.json());}
   catch{return NextResponse.json({error:'A valid campaign reference is required'},{status:400});}
 
-  const apiKey=process.env.SENDBYTE_API_KEY||'';
+  const apiKey=process.env.SENDBYTE_READ_API_KEY||process.env.SENDBYTE_API_KEY||'';
   if(!apiKey)return NextResponse.json({error:'SendByte API access is not configured'},{status:503});
   const service=emailServiceDb();
   const {data:recipients,error:queryError}=await service.from('charis_direct_recipients')
