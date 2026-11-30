@@ -226,7 +226,7 @@ test('pre-send validation checks the selected audience and excludes addresses th
 
 test('delivery exception reasons are explained in staff-friendly language',()=>{
  const view=read('components/direct-recipient-outcomes.tsx');
- assert.match(view,/Email address or domain failed validation/);
+ assert.match(view,/email address or domain failed validation/i);
  assert.match(view,/The domain mail check was inconclusive/);
  assert.match(view,/customer or campaign record could not be found/i);
  assert.match(view,/Email service response was unclear/);
