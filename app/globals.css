@@ -617,3 +617,76 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
  .report-diagnostic-stats small{font-size:7px}.report-diagnostic-stats b{font-size:11px}
  .report-diagnostic>p{font-size:8px;line-height:1.5}
 }
+
+
+/* Concise Charis management report */
+.campaign-report-print{max-width:1240px;margin:0 auto;color:#17243a}
+.report-masthead{display:flex;align-items:center;justify-content:space-between;gap:22px;padding:16px 0 20px;border-bottom:1px solid #e4eaf2}
+.report-brand-lockup{display:flex;align-items:center;gap:16px;min-width:0}
+.report-brand-lockup img{display:block;width:154px;height:58px;object-fit:contain;object-position:left center}
+.report-brand-divider{height:42px;width:1px;background:#dce3ed}
+.report-brand-lockup>div:last-child strong{display:block;font-size:14px;letter-spacing:.5px;color:#142c4b}
+.report-brand-lockup>div:last-child small{display:block;margin-top:5px;font-size:9px;letter-spacing:1px;color:#78869a;font-weight:750}
+.report-masthead-meta{display:grid;gap:5px;text-align:right}
+.report-masthead-meta span{font-size:9px;letter-spacing:1.2px;font-weight:800;color:#72819a}
+.report-masthead-meta strong{font-size:12px;color:#243b5b}
+.report-controls{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:18px 0;padding:12px 15px;box-shadow:none}
+.report-filters{display:flex;align-items:end;gap:10px;margin:0;padding:0;box-shadow:none;background:transparent}
+.report-filters label{display:grid;gap:5px;font-size:11px;font-weight:700;color:#5c6c82}
+.report-filters input{min-height:39px;border:1px solid #d9e1eb;border-radius:8px;padding:7px 9px;background:#fff;color:#25364d}
+.report-filters .btn,.report-export-button{min-height:39px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.report-section{margin:22px 0}
+.report-section-heading{align-items:center}
+.report-section-heading h2,.report-panel-heading h2{font-size:18px;color:#18314f;letter-spacing:-.3px}
+.report-overline{color:#647b9a;font-size:9px;letter-spacing:1.15px}
+.report-period-label{font-size:11px;color:#65758a}
+.report-metrics{grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.report-kpi{border:1px solid #e2e8f0;border-radius:11px;padding:15px 17px;box-shadow:none}
+.report-kpi:before{top:12px;bottom:12px}
+.report-kpi-top{display:none}
+.report-kpi>span{display:block;color:#68788e;font-size:11px;font-weight:700}
+.report-kpi>strong{font-size:28px;margin:9px 0 4px;color:#173454}
+.report-kpi>small{font-size:10px;color:#8491a2}
+.report-kpi.tone-violet:before,.report-kpi.tone-indigo:before{background:#315da8}
+.report-kpi.tone-green:before{background:#23845f}
+.report-kpi.tone-blue:before{background:#4778b9}
+.report-kpi.tone-rose:before{background:#c14e50}
+.report-kpi.tone-amber:before{background:#bd8532}
+.report-kpi.tone-teal:before{background:#278d91}
+.report-analysis-grid{grid-template-columns:1.05fr .95fr;gap:14px;margin:16px 0}
+.report-panel{padding:19px;border:1px solid #e3e9f1;border-radius:12px;box-shadow:none}
+.report-panel-heading{margin-bottom:12px}
+.report-panel-heading p{font-size:11px;color:#7b899b}
+.report-funnel{gap:13px;margin-top:16px}
+.report-funnel-label{font-size:11px;color:#62738a}
+.report-funnel-label strong{font-size:12px;color:#1e3655}
+.report-track{height:8px;background:#edf1f6}
+.report-track i.queued{background:#9eacc0}
+.report-track i.submitted{background:#315da8}
+.report-track i.delivered{background:#24825e}
+.report-track i.failed{background:#bd4f4f}
+.report-track i.bounced{background:#c18a37}
+.report-track i.opened{background:#4778b9}
+.report-track i.clicked{background:#278d91}
+.report-footnote{font-size:10px;line-height:1.6;color:#7c8999;margin-top:14px}
+.report-engagement{margin:16px 0}
+.report-engagement>div:first-child{color:#5c6f86;font-size:11px}
+.report-engagement>div:first-child strong{color:#173454;font-size:16px}
+.report-engagement>small{font-size:10px;color:#77869a}
+.report-engagement-summary{border-top:1px solid #e8edf3;margin-top:18px;padding-top:13px}
+.report-engagement-summary strong{font-size:18px;color:#1b4a7c}
+.report-exceptions{margin:15px 0}
+.report-exception-total{font-size:19px;color:#b34d4d}
+.report-failure-list{display:grid;gap:0}
+.report-failure-row{display:flex;align-items:center;justify-content:space-between;gap:15px;padding:11px 0;border-top:1px solid #edf0f4}
+.report-failure-row>div{display:flex;align-items:center;gap:10px;min-width:0}
+.report-failure-row>div strong{font-size:12px;font-weight:650;color:#364b65}
+.report-failure-row>b{font-size:13px;color:#253b57}
+.report-outcome-tag{flex:0 0 auto;padding:4px 7px;border-radius:5px;font-size:9px;font-weight:800}
+.report-outcome-tag.is-failed{background:#fff0ef;color:#a6413e}
+.report-outcome-tag.is-bounced{background:#fff6e8;color:#94621f}
+.report-no-failures{font-size:12px;color:#60748a;padding:12px 0}
+.report-document-footer{border-top:1px solid #e4eaf1;color:#8190a3;font-size:8px;letter-spacing:.7px;margin-top:20px;padding:13px 0 5px}
+@media(max-width:900px){.report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.report-analysis-grid{grid-template-columns:1fr}}
+@media(max-width:600px){.report-masthead{align-items:flex-start;flex-direction:column}.report-masthead-meta{text-align:left}.report-brand-lockup img{width:118px;height:48px}.report-brand-divider{height:36px}.report-brand-lockup>div:last-child strong{font-size:11px}.report-brand-lockup>div:last-child small{font-size:8px}.report-controls{align-items:stretch;flex-direction:column}.report-filters{display:grid;grid-template-columns:1fr 1fr}.report-filters button{grid-column:1/-1}.report-export-button{width:100%}.report-kpi{padding:12px}.report-kpi>strong{font-size:23px}.report-failure-row>div{align-items:flex-start;flex-direction:column;gap:5px}.report-document-footer{gap:6px;flex-direction:column}}
+@media print{.report-controls{display:none!important}.campaign-report-print{max-width:none}.report-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}.report-analysis-grid{grid-template-columns:1.05fr .95fr}}

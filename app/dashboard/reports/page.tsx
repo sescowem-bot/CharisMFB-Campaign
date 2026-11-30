@@ -1,5 +1,4 @@
 import {CampaignReportView} from '@/components/campaign-report';
-import Link from 'next/link';
 import {redirect} from 'next/navigation';
 import {supabaseServer} from '@/lib/supabase/server';
 import {currentAccount} from '@/lib/auth/account';
@@ -9,40 +8,18 @@ export const dynamic='force-dynamic';
 export default async function Reports({searchParams}:{searchParams:Promise<Record<string,string|string[]|undefined>>}){
  const account=await currentAccount();if(!account)redirect('/login');
  if(!account.owner&&!account.permissions.includes('reports.view'))redirect('/dashboard');
- const org=account.workspace.id;
- const raw=await searchParams;
- const params=new URLSearchParams();
- // Reports always use the authenticated bank workspace. Never trust a user-provided org.
- params.set('org',org);
+ const org=account.workspace.id,raw=await searchParams,params=new URLSearchParams();params.set('org',org);
  for(const key of ['from','to','run','page'])if(typeof raw[key]==='string')params.set(key,raw[key]);
  let filters:ReturnType<typeof reportFilters>;
- try{filters=reportFilters(params);}catch{return <WorkspaceShell title="Campaign reports" org={org}>
-  <div className="panel"><h2>Check your report filters</h2><p>Use valid dates covering no more than 366 days and a valid campaign run.</p><Link className="btn secondary" href="/dashboard/reports">Reset filters</Link></div>
- </WorkspaceShell>;}
+ try{filters=reportFilters(params);}catch{return <WorkspaceShell title="Campaign reports" org={org}><div className="panel"><h2>Check your report dates</h2><p>Choose a valid date range of up to 366 days.</p></div></WorkspaceShell>;}
  const db=await supabaseServer();
- // Broadcasts use Resend's own queue, not the legacy recipient-dispatch worker.
- // Do not portray deliberately paused legacy snapshot rows as undelivered email.
- if(filters.run){
-  const {data:broadcast,error:broadcastError}=await db.from('charis_resend_broadcast_jobs')
-   .select('status,recipient_count,broadcast_id,last_error,created_at')
-   .eq('organization_id',org).eq('run_id',filters.run).maybeSingle();
-  if(!broadcastError&&broadcast){
-   const submitted=broadcast.status==='submitted';
-   const state:Record<string,string>={submitted:'Submitted to Resend',ready:'Ready to submit',building:'Preparing',preparing:'Preparing',submitting:'Checking submission',uncertain:'Needs review',failed:'Failed'};
-   return <WorkspaceShell title="Broadcast report" org={org} actions={<Link className="btn secondary" href="/dashboard/communications">Communications</Link>}>
-    <section className="panel"><h2>{state[broadcast.status]||'Broadcast status'}</h2>
-     <div className="audience-kpis"><div className="audience-kpi"><span>Recipients included</span><strong>{broadcast.recipient_count}</strong></div>
-     <div className="audience-kpi"><span>Provider submission</span><strong>{submitted?'Accepted':'Not confirmed'}</strong></div></div>
-     <p className="muted">{submitted?'Resend accepted the broadcast request.':'Review the provider outcome before taking another action.'} This is not proof of delivery to individual inboxes.</p>
-     {broadcast.last_error&&<p role="alert" className="feedback-error">{broadcast.last_error}</p>}
-     <p><a className="inline-link" href="https://resend.com/broadcasts" target="_blank" rel="noopener noreferrer">Open Resend broadcasts</a></p>
-     <p className="muted">Legacy queue counters are excluded here because this broadcast is processed by Resend, not by the old worker.</p>
-    </section>
-   </WorkspaceShell>;
-  }
- }
- const {data,error}=await db.rpc('campaign_analytics',reportArguments(filters));
- const parsed=reportSchema.safeParse(data);
- if(error||!parsed.success)return <WorkspaceShell org={org} title="Campaign reports"><div className="panel"><h2>Report unavailable</h2><p role="alert">Check that campaign analytics migration 010 is installed and your report permissions are active.</p><Link className="btn secondary" href="/dashboard/reports">Reset filters</Link></div></WorkspaceShell>;
- return <CampaignReportView filters={filters} report={parsed.data}/>;
+ const [analytics,detailResult]=await Promise.all([db.rpc('campaign_analytics',reportArguments(filters)),db.rpc('charis_campaign_report_detail_096',{p_org:org,p_from:filters.p_from,p_until:filters.p_until,p_run:filters.run})]);
+ const parsed=reportSchema.safeParse(analytics.data);
+ if(analytics.error||!parsed.success)return <WorkspaceShell org={org} title="Campaign reports"><div className="panel"><h2>Report unavailable</h2><p>Campaign reporting could not be loaded. Please try again.</p></div></WorkspaceShell>;
+ if(detailResult.error)return <WorkspaceShell org={org} title="Campaign reports"><div className="panel"><h2>Report details unavailable</h2><p>The reporting update is not active yet. Please try again shortly.</p></div></WorkspaceShell>;
+ const data=detailResult.data&&typeof detailResult.data==='object'?detailResult.data as Record<string,unknown>:{};
+ const rawE=data.engagement&&typeof data.engagement==='object'?data.engagement as Record<string,unknown>:{};
+ const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.floor(v)):0;
+ const detail={engagement:{open_events:num(rawE.open_events),unique_openers:num(rawE.unique_openers)||parsed.data.totals.opened,click_events:num(rawE.click_events),unique_clickers:num(rawE.unique_clickers)||parsed.data.totals.clicked},failure_reasons:Array.isArray(data.failure_reasons)?data.failure_reasons.filter((v):v is {outcome:string;reason:string;count:number}=>!!v&&typeof v==='object'&&typeof (v as any).outcome==='string'&&typeof (v as any).reason==='string'&&typeof (v as any).count==='number'):[]};
+ return <CampaignReportView filters={filters} report={parsed.data} detail={detail}/>;
 }

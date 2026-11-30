@@ -18,7 +18,7 @@ const eventTypes:Record<string,string>={
   'email.failed':'failed','failed':'failed',
   'email.delivery_delayed':'delayed','delivery_delayed':'delayed','delayed':'delayed',
   'email.opened':'opened','opened':'opened',
-  'email.clicked':'clicked','clicked':'clicked',
+  'email.clicked':'clicked','email.click':'clicked','email.link.clicked':'clicked','link.clicked':'clicked','click':'clicked','clicked':'clicked',
   'email.unsubscribed':'unsubscribe','unsubscribed':'unsubscribe','unsubscribe':'unsubscribe',
   'email.suppressed':'blocked','suppressed':'blocked','blocked':'blocked'
 };

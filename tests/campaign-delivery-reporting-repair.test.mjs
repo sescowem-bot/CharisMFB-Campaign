@@ -48,29 +48,46 @@ test('pending processing is separate from failed-recipient retry',()=>{
  assert.doesNotMatch(route,/\.from\('charis_direct_recipients'\)\.update/);
 });
 
-test('campaign dashboard offers print-to-PDF and spreadsheet export',()=>{
+test('management report is concise, bank-branded and exports a real PDF',()=>{
  const view=read('components/campaign-report.tsx');
  const action=read('components/report-export-actions.tsx');
+ const page=read('app/dashboard/reports/page.tsx');
+ const pdfRoute=read('app/api/reports/campaigns/pdf/route.ts');
+ const pdf=read('lib/analytics/report-pdf.ts');
  const css=read('app/globals.css');
- assert.match(view,/ReportExportActions/);
- assert.match(view,/Export CSV/);
- assert.match(view,/Recipient journey/);
- assert.match(view,/Engagement signals/);
- assert.match(view,/Campaign performance/);
- assert.match(view,/MANAGEMENT COMMENTARY/);
- assert.match(view,/What the results mean/);
- assert.match(view,/Recommended review/);
- assert.match(view,/Individual campaign assessment/);
- assert.match(view,/click activity is not evidenced/);
- assert.match(view,/How to read these figures/);
- assert.match(view,/CONFIDENTIAL · INTERNAL MANAGEMENT USE/);
- assert.match(action,/window\.print\(\)/);
- assert.match(css,/@media print/);
- assert.match(css,/Charis management-grade campaign intelligence dashboard/);
- assert.match(css,/report-exception-grid/);
- assert.match(css,/@page\{size:A4 landscape/);
+ assert.match(view,/charis-official-logo\\.png/);
+ assert.match(view,/Sent successfully/);
+ assert.match(view,/Total link clicks/);
+ assert.match(view,/Failed and bounced emails/);
+ assert.doesNotMatch(view,/Audience query|campaign runs|MANAGEMENT COMMENTARY|Individual campaign assessment|provider name/i);
+ assert.doesNotMatch(action,/window\\.print/);
+ assert.match(action,/Download PDF/);
+ assert.match(action,/href/);
+ assert.match(page,/charis_campaign_report_detail_096/);
+ assert.match(pdfRoute,/application\\/pdf/);
+ assert.match(pdfRoute,/charis-official-logo\\.png/);
+ assert.match(pdf,/buildCampaignReportPdf/);
+ assert.match(pdf,/Charis Microfinance Bank/);
+ assert.match(css,/Concise Charis management report/);
+ assert.match(css,/report-brand-lockup img/);
 });
-
+test('report detail migration counts click events separately from unique clickers',()=>{
+ const sql=read('supabase/migrations/096_charis_professional_campaign_reporting.sql');
+ assert.match(sql,/count\\(\\*\\) FILTER \\(WHERE event_type='clicked'\\)/);
+ assert.match(sql,/count\\(DISTINCT recipient_key\\) FILTER \\(WHERE event_type='clicked'\\)/);
+ assert.match(sql,/failure_reasons/);
+ assert.match(sql,/is_organization_member/);
+ assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|DROP TABLE/i);
+});
+test('SendByte click variants are accepted by webhooks and reconciliation',()=>{
+ const events=read('lib/delivery/events.ts');
+ const reconcile=read('app/api/communications/reconcile/route.ts');
+ assert.match(events,/'email\\.clicked':'clicked'/);
+ assert.match(events,/'email\\.click':'clicked'/);
+ assert.match(events,/'email\\.link\\.clicked':'clicked'/);
+ assert.match(reconcile,/'email\\.click':'clicked'/);
+ assert.match(reconcile,/'click':'clicked'/);
+});
 test('SendByte worker runs on schedule and relies on server-side send gates',()=>{
  const workflow=read('.github/workflows/charis-delivery-worker.yml');
  const route=read('app/api/worker/delivery/route.ts');
