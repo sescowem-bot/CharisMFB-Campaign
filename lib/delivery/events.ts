@@ -38,7 +38,7 @@ export function sendbyteEvent(raw:string,headers:Headers,secret:string):Delivery
  const data=payload.data&&typeof payload.data==='object'?payload.data as Record<string,unknown>:{};
  const type=String(payload.type||payload.event||''),message=String(data.id||data.email_id||data.message_id||'');
  if(!message)return null;
- const map:Record<string,string>={'email.sent':'accepted','email.delivered':'delivered','email.complained':'complaint','email.failed':'failed','email.delivery_delayed':'delayed','email.opened':'opened','email.clicked':'clicked','email.unsubscribed':'unsubscribe','email.suppressed':'blocked'};
+ const map:Record<string,string>={'email.sent':'accepted','email.delivered':'delivered','email.complained':'complaint','email.failed':'failed','email.delivery_delayed':'delayed','email.opened':'opened','email.clicked':'clicked','opened':'opened','clicked':'clicked','click':'clicked','email.unsubscribed':'unsubscribe','email.suppressed':'blocked'};
  let mapped=map[type];
  if(type==='email.bounced')mapped=String(data.bounce_type||'hard').toLowerCase()==='soft'?'soft_bounce':'bounce';
  if(!mapped)return null;
