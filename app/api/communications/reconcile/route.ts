@@ -12,7 +12,7 @@ const requestSchema=z.object({messageId:z.string().uuid()});
 const eventTypes:Record<string,string>={
   'email.sent':'accepted','sent':'accepted',
   'email.delivered':'delivered','delivered':'delivered',
-  'email.bounced':'bounce','bounced':'bounce','bounce':'bounce',
+  'bounced':'bounce','bounce':'bounce',
   'email.complained':'complaint','complained':'complaint','complaint':'complaint',
   'email.failed':'failed','failed':'failed',
   'email.delivery_delayed':'delayed','delivery_delayed':'delayed','delayed':'delayed',
@@ -63,13 +63,15 @@ export async function POST(request:Request){
         const detail=(body.data&&typeof body.data==='object'?body.data:body) as SendByteEmail;
         checked++;
         for(const event of Array.isArray(detail.events)?detail.events:[]){
-          const type=eventTypes[String(event.type||'').toLowerCase()];
+          const rawType=String(event.type||'').toLowerCase();
+          const bounceType=event.payload&&typeof event.payload==='object'?String((event.payload as Record<string,unknown>).bounce_type||'').toLowerCase():'';
+          const type=rawType==='email.bounced'?(bounceType==='soft'?'soft_bounce':'bounce'):eventTypes[rawType];
           const occurredAt=typeof event.created_at==='string'?new Date(event.created_at):null;
           if(!type||!occurredAt||Number.isNaN(occurredAt.getTime()))continue;
           const key=createHash('sha256').update(JSON.stringify([
             recipient.provider_message_id,event.type,event.created_at,event.payload||null
           ])).digest('hex');
-          const {error}=await service.rpc('charis_direct_event_060',{
+          const {error}=await service.rpc('charis_direct_event_093',{
             p_provider:'sendbyte',p_key:key,p_message:recipient.provider_message_id,
             p_type:type,p_time:occurredAt.toISOString()
           });
