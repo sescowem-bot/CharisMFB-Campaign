@@ -87,6 +87,18 @@ test('SendByte click variants are accepted by webhooks and reconciliation',()=>{
  assert.ok(reconcile.includes("'email.click':'clicked'"));
  assert.ok(reconcile.includes("'click':'clicked'"));
 });
+test('report activity sync retrieves SendByte timelines in controlled batches',()=>{
+ const route=read('app/api/reports/campaigns/sync/route.ts');
+ const action=read('components/report-export-actions.tsx');
+ const view=read('components/campaign-report.tsx');
+ assert.ok(route.includes('api.sendbyte.africa/v1/emails/'));
+ assert.ok(route.includes('recordProviderEvent'));
+ assert.ok(route.includes('email.clicked'));
+ assert.ok(route.includes('range(input.offset,input.offset+99)'));
+ assert.ok(route.includes('sameOrigin'));
+ assert.ok(action.includes('Sync activity'));
+ assert.ok(view.includes('ReportSyncAction'));
+});
 test('SendByte worker runs on schedule and relies on server-side send gates',()=>{
  const workflow=read('.github/workflows/charis-delivery-worker.yml');
  const route=read('app/api/worker/delivery/route.ts');

@@ -22,7 +22,7 @@ export async function buildCampaignReportPdf(report:CampaignReport,detail:Detail
  const logo=await sharp(logoBytes).resize({width:300,height:110,fit:'inside'}).flatten({background:'#ffffff'}).removeAlpha().raw().toBuffer({resolveWithObject:true});
  const imageData=deflateSync(logo.data);
  const cmds:string[]=[];
- const t=report.totals,e=detail.engagement,sent=t.submitted,failed=Math.max(0,t.recipients-sent-t.waiting-t.unknown);
+ const t=report.totals,e=detail.engagement,sent=t.submitted,failed=t.failed;
  // Bank identity and report heading.
  cmds.push('q 122 0 0 45 40 526 cm /Im1 Do Q');
  label(cmds,185,553,9,'CHARIS MICROFINANCE BANK LTD',blue,true);
@@ -80,7 +80,7 @@ export async function buildCampaignReportPdf(report:CampaignReport,detail:Detail
  const pageId=put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 842 595] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << /Im1 5 0 R >> >> /Contents '+streamId+' 0 R >>');
  objects[1]=Buffer.from('<< /Type /Pages /Kids ['+pageId+' 0 R] /Count 1 >>','binary');
  const header=Buffer.from('%PDF-1.4\n%CharisReport\n','binary');
- const chunks=[header];let offset=header.length;const offsets=[0];
+ const chunks:Buffer<ArrayBufferLike>[]=[header];let offset=header.length;const offsets=[0];
  objects.forEach((obj,i)=>{offsets.push(offset);const head=Buffer.from((i+1)+' 0 obj\n','binary'),tail=Buffer.from('\nendobj\n','binary');chunks.push(head,obj,tail);offset+=head.length+obj.length+tail.length;});
  const xrefOffset=offset;
  let xref='xref\n0 '+(objects.length+1)+'\n0000000000 65535 f \n';
