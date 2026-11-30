@@ -7,6 +7,7 @@ import {reservePreferenceLink} from '@/lib/preferences/tokens';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {directEmailReadiness} from '@/lib/direct/readiness';
 import {isCharisSenderDomain,isCharisSenderEmail} from '@/lib/email/charis-sender';
+import {validateEmailAddress} from '@/lib/email/address-check';
 
 type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null};
 type Message={id:string;organization_id:string;subject:string;body:string;design:unknown|null;channel:'email'|'sms';purpose:string;status:string;cc_emails?:string[];bcc_emails?:string[]};
@@ -27,7 +28,7 @@ export async function sendDirectSms(text:string,phone:string):Promise<{status:'a
 }
 
 /** Claims one recipient atomically. No replay of sending/unknown outcomes. */
-export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}){
+export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;recipient?:string}){
  const outcomes:Record<string,number>={};let processed=0;
  if(process.env.CHARIS_SIMPLE_SENDING_ENABLED!=='true'||process.env.EMAIL_DELIVERY_ENABLED!=='true')return {processed,outcomes:{disabled:1}};
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
@@ -35,7 +36,11 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}
  const checkedDomains=new Map<string,Promise<boolean>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
-  const {data:claimed,error:claimError}=await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
+  const claim=scope?.recipient
+   ?await db.rpc('charis_direct_claim_093',{p_org:scope.org,p_message:scope.message,p_recipient:scope.recipient})
+   :await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
+  const claimed=claim.data;
+  const claimError=claim.error;
   if(claimError)throw Error('Unable to claim communication safely: '+claimError.message);
   if(!claimed){outcomes.idle=(outcomes.idle||0)+1;return false;}
   processed++;
@@ -56,6 +61,11 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string}
    if(contact.archived_at)throw Error('customer_archived');
    if(m.channel==='email'){
     if(!settings.email_enabled||!row.recipient_email||contact.email?.toLowerCase()!==row.recipient_email.toLowerCase())throw Error('email_destination_changed');
+    const addressCheck=await validateEmailAddress(row.recipient_email);
+    const {error:validationWriteError}=await db.from('contacts').update({email_validation_status:addressCheck.status,email_validation_reason:addressCheck.reason,email_validated_at:addressCheck.validated_at}).eq('organization_id',row.organization_id).eq('id',row.contact_id);
+    if(validationWriteError)throw Error('email_validation_result_not_saved');
+    if(addressCheck.status==='invalid')throw Error('invalid_email_domain');
+    if(addressCheck.status==='unknown')throw Error('email_domain_validation_unknown');
     const {data:suppressed,error:suppError}=await db.from('email_suppressions').select('email,reason').eq('organization_id',row.organization_id).ilike('email',row.recipient_email).limit(1);
     if(suppError)throw Error('suppression_check_unavailable');
     // Respect all recorded opt-outs for manually composed Charis messages.
