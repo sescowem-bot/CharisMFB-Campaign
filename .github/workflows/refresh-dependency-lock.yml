@@ -1,0 +1,28 @@
+name: Refresh patched dependency lockfile
+on:
+  push:
+    branches:
+      - fix/campaign-delivery-reporting
+permissions:
+  contents: write
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Regenerate lockfile from patched package versions
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Commit updated lockfile
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if ! git diff --quiet -- package-lock.json; then
+            git add package-lock.json
+            git commit -m "Refresh lockfile for patched dependencies"
+            git push
+          fi
