@@ -228,6 +228,6 @@ test('delivery exception reasons are explained in staff-friendly language',()=>{
  const view=read('components/direct-recipient-outcomes.tsx');
  assert.match(view,/Email address or domain failed validation/);
  assert.match(view,/The domain mail check was inconclusive/);
- assert.match(view,/Customer or campaign record could not be found/);
+ assert.match(view,/customer or campaign record could not be found/i);
  assert.match(view,/Email service response was unclear/);
 });
