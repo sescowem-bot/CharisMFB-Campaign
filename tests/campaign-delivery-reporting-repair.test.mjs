@@ -27,7 +27,7 @@ test('SendByte reconciliation uses the Full Access key and records into both del
  assert.match(route,/recordProviderEvent\('sendbyte'/);
  assert.match(recorder,/delivery_event/);
  assert.match(recorder,/charis_direct_event_093/);
- assert.match(route,/status',\['accepted','unknown'\]/);
+ assert.match(route,/status',\['accepted','delivered','unknown'\]/);
  assert.match(route,/limit\(500\)/);
  assert.match(route,/moreMayRemain/);
 });
@@ -35,6 +35,7 @@ test('SendByte reconciliation uses the Full Access key and records into both del
 test('SendByte reconciliation maps documented bounce and delivery lifecycle events',()=>{
  const route=read('app/api/communications/reconcile/route.ts');
  assert.match(route,/'email\.delivered':'delivered'/);
+ assert.match(route,/'email\.clicked':'clicked'/);
  assert.match(route,/rawType==='email\.bounced'/);
  assert.match(route,/bounceType==='soft'\?'soft_bounce':'bounce'/);
  assert.match(route,/created_at/);
@@ -87,6 +88,7 @@ test('SendByte soft bounces remain distinct from hard bounces and are not auto-s
  const recorder=read('lib/delivery/record-events.ts');
  assert.match(events,/bounce_type/);
  assert.match(events,/soft_bounce/);
+ assert.match(events,/'email\.clicked':'clicked'/);
  assert.match(sql,/event_type IN \([^)]*soft_bounce/);
  assert.match(sql,/error_code='soft_bounce'/);
  assert.match(sql,/charis_direct_event_060\(p_provider,p_key,p_message,p_type,p_time\)/);
