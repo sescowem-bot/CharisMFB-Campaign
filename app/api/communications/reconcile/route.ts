@@ -62,7 +62,7 @@ export async function POST(request:Request){
     .eq('message_id',parsed.messageId)
     .eq('provider','sendbyte')
     .not('provider_message_id','is',null)
-    .in('status',['accepted','unknown'])
+    .in('status',['accepted','delivered','unknown'])
     .order('created_at',{ascending:true})
     .limit(500);
   if(queryError)return NextResponse.json({error:'Unable to load provider message references'},{status:503});

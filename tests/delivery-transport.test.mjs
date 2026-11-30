@@ -41,7 +41,7 @@ test('SendByte campaign delivery uses a stable idempotency key and unsubscribe U
  assert.equal(result.status,'accepted');assert.equal(req.url,'https://api.sendbyte.africa/v1/emails');
  assert.equal(req.options.headers.Authorization,'Bearer sendbyte-secret');
  assert.equal(req.options.headers['X-SendByte-Idempotency-Key'],undefined);
- const body=JSON.parse(req.options.body);assert.deepEqual(body.to,[sendbyteInput.to]);assert.deepEqual(body.reply_to,[sendbyteInput.replyTo]);assert.equal(body.idempotency_key,'charis-campaign-'+sendbyteInput.id+'-0');assert.equal(body.list_unsubscribe.url,sendbyteInput.unsubscribe);
+ const body=JSON.parse(req.options.body);assert.deepEqual(body.to,[sendbyteInput.to]);assert.deepEqual(body.reply_to,[sendbyteInput.replyTo]);assert.equal(body.idempotency_key,'charis-campaign-'+sendbyteInput.id+'-0');assert.deepEqual(body.tracking,{opens:true,clicks:true});assert.equal(body.list_unsubscribe.url,sendbyteInput.unsubscribe);
 });
 test('SendByte webhook signatures authenticate the original body and reject tampering',()=>{
  const secret='sendbyte-webhook-secret-which-is-long-enough',timestamp=Math.floor(Date.now()/1000);
@@ -49,5 +49,8 @@ test('SendByte webhook signatures authenticate the original body and reject tamp
  const signature=createHmac('sha256',secret).update(timestamp+'.'+raw).digest('hex');
  const headers=new Headers({'sendbyte-signature':`t=${timestamp},v1=${signature}`});
  assert.equal(sendbyteEvent(raw,headers,secret).type,'delivered');
+ const clickRaw=JSON.stringify({id:'evt_click',type:'email.clicked',created_at:new Date().toISOString(),data:{email_id:'sendbyte-message',url:'https://example.com'}});
+ const clickSignature=createHmac('sha256',secret).update(timestamp+'.'+clickRaw).digest('hex');
+ assert.equal(sendbyteEvent(clickRaw,new Headers({'sendbyte-signature':`t=${timestamp},v1=${clickSignature}`}),secret).type,'clicked');
  assert.throws(()=>sendbyteEvent(raw+' ',headers,secret));
 });
