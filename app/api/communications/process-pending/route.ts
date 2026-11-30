@@ -1,3 +1,4 @@
+import {sameOrigin} from '@/lib/security/request';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
@@ -10,6 +11,7 @@ export const maxDuration=120;
 const requestSchema=z.object({messageId:z.string().uuid()});
 
 export async function POST(request:Request){
+  if(!sameOrigin(request))return NextResponse.json({error:'Cross-origin requests are not allowed'},{status:403});
   const account=await currentAccount();
   if(!account)return NextResponse.json({error:'Verified staff sign-in required'},{status:401});
   const db=await supabaseServer();
