@@ -20,6 +20,11 @@ export default async function Reports({searchParams}:{searchParams:Promise<Recor
  const data=detailResult.data&&typeof detailResult.data==='object'?detailResult.data as Record<string,unknown>:{};
  const rawE=data.engagement&&typeof data.engagement==='object'?data.engagement as Record<string,unknown>:{};
  const num=(v:unknown)=>typeof v==='number'&&Number.isFinite(v)?Math.max(0,Math.floor(v)):0;
- const detail={engagement:{open_events:num(rawE.open_events),unique_openers:num(rawE.unique_openers)||parsed.data.totals.opened,click_events:num(rawE.click_events),unique_clickers:num(rawE.unique_clickers)||parsed.data.totals.clicked},failure_reasons:Array.isArray(data.failure_reasons)?data.failure_reasons.filter((v):v is {outcome:string;reason:string;count:number}=>!!v&&typeof v==='object'&&typeof (v as any).outcome==='string'&&typeof (v as any).reason==='string'&&typeof (v as any).count==='number'):[]};
+ const failureRows=Array.isArray(data.failure_reasons)?data.failure_reasons.flatMap(value=>{
+  if(!value||typeof value!=='object')return [];
+  const row=value as Record<string,unknown>;
+  return typeof row.outcome==='string'&&typeof row.reason==='string'&&typeof row.count==='number'?[{outcome:row.outcome,reason:row.reason,count:row.count}]:[];
+ }):[];
+ const detail={engagement:{open_events:num(rawE.open_events),unique_openers:num(rawE.unique_openers)||parsed.data.totals.opened,click_events:num(rawE.click_events),unique_clickers:num(rawE.unique_clickers)||parsed.data.totals.clicked},failure_reasons:failureRows};
  return <CampaignReportView filters={filters} report={parsed.data} detail={detail}/>;
 }
