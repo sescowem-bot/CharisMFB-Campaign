@@ -99,7 +99,7 @@ test('retry attempts use a fresh provider idempotency key without replaying acce
  const transport=read('lib/delivery/transport.ts');
  const dispatch=read('lib/direct/dispatch.ts');
  const migration=read('supabase/migrations/093_charis_retry_and_email_validation.sql');
- assert.match(transport,/X-SendByte-Idempotency-Key/);
+ assert.match(transport,/idempotency_key:idempotencyKey/);
  assert.match(transport,/charis-campaign-\$\{input\.id\}-\$\{attempt\}/);
  assert.match(dispatch,/retry_attempts/);
  assert.match(migration,/retry_attempts<5/);
