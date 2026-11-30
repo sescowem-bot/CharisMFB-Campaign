@@ -94,7 +94,7 @@ test('report activity sync retrieves SendByte timelines in controlled batches',(
  assert.ok(route.includes('api.sendbyte.africa/v1/emails/'));
  assert.ok(route.includes('recordProviderEvent'));
  assert.ok(route.includes('email.clicked'));
- assert.ok(route.includes('range(input.offset,input.offset+99)'));
+ assert.ok(route.includes('range(input.offset,input.offset+39)'));
  assert.ok(route.includes('sameOrigin'));
  assert.ok(action.includes('Sync activity'));
  assert.ok(view.includes('ReportSyncAction'));

@@ -43,7 +43,7 @@ export async function POST(request:Request){
  const {data:recipients,error:recipientError}=await db.from('charis_direct_recipients')
   .select('provider_message_id').eq('organization_id',account.workspace.id).eq('provider','sendbyte')
   .in('message_id',ids).not('provider_message_id','is',null)
-  .order('created_at',{ascending:true}).range(input.offset,input.offset+99);
+  .order('created_at',{ascending:true}).range(input.offset,input.offset+39);
  if(recipientError)return NextResponse.json({error:'Recipient records could not be loaded.'},{status:503});
  let checked=0,eventsRecorded=0,failed=0,ignored=0;
  const rows=recipients||[];
@@ -51,7 +51,7 @@ export async function POST(request:Request){
   await Promise.all(rows.slice(i,i+5).map(async row=>{
    const messageId=String(row.provider_message_id||'');if(!messageId)return;
    try{
-    const response=await fetch('https://api.sendbyte.africa/v1/emails/'+encodeURIComponent(messageId),{method:'GET',headers:{Authorization:'Bearer '+apiKey,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(15000)});
+    const response=await fetch('https://api.sendbyte.africa/v1/emails/'+encodeURIComponent(messageId),{method:'GET',headers:{Authorization:'Bearer '+apiKey,Accept:'application/json'},cache:'no-store',signal:AbortSignal.timeout(12000)});
     if(!response.ok)throw new Error('Email activity lookup failed');
     const body=await response.json() as EmailDetail,detail=body.data&&typeof body.data==='object'?body.data:body;
     checked++;
@@ -63,5 +63,5 @@ export async function POST(request:Request){
    }catch{failed++;}
   }));
  }
- return NextResponse.json({checked,eventsRecorded,failed,ignored,nextOffset:input.offset+rows.length,moreMayRemain:rows.length===100});
+ return NextResponse.json({checked,eventsRecorded,failed,ignored,nextOffset:input.offset+rows.length,moreMayRemain:rows.length===40});
 }
