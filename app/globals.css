@@ -453,3 +453,121 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
   .campaign-report-print a{color:#352078!important;text-decoration:none!important}
   .campaign-report-print .report-metrics{break-inside:avoid!important}
 }
+
+
+/* Charis management-grade campaign intelligence dashboard */
+.campaign-report-print{max-width:1500px;margin:0 auto;color:#211b35}
+.report-masthead{display:flex;align-items:center;justify-content:space-between;gap:24px;padding:10px 0 25px;border-bottom:1px solid #e4e0ee}
+.report-brand-lockup{display:flex;align-items:center;gap:12px;color:#38218b}
+.report-brand-mark{display:grid;place-items:center;width:43px;height:43px;border-radius:13px;background:#40239a;color:white;font-size:24px;font-weight:900}
+.report-brand-lockup strong,.report-brand-lockup small{display:block}
+.report-brand-lockup strong{font-size:22px;letter-spacing:-1px}
+.report-brand-lockup small{font-size:8px;font-weight:800;letter-spacing:1.25px;margin-top:2px}
+.report-masthead-meta{text-align:right;display:grid;gap:4px}
+.report-masthead-meta span,.report-overline{font-size:10px;letter-spacing:1.4px;font-weight:800;color:#7965b2}
+.report-masthead-meta strong{font-size:14px;color:#25194e}
+.report-masthead-meta small{font-size:11px;color:#77718b}
+.report-intro{display:flex;justify-content:space-between;align-items:end;gap:25px;padding:29px 0 20px}
+.report-intro h1{font-size:clamp(29px,3vw,39px);line-height:1.12;letter-spacing:-1.4px;margin:8px 0;color:#211644}
+.report-intro p{margin:0;color:#716b82;font-size:14px;line-height:1.65}
+.report-period{min-width:190px;display:grid;grid-template-columns:auto auto;align-items:center;gap:5px 10px;padding:13px 16px;border:1px solid #e5e0f0;border-radius:12px;background:#fff}
+.report-period small{grid-column:1/-1;color:#817a94;font-size:9px;letter-spacing:1px;font-weight:800}
+.report-period strong{font-size:12px;color:#38218b}.report-period span{font-size:10px;color:#8b849c}
+.report-filters{box-shadow:none;border-radius:13px;padding:15px 18px;margin:12px 0 16px;gap:12px}
+.report-filters .btn{min-height:43px}.report-filters .btn:not(.secondary){background:#40239a}
+.report-context{font-size:11px;margin:14px 0 20px;color:#807991}
+.report-section{margin:24px 0}
+.report-section-heading,.report-panel-heading{display:flex;justify-content:space-between;align-items:end;gap:16px;margin-bottom:15px}
+.report-section-heading h2,.report-panel-heading h2{font-size:19px;letter-spacing:-.5px;color:#241a45;margin:5px 0 0}
+.report-live-label,.report-panel-tag{font-size:9px;letter-spacing:.8px;font-weight:800;color:#5d4a9d;background:#f1edfa;border:1px solid #e4ddf3;padding:7px 10px;border-radius:30px;white-space:nowrap}
+.report-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:0}
+.report-kpi{position:relative;min-width:0;background:#fff;border:1px solid #e7e2ef;border-radius:14px;padding:18px 19px;box-shadow:0 3px 12px #26164a08}
+.report-kpi-top{display:flex;justify-content:space-between;align-items:center;gap:8px;color:#6e6780;font-size:12px;font-weight:650}
+.report-kpi-top i{font-style:normal;font-size:9px;color:#a49bb7;letter-spacing:1px}
+.report-kpi>strong{display:block;margin:11px 0 5px;font-size:31px;line-height:1;color:#241844;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.report-kpi>small{font-size:10px;color:#817a91;line-height:1.5}
+.report-kpi:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#7356bf}
+.report-kpi.tone-blue:before{background:#4778d5}.report-kpi.tone-indigo:before{background:#6e63ba}.report-kpi.tone-green:before{background:#24966c}.report-kpi.tone-amber:before{background:#c38a36}.report-kpi.tone-teal:before{background:#278e99}
+.report-analysis-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:15px;margin:18px 0}
+.report-panel{padding:21px;border-radius:15px;box-shadow:0 3px 14px #26164a08}
+.report-panel-heading{align-items:flex-start}
+.report-panel-heading p{font-size:11px;line-height:1.6;color:#817a91;margin:6px 0 0}
+.report-funnel{display:grid;gap:16px;margin-top:20px}
+.report-funnel-label{display:flex;justify-content:space-between;gap:10px;margin-bottom:7px;font-size:11px;color:#69627a}
+.report-funnel-label strong{color:#282044;font-size:12px;font-variant-numeric:tabular-nums}
+.report-track{height:9px;border-radius:10px;background:#f0edf5;overflow:hidden}
+.report-track i{display:block;height:100%;min-width:0;border-radius:10px;background:#a49ab9}
+.report-track i.submitted{background:#6f62b3}.report-track i.accepted{background:#8874c7}.report-track i.delivered{background:#2d9973}.report-track i.opened{background:#c18a3a}.report-track i.clicked{background:#278b9a}
+.report-footnote{font-size:10px;line-height:1.65;color:#817a91;margin:18px 0 0}
+.report-engagement{margin:20px 0}
+.report-engagement>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;color:#69627a}
+.report-engagement>div:first-child strong{font-size:14px;color:#282044}
+.report-engagement>small{display:block;text-align:right;color:#898298;font-size:10px;margin-top:5px}
+.report-engagement-summary{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px;padding-top:16px;border-top:1px solid #eeeaf3}
+.report-engagement-summary>div{display:grid;gap:5px}.report-engagement-summary small{font-size:10px;color:#817a91}.report-engagement-summary strong{font-size:20px;color:#39248b}
+.report-trend-panel,.report-exceptions,.report-campaigns{margin:16px 0}
+.report-chart{margin-top:15px;max-height:400px}
+.report-chart-row{grid-template-columns:95px minmax(80px,1fr) 175px;gap:14px;padding:10px 0;font-size:10px}
+.report-chart-row time{color:#625b74;font-weight:650}.report-chart-row>span{color:#746d84}
+.report-chart-row>span b{color:#b3aabe}
+.report-bar{height:8px}.report-bar.audience{background:#d9d2e9}.report-bar.delivered{background:#40239a}
+.report-legend{font-size:10px;color:#6f6881}
+.legend-audience:before{background:#d9d2e9}.legend-delivered:before{background:#40239a}
+.report-exception-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;margin-top:18px}
+.report-exception-grid>div{min-width:0;padding:13px 11px;border-radius:10px;background:#faf9fc;border:1px solid #eeeaf4}
+.report-exception-grid small,.report-exception-grid strong{display:block}.report-exception-grid small{font-size:10px;color:#79728a;line-height:1.4}.report-exception-grid strong{font-size:22px;color:#2b2145;margin-top:7px;font-variant-numeric:tabular-nums}
+.report-table-wrap{border:1px solid #eae6f0;border-radius:10px}
+.report-table{font-size:10px}.report-table caption{font-size:10px;padding:10px 0;color:#827b92}
+.report-table th,.report-table td{padding:11px 9px;border-bottom:1px solid #eeeaf3}
+.report-table thead th{background:#f8f6fb;color:#5e5672;font-size:9px;text-transform:uppercase;letter-spacing:.4px}
+.report-table tbody th{min-width:170px;font-weight:700;color:#30254f}
+.report-table small{font-size:9px}.report-table .status-chip{font-size:9px}
+.report-document-footer{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #e7e2ef;padding:15px 0 5px;margin-top:25px;color:#91899f;font-size:8px;letter-spacing:.8px;font-weight:800}
+.report-empty{padding:28px 8px}.report-pagination .actions{margin:0}
+@media(max-width:1000px){.report-analysis-grid{grid-template-columns:1fr}.report-exception-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:650px){.report-intro{align-items:flex-start;flex-direction:column}.report-period{width:100%;grid-template-columns:auto auto auto auto}.report-period small{grid-column:1/-1}.report-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.report-exception-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.report-masthead-meta strong{font-size:12px}.report-brand-lockup strong{font-size:18px}.report-panel{padding:16px}.report-chart-row{grid-template-columns:78px minmax(65px,1fr);gap:9px}.report-chart-row>span{grid-column:2}.report-document-footer{flex-direction:column}}
+/* Print/PDF is a designed report, independent of the application shell. */
+@page{size:A4 landscape;margin:13mm 12mm 15mm}
+@media print{
+ html,body{background:#fff!important;color:#211b35!important;-webkit-print-color-adjust:exact!important;print-color-adjust:exact!important}
+ body *{visibility:hidden!important}
+ .campaign-report-print,.campaign-report-print *{visibility:visible!important}
+ .campaign-report-print{position:absolute!important;left:0!important;top:0!important;width:100%!important;max-width:none!important;margin:0!important;padding:0!important;background:#fff!important}
+ .campaign-report-print-header{display:none!important}
+ .report-filters,.report-pagination,.report-print-action,.report-empty .btn{display:none!important}
+ .report-masthead{padding:0 0 12px;border-bottom:2px solid #40239a}
+ .report-brand-mark{background:#40239a!important;color:#fff!important}
+ .report-intro{padding:15px 0 10px}
+ .report-intro h1{font-size:25px}
+ .report-period{padding:8px 11px}
+ .report-context{margin:8px 0 12px}
+ .report-section{margin:12px 0}
+ .report-section-heading,.report-panel-heading{margin-bottom:9px}
+ .report-section-heading h2,.report-panel-heading h2{font-size:15px}
+ .report-metrics{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+ .report-kpi{padding:12px 14px;box-shadow:none;break-inside:avoid}
+ .report-kpi>strong{font-size:23px;margin:7px 0 3px}
+ .report-kpi>small{font-size:8px}
+ .report-analysis-grid{grid-template-columns:1.05fr .95fr;gap:10px;margin:10px 0}
+ .report-panel{padding:13px;box-shadow:none;break-inside:avoid}
+ .report-funnel{gap:10px;margin-top:12px}
+ .report-track{height:7px}
+ .report-footnote{font-size:8px;margin-top:10px}
+ .report-engagement{margin:12px 0}
+ .report-engagement-summary{margin-top:12px;padding-top:10px}
+ .report-trend-panel,.report-exceptions{break-inside:avoid}
+ .report-chart{max-height:none}
+ .report-chart-row{padding:6px 0;font-size:8px;grid-template-columns:75px minmax(80px,1fr) 145px}
+ .report-exception-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}
+ .report-exception-grid>div{padding:8px}
+ .report-exception-grid small{font-size:8px}
+ .report-exception-grid strong{font-size:16px;margin-top:4px}
+ .report-campaigns{break-before:page}
+ .report-table-wrap{overflow:visible!important;border:0}
+ .report-table{font-size:8px;table-layout:auto}
+ .report-table th,.report-table td{padding:6px 5px;white-space:normal}
+ .report-table tbody th{min-width:125px}
+ .report-table thead th{font-size:7px}
+ .report-document-footer{margin-top:12px;padding-top:8px}
+ .campaign-report-print a{color:#39248b!important;text-decoration:none!important}
+}
