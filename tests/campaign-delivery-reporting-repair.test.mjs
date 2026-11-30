@@ -57,6 +57,12 @@ test('campaign dashboard offers print-to-PDF and spreadsheet export',()=>{
  assert.match(view,/Recipient journey/);
  assert.match(view,/Engagement signals/);
  assert.match(view,/Campaign performance/);
+ assert.match(view,/MANAGEMENT COMMENTARY/);
+ assert.match(view,/What the results mean/);
+ assert.match(view,/Recommended review/);
+ assert.match(view,/Individual campaign assessment/);
+ assert.match(view,/click activity is not evidenced/);
+ assert.match(view,/How to read these figures/);
  assert.match(view,/CONFIDENTIAL · INTERNAL MANAGEMENT USE/);
  assert.match(action,/window\.print\(\)/);
  assert.match(css,/@media print/);
