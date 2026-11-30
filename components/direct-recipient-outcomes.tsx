@@ -44,7 +44,12 @@ function reasonLabel(value:string|null){
   provider_domain_not_verified:'The email service has not verified the sending domain.',
   provider_rate_limit:'The email service rate limit was reached. The message can be retried later.',
   provider_http_429:'The email service rate limit was reached. The message can be retried later.',
-  email_destination_changed:'The customer email address changed after the campaign was created.'
+  email_sender_not_ready:'No active bank email sender was available for this recipient.',
+  sender_identity_unavailable:'The configured bank sender identity is missing or inactive.',
+  sending_domain_not_verified:'The sender domain is not verified or is no longer connected.',
+  sending_domain_dns_check_failed:'The sender domain verification check did not pass.',
+  provider_credentials_missing:'The email service credentials are not available.',
+  provider_daily_limit_reached:'The configured daily sending limit has been reached.'
  };
  return labels[value]||value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
 }

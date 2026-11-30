@@ -149,6 +149,8 @@ test('customer email validation checks syntax and DNS mail routing before dispat
  assert.match(contactTable,/validate-emails/);
  assert.match(dispatch,/validateEmailAddress/);
  assert.match(dispatch,/invalid_email_domain/);
+ assert.match(dispatch,/routeFailureReason='sender_identity_unavailable'/);
+ assert.match(dispatch,/sending_domain_dns_check_failed/);
  assert.match(migration,/email_validation_status/);
 });
 
