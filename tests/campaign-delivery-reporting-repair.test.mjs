@@ -201,3 +201,31 @@ test('report detail migration deduplicates the legacy and direct event ledgers',
  assert.match(sql,/No reason recorded/);
  assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|DROP TABLE/i);
 });
+
+
+test('pre-send validation checks the selected audience and excludes addresses that do not pass',()=>{
+ const helper=read('lib/direct/recipient-validation.ts');
+ const route=read('app/api/direct/validate-recipients/route.ts');
+ const action=read('app/dashboard/communications/actions.ts');
+ const composer=read('components/direct-compose.tsx');
+ assert.match(helper,/validateEmailAddresses/);
+ assert.match(helper,/email_suppressions/);
+ assert.match(helper,/status:'duplicate'/);
+ assert.match(helper,/status:'suppressed'/);
+ assert.match(route,/charis_direct_can_send/);
+ assert.match(action,/email_preflight_confirmed/);
+ assert.match(action,/finalAudience='selected'/);
+ assert.match(action,/finalRecipients=validation.validIds/);
+ assert.match(composer,/Pre-send email validation/);
+ assert.match(composer,/Validate recipient emails/);
+ assert.match(composer,/Only addresses that pass validation will be included/);
+ assert.match(composer,/email_preflight_confirmed/);
+});
+
+test('delivery exception reasons are explained in staff-friendly language',()=>{
+ const view=read('components/direct-recipient-outcomes.tsx');
+ assert.match(view,/Email address or domain failed validation/);
+ assert.match(view,/The domain mail check was inconclusive/);
+ assert.match(view,/Customer or campaign record could not be found/);
+ assert.match(view,/Email service response was unclear/);
+});

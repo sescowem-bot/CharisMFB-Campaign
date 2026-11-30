@@ -15,7 +15,38 @@ function maskEmail(value:string|null){
 }
 function reasonLabel(value:string|null){
  if(!value)return 'No reason supplied';
- return value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
+ const labels:Record<string,string>={
+  preparation_failed:'Email could not be prepared. The system could not complete the recipient or message preparation.',
+  sender_preparation_failed:'The bank email sender could not be prepared for this message.',
+  source_record_missing:'The customer or campaign record could not be found.',
+  claimed_record_unavailable:'The reserved recipient record could not be loaded.',
+  invalid_organization:'The recipient belongs to a different organisation.',
+  message_not_active:'The campaign was no longer active when this recipient was processed.',
+  customer_archived:'The customer was archived before this email could be sent.',
+  email_destination_changed:'The customer email address changed after the campaign was created.',
+  invalid_email_domain:'The email address or domain failed validation.',
+  email_domain_validation_unknown:'The domain mail check was inconclusive. Validate the address again before retrying.',
+  email_validation_result_not_saved:'The validation result could not be saved to the customer record.',
+  suppression_check_unavailable:'The bank suppression list could not be checked.',
+  email_suppressed:'The address is suppressed because of a previous bounce, complaint, block or opt-out.',
+  optional_email_opted_out:'The customer opted out of optional email updates.',
+  preference_check_unavailable:'The customer email preference could not be checked.',
+  campaign_provider_preference_unavailable:'The campaign email route could not be loaded.',
+  campaign_provider_required:'No email service was selected for this campaign.',
+  selected_provider_unavailable:'The selected email service is not available.',
+  bank_branding_unavailable:'The bank email branding could not be loaded.',
+  provider_validation_error:'The email service rejected the message details. Review the sender, recipient and message content.',
+  provider_failed:'The email service reported that this message failed.',
+  network_outcome_unconfirmed:'The connection was interrupted and the sending result could not be confirmed.',
+  provider_response_uncertain:'The email service response was unclear. Check delivery history before retrying.',
+  provider_error_uncertain:'The email service returned an unclear result. Check delivery history before retrying.',
+  provider_suppressed_recipient:'The email service rejected this address because it is suppressed.',
+  provider_domain_not_verified:'The email service has not verified the sending domain.',
+  provider_rate_limit:'The email service rate limit was reached. The message can be retried later.',
+  provider_http_429:'The email service rate limit was reached. The message can be retried later.',
+  email_destination_changed:'The customer email address changed after the campaign was created.'
+ };
+ return labels[value]||value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
 }
 export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:Outcome[];messageId:string;canManage?:boolean}){
  const router=useRouter();
