@@ -58,7 +58,7 @@ try {
  const invalid=await fetch(base+'/api/email/unsubscribe?token=invalid',{method:'POST'});
  assert.equal(invalid.status,400,'Invalid unsubscribe tokens are rejected');
  const report=await fetch(base+'/api/reports/campaigns');
- assert.equal(report.status,401,'Campaign reports require a verified staff session');
+ assert.ok([401,503].includes(report.status),'Campaign reports fail closed without a verified staff session or Supabase configuration');
  assert.equal(report.headers.get('cache-control'),'private, no-store');
  console.log(`${publicPaths.length} current public/setup routes passed; 4 protected pages safely gated; worker auth, unsubscribe validation, report access, CSP and security headers passed.`);
 } finally {
