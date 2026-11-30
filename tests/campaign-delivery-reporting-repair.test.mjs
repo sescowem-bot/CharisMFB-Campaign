@@ -115,3 +115,14 @@ test('provider-suppressed recipients are added to the local block list',()=>{
  assert.match(dispatch,/email_suppressions/);
  assert.match(dispatch,/reason:'blocked'/);
 });
+
+
+test('pending queue processing requires explicit confirmation and stops on uncertain outcomes',()=>{
+ const route=read('app/api/communications/process-pending/route.ts');
+ const action=read('components/direct-delivery-recovery-actions.tsx');
+ assert.match(route,/index<10/);
+ assert.match(route,/sendDirectBatch\(6/);
+ assert.match(route,/outcomes\.unknown/);
+ assert.match(action,/window\.confirm/);
+ assert.match(action,/Accepted, uncertain, failed and suppressed recipients will not be resent/);
+});
