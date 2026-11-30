@@ -17,7 +17,7 @@ export default async function Contacts({searchParams}:{searchParams:Promise<{org
  const archived=params.view==='archived';
  const consent=['unknown','granted','denied'].includes(params.consent||'')?params.consent||'':'';
  const pageSize=100
- let request=db.from('contacts').select('id,first_name,last_name,email,phone,source,consent_status,created_at,archived_at',{count:'exact'}).eq('organization_id',org).order('created_at',{ascending:false}).range((page-1)*pageSize,page*pageSize-1);
+ let request=db.from('contacts').select('id,first_name,last_name,email,phone,source,consent_status,email_validation_status,email_validation_reason,email_validated_at,created_at,archived_at',{count:'exact'}).eq('organization_id',org).order('created_at',{ascending:false}).range((page-1)*pageSize,page*pageSize-1);
  request=archived?request.not('archived_at','is',null):request.is('archived_at',null);
  if(consent)request=request.eq('consent_status',consent);
  if(q)request=request.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
