@@ -571,3 +571,49 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
  .report-document-footer{margin-top:12px;padding-top:8px}
  .campaign-report-print a{color:#39248b!important;text-decoration:none!important}
 }
+
+
+/* Evidence-led management commentary and campaign-level diagnostics */
+.report-management-analysis,.report-campaign-diagnostics{margin:18px 0}
+.report-analysis-intro{padding:17px 19px;border:1px solid #e5def2;border-left:4px solid #40239a;border-radius:11px;background:#faf9fd}
+.report-analysis-intro>strong{font-size:12px;color:#39248b;letter-spacing:.3px}
+.report-analysis-intro p{font-size:12px;line-height:1.8;color:#4f4960;margin:8px 0 0}
+.report-findings{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:13px}
+.report-finding{display:grid;grid-template-columns:32px minmax(0,1fr);gap:11px;padding:16px;border:1px solid #ebe7f1;border-radius:12px;background:#fff;break-inside:avoid}
+.report-finding-number{display:grid;place-items:center;width:30px;height:30px;border-radius:9px;background:#f0ecf8;color:#40239a;font-size:10px;font-weight:800}
+.report-finding h3{font-size:13px;color:#2b2145;margin:1px 0 7px}
+.report-finding strong{font-size:11px;line-height:1.6;color:#3f3458;display:block}
+.report-finding p{font-size:10px;line-height:1.7;color:#777087;margin:8px 0}
+.report-action{padding:9px 10px;border-radius:8px;background:#f8f6fb;color:#554d67;font-size:10px;line-height:1.65}
+.report-action b{color:#39248b}
+.report-methodology{margin-top:13px;padding:13px 15px;border-top:1px solid #e9e4f0;background:#fbfafd}
+.report-methodology strong{font-size:11px;color:#342650}
+.report-methodology p{font-size:10px;line-height:1.75;color:#777087;margin:5px 0 0}
+.report-diagnostic-list{display:grid;gap:12px}
+.report-diagnostic{border:1px solid #e9e4f0;border-radius:12px;padding:16px;break-inside:avoid}
+.report-diagnostic-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.report-diagnostic-head h3{font-size:13px;color:#2b2145;margin:0 0 4px}
+.report-diagnostic-head small{font-size:10px;color:#837c92}
+.report-diagnostic-head>strong{font-size:11px;color:#2b805f;background:#edf7f2;border-radius:20px;padding:7px 10px;white-space:nowrap}
+.report-diagnostic-stats{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:7px;margin:14px 0}
+.report-diagnostic-stats>div{padding:9px 10px;background:#faf9fc;border-radius:8px;min-width:0}
+.report-diagnostic-stats small,.report-diagnostic-stats b{display:block}
+.report-diagnostic-stats small{font-size:9px;color:#817a91;line-height:1.4}
+.report-diagnostic-stats b{font-size:15px;color:#2c2344;margin-top:5px;font-variant-numeric:tabular-nums}
+.report-diagnostic>p{font-size:10px;line-height:1.75;color:#625b72;margin:0;padding-top:11px;border-top:1px solid #efecf3}
+@media(max-width:900px){.report-findings{grid-template-columns:1fr}.report-diagnostic-stats{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){.report-diagnostic-head{flex-direction:column}.report-diagnostic-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media print{
+ .report-management-analysis,.report-campaign-diagnostics{break-before:page}
+ .report-findings{grid-template-columns:1fr 1fr;gap:7px}
+ .report-finding{padding:10px;grid-template-columns:25px minmax(0,1fr);gap:7px}
+ .report-finding-number{width:24px;height:24px}
+ .report-finding h3{font-size:10px}.report-finding strong{font-size:9px}
+ .report-finding p,.report-action,.report-methodology p{font-size:8px;line-height:1.5}
+ .report-analysis-intro{padding:11px}.report-analysis-intro p{font-size:9px;line-height:1.6}
+ .report-diagnostic{padding:10px}
+ .report-diagnostic-stats{grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin:9px 0}
+ .report-diagnostic-stats>div{padding:6px}
+ .report-diagnostic-stats small{font-size:7px}.report-diagnostic-stats b{font-size:11px}
+ .report-diagnostic>p{font-size:8px;line-height:1.5}
+}
