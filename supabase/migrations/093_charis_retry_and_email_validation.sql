@@ -154,7 +154,7 @@ ALTER TABLE public.charis_direct_delivery_events_060
 CREATE OR REPLACE FUNCTION public.charis_direct_event_093(
   p_provider text,p_key text,p_message text,p_type text,p_time timestamptz
 ) RETURNS void
-LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $function$
 DECLARE v_message text;v_rec public.charis_direct_recipients;v_event bigint;
 BEGIN
   IF auth.role()<>'service_role' THEN RAISE EXCEPTION 'Service role only'; END IF;
@@ -187,7 +187,7 @@ BEGIN
   SET status='failed',error_code='soft_bounce',updated_at=now()
   WHERE id=v_rec.id AND status IN ('accepted','unknown');
 END;
-$;
+$function$;
 REVOKE ALL ON FUNCTION public.charis_direct_event_093(text,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.charis_direct_event_093(text,text,text,text,timestamptz) TO service_role;
 
