@@ -106,7 +106,7 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
   const {data:message,error:messageError}=await db.from('charis_direct_messages').select('status,scheduled_at').eq('organization_id',org).eq('id',id).maybeSingle();
   if(messageError||!message)return {id,outcome:'attention',success:'Campaign saved. Check campaign progress before trying again.'};
   revalidatePath('/dashboard/communications');
-  const exclusionNote=excludedRecipients?\` ${excludedRecipients} address(es) were held back after validation.\`:'';
+  const exclusionNote=excludedRecipients?' '+excludedRecipients+' address(es) were held back after validation.':'';
   if(message?.status==='pending_approval')return {id,outcome:'approval',success:(scheduledAt?'Scheduled campaign saved for approval.':'Campaign saved for approval.')+exclusionNote};
   if(message?.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now())return {id,outcome:'scheduled',success:'Campaign scheduled. View Campaigns to track it.'+exclusionNote};
   if(message?.status!=='queued')return {id,outcome:'attention',success:'Campaign saved. Check its status before sending again.'};
