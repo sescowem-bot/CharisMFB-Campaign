@@ -487,7 +487,7 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .report-kpi>strong{display:block;margin:11px 0 5px;font-size:31px;line-height:1;color:#241844;letter-spacing:-1px;font-variant-numeric:tabular-nums}
 .report-kpi>small{font-size:10px;color:#817a91;line-height:1.5}
 .report-kpi:before{content:"";position:absolute;left:0;top:13px;bottom:13px;width:3px;border-radius:3px;background:#7356bf}
-.report-kpi.tone-blue:before{background:#4778d5}.report-kpi.tone-indigo:before{background:#6e63ba}.report-kpi.tone-green:before{background:#24966c}.report-kpi.tone-amber:before{background:#c38a36}.report-kpi.tone-teal:before{background:#278e99}
+.report-kpi.tone-blue:before{background:#4778d5}.report-kpi.tone-indigo:before{background:#6e63ba}.report-kpi.tone-green:before{background:#24966c}.report-kpi.tone-amber:before{background:#c38a36}.report-kpi.tone-teal:before{background:#278e99}.report-kpi.tone-rose:before{background:#c45b69}
 .report-analysis-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:15px;margin:18px 0}
 .report-panel{padding:21px;border-radius:15px;box-shadow:0 3px 14px #26164a08}
 .report-panel-heading{align-items:flex-start}
@@ -497,7 +497,7 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .report-funnel-label strong{color:#282044;font-size:12px;font-variant-numeric:tabular-nums}
 .report-track{height:9px;border-radius:10px;background:#f0edf5;overflow:hidden}
 .report-track i{display:block;height:100%;min-width:0;border-radius:10px;background:#a49ab9}
-.report-track i.submitted{background:#6f62b3}.report-track i.accepted{background:#8874c7}.report-track i.delivered{background:#2d9973}.report-track i.opened{background:#c18a3a}.report-track i.clicked{background:#278b9a}
+.report-track i.submitted{background:#6f62b3}.report-track i.accepted{background:#8874c7}.report-track i.delivered{background:#2d9973}.report-track i.opened{background:#c18a3a}.report-track i.clicked{background:#278b9a}.report-track i.failed{background:#bd5f59}.report-track i.bounced{background:#c18a3a}
 .report-footnote{font-size:10px;line-height:1.65;color:#817a91;margin:18px 0 0}
 .report-engagement{margin:20px 0}
 .report-engagement>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;color:#69627a}
