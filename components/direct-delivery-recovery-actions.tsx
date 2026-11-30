@@ -21,7 +21,7 @@ export function DirectDeliveryRecoveryActions({messageId}:{messageId:string}){
         setNotice(`Checked ${data.checked} SendByte messages; recorded ${data.eventsRecorded} delivery events; ${data.failed} lookups failed.`);
       }else{
         const outcomes=Object.entries(data.outcomes||{}).map(([key,value])=>key+': '+value).join(', ');
-        setNotice(`Requeued ${data.requeued} safe preparation failures. Processed ${data.processed} recipients. ${outcomes||'No eligible recipients were processed'}.`);
+        setNotice(`Processed ${data.processed} pending recipients. ${outcomes||'No eligible recipients were processed'}.`);
       }
       router.refresh();
     }catch(error){
@@ -38,6 +38,6 @@ export function DirectDeliveryRecoveryActions({messageId}:{messageId:string}){
       </button>
     </div>
     {notice&&<p className="muted" role="status" aria-live="polite">{notice}</p>}
-    <p className="muted">Reconciliation never sends another email. Processing handles up to six unassigned recipients and only requeues preparation failures with no provider message ID.</p>
+    <p className="muted">Reconciliation never sends another email. Processing sends up to six already-pending recipients. It does not resend accepted or uncertain messages and does not reset failed recipients.</p>
   </div>;
 }
