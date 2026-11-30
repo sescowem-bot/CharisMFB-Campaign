@@ -17,40 +17,48 @@ async function hasAddressRecord(domain:string):Promise<boolean>{
   return results.some(result=>result.status==='fulfilled'&&result.value.length>0);
 }
 
-export async function validateEmailAddress(value:string):Promise<EmailAddressCheck>{
+async function validateDomain(domain:string):Promise<DomainCheck>{
+  try{
+    const records=await resolveMx(domain);
+    if(records.some(record=>record.exchange&&record.exchange!=='.')){
+      return {status:'valid',reason:'mx_record_found'};
+    }
+    if(records.some(record=>record.exchange==='.')){
+      return {status:'invalid',reason:'domain_publishes_null_mx'};
+    }
+    if(await hasAddressRecord(domain)){
+      return {status:'valid',reason:'implicit_mx_address_record'};
+    }
+    return {status:'invalid',reason:'domain_has_no_mail_route'};
+  }catch(error){
+    const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
+    if(permanentDnsCodes.has(code)){
+      if(await hasAddressRecord(domain))return {status:'valid',reason:'implicit_mx_address_record'};
+      return {status:'invalid',reason:'domain_not_found_or_no_mail_route'};
+    }
+    if(transientDnsCodes.has(code))return {status:'unknown',reason:'dns_temporarily_unavailable'};
+    return {status:'unknown',reason:'dns_check_inconclusive'};
+  }
+}
+
+export async function validateEmailAddress(value:string,domainCache=new Map<string,Promise<DomainCheck>>()):Promise<EmailAddressCheck>{
   const validated_at=new Date().toISOString();
   let email:string;
   try{email=mailbox(value);}
   catch{return {email:String(value||'').trim().toLowerCase(),status:'invalid',reason:'invalid_email_syntax',validated_at};}
   const domain=email.slice(email.lastIndexOf('@')+1);
-  try{
-    const records=await resolveMx(domain);
-    if(records.some(record=>record.exchange&&record.exchange!=='.')){
-      return {email,status:'valid',reason:'mx_record_found',validated_at};
-    }
-    if(records.some(record=>record.exchange==='.')&&!await hasAddressRecord(domain)){
-      return {email,status:'invalid',reason:'domain_has_no_mail_route',validated_at};
-    }
-    if(await hasAddressRecord(domain)){
-      return {email,status:'valid',reason:'implicit_mx_address_record',validated_at};
-    }
-    return {email,status:'invalid',reason:'domain_has_no_mail_route',validated_at};
-  }catch(error){
-    const code=error&&typeof error==='object'&&'code' in error?String(error.code):'';
-    if(permanentDnsCodes.has(code)){
-      if(await hasAddressRecord(domain))return {email,status:'valid',reason:'implicit_mx_address_record',validated_at};
-      return {email,status:'invalid',reason:'domain_not_found_or_no_mail_route',validated_at};
-    }
-    if(transientDnsCodes.has(code))return {email,status:'unknown',reason:'dns_temporarily_unavailable',validated_at};
-    return {email,status:'unknown',reason:'dns_check_inconclusive',validated_at};
-  }
+  let pending=domainCache.get(domain);
+  if(!pending){pending=validateDomain(domain);domainCache.set(domain,pending);}
+  const result=await pending;
+  return {email,...result,validated_at};
 }
 
 export async function validateEmailAddresses(values:string[]):Promise<EmailAddressCheck[]>{
   const unique=[...new Set(values.map(value=>String(value||'').trim().toLowerCase()).filter(Boolean))];
+  const domainCache=new Map<string,Promise<DomainCheck>>();
   const results:EmailAddressCheck[]=[];
   for(let i=0;i<unique.length;i+=10){
-    const batch=await Promise.all(unique.slice(i,i+10).map(validateEmailAddress));
+    const batch=await Promise.all(unique.slice(i,i+10).map(value=>validateEmailAddress(value,domainCache)));
     results.push(...batch);
   }
   return results;
