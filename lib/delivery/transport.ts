@@ -17,7 +17,6 @@ export async function sendQueuedEmail(input:{provider:Provider;key:string;campai
  const endpoint=input.provider==='sendbyte'?'https://api.sendbyte.africa/v1/emails':input.provider==='resend'?'https://api.resend.com/emails':'https://api.brevo.com/v3/smtp/email';
  const headers:Record<string,string>={'Content-Type':'application/json'};
  if(input.provider==='brevo')headers['api-key']=input.key;else headers.Authorization=`Bearer ${input.key}`;
- if(input.provider==='sendbyte')headers['X-SendByte-Idempotency-Key']=idempotencyKey;
  if(input.provider==='resend')headers['Idempotency-Key']=idempotencyKey;
  let response:Response;
  try{response=await transport(endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{return {status:'unknown',reason:'network_outcome_unconfirmed'};}
