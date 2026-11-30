@@ -55,3 +55,20 @@ Before a production campaign:
 - Send a small internal test to bank-controlled mailboxes.
 - Review the provider event timeline and confirm webhook delivery.
 - Export the campaign report only after refreshing the provider reconciliation results.
+
+
+## Webhook recovery (separate from customer email retry)
+
+The SendByte webhook should point to:
+
+`https://charismfbcampaign.vercel.app/api/email/webhooks/sendbyte`
+
+After the repaired application is deployed:
+
+1. List the SendByte webhook endpoints and confirm this exact URL is registered.
+2. Confirm `disabled=false` and `auto_disabled=false`. If it was automatically disabled after consecutive failures, re-enable it after the endpoint is healthy.
+3. Confirm the subscription includes at least `email.sent`, `email.delivered`, `email.bounced`, `email.complained`, `email.opened`, `email.clicked`, and `email.unsubscribed`.
+4. Inspect webhook delivery history. Replay failed webhook **deliveries** after the endpoint is healthy. Replaying a webhook delivery re-sends the event notification; it does not send the customer email again.
+5. Use the Campaign Delivery Details **Reconcile with SendByte** action to backfill the provider's stored event timeline if a callback was missed.
+
+Keep the webhook signing secret in the production environment as `SENDBYTE_WEBHOOK_SECRET`. Do not paste it into GitHub, SQL, chat, or browser code.
