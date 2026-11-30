@@ -59,6 +59,7 @@ test('management report is concise, bank-branded and exports a real PDF',()=>{
  assert.ok(view.includes('Sent successfully'));
  assert.ok(view.includes('Total link clicks'));
  assert.ok(view.includes('Failed and bounced emails'));
+ assert.ok(view.includes('No specific cause was recorded for this preparation failure'));
  assert.doesNotMatch(view,/Audience query|campaign runs|MANAGEMENT COMMENTARY|Individual campaign assessment|provider name/i);
  assert.ok(!action.includes('window.print'));
  assert.ok(action.includes('Download PDF'));
@@ -68,6 +69,7 @@ test('management report is concise, bank-branded and exports a real PDF',()=>{
  assert.ok(pdfRoute.includes('charis-official-logo.png'));
  assert.ok(pdf.includes('buildCampaignReportPdf'));
  assert.ok(pdf.includes('CHARIS MICROFINANCE BANK LTD'));
+ assert.ok(pdf.includes('No specific cause was recorded for this preparation failure'));
  assert.ok(css.includes('Concise Charis management report'));
  assert.ok(css.includes('report-brand-lockup img'));
 });
