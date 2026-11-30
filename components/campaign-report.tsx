@@ -12,7 +12,7 @@ export function CampaignReportView({filters,report}:{filters:ReturnType<typeof r
  const exportQuery=new URLSearchParams({org:f.org,from:f.from,to:f.to});if(f.run)exportQuery.set('run',f.run);
  const cards=[
   {label:'Audience queued',value:t.recipients,note:`${number(report.total_runs)} campaign runs`,tone:'violet'},
-  {label:'Submitted',value:t.submitted,note:`${number(t.attempts)} dispatch attempts`,tone:'blue'},
+  {label:'Submitted',value:t.submitted,note:'Provider message IDs recorded',tone:'blue'},
   {label:'Accepted · awaiting outcome',value:t.accepted,note:'Provider accepted; final delivery outcome not yet recorded',tone:'indigo'},
   {label:'Delivered',value:t.delivered,note:`${rate(t.delivered,t.submitted)} of submissions`,tone:'green'},
   {label:'Unique opens',value:t.opened,note:`${rate(t.opened,t.submitted)} of submissions`,tone:'amber'},
