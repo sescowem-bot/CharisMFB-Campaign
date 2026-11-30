@@ -168,5 +168,5 @@ test('campaign report presents successful non-bounced sends and reconciles all r
  assert.match(view,/working mail route using DNS mail records/);
  assert.match(read('app/globals.css'),/report-track i\\.failed/);
  assert.match(read('app/globals.css'),/report-track i\\.bounced/);
- assert.doesNotMatch(view,/remaining \\{number\\(notConfirmed\\)\\} submissions/);
+ assert.doesNotMatch(view,/remaining \{number\(notConfirmed\)\} submissions/);
 });
