@@ -30,18 +30,22 @@ export async function POST(request:Request){
   }
 
   const service=emailServiceDb();
-  let result;
-  try{result=await sendDirectBatch(6,{org:account.workspace.id,message:input.messageId});}
-  catch{return NextResponse.json({error:'The delivery worker stopped. Check the campaign history before retrying.'},{status:503});}
-  if(result.outcomes.disabled)return NextResponse.json({
-    error:'Email delivery is currently disabled by the production sending controls.',
-  },{status:409});
-  const {error:heartbeatError}=await service.rpc('charis_worker_heartbeat_060',{
-    p_processed:result.processed,p_legacy:0
-  });
-  if(heartbeatError)return NextResponse.json({error:'Batch was processed but worker health could not be recorded. Refresh campaign history before continuing.'},{status:503});
-  return NextResponse.json({
-    processed:result.processed,
-    outcomes:result.outcomes
-  });
+  let processed=0,batches=0,needsReview=false,disabled=false;
+  const outcomes:Record<string,number>={};
+  for(let index=0;index<10;index++){
+    let result;
+    try{result=await sendDirectBatch(6,{org:account.workspace.id,message:input.messageId});}
+    catch{return NextResponse.json({error:'The delivery worker stopped. Refresh campaign history before continuing.',processed,batches,outcomes},{status:503});}
+    processed+=result.processed;batches++;
+    for(const [key,value] of Object.entries(result.outcomes))outcomes[key]=(outcomes[key]||0)+Number(value||0);
+    const {error:heartbeatError}=await service.rpc('charis_worker_heartbeat_060',{
+      p_processed:result.processed,p_legacy:0
+    });
+    if(heartbeatError)return NextResponse.json({error:'A batch was processed but worker health could not be recorded. Refresh campaign history before continuing.',processed,batches,outcomes},{status:503});
+    if(result.outcomes.disabled){disabled=true;break;}
+    if((result.outcomes.unknown||0)>0){needsReview=true;break;}
+    if(result.processed<6)break;
+  }
+  if(disabled&&processed===0)return NextResponse.json({error:'Email delivery is currently disabled by the production sending controls.'},{status:409});
+  return NextResponse.json({processed,batches,outcomes,needsReview,disabled,moreMayRemain:processed===60});
 }
