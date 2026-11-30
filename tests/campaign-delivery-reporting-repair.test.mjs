@@ -152,3 +152,14 @@ test('pending queue processing requires explicit confirmation and stops on uncer
  assert.match(action,/window\.confirm/);
  assert.match(action,/Accepted, uncertain, failed and suppressed recipients will not be resent/);
 });
+
+test('campaign report reconciles audience, provider submissions and final delivery outcomes',()=>{
+ const view=read('components/campaign-report.tsx');
+ assert.match(view,/Not submitted to provider/);
+ assert.match(view,/Accepted · awaiting delivery outcome/);
+ assert.match(view,/Bounced/);
+ assert.match(view,/notSubmittedExplanation/);
+ assert.match(view,/These outcome groups account for all provider submissions/);
+ assert.match(view,/otherSubmitted/);
+ assert.doesNotMatch(view,/remaining \{number\(notConfirmed\)\} submissions/);
+});
