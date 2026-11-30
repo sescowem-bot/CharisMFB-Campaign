@@ -10,7 +10,7 @@ export async function recordProviderEvent(provider:'sendbyte'|'resend'|'brevo',e
  const legacyArgs={...args,p_type:event.type==='soft_bounce'?'delayed':event.type};
  const results=await Promise.all([
   db.rpc('delivery_event',legacyArgs),
-  db.rpc('charis_direct_event_060',args),
+  db.rpc('charis_direct_event_093',args),
   ...(credit?[db.rpc('charis_brevo_credit_event_043',{
    p_key:event.key,p_message:event.message,p_type:event.type,p_time:event.time})]:[])
  ]);
