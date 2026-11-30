@@ -9,7 +9,7 @@ export function DirectDeliveryRecoveryActions({messageId,pendingCount=0}:{messag
   const [busy,setBusy]=useState<'reconcile'|'process'|null>(null);
   const [notice,setNotice]=useState('');
   async function run(action:'reconcile'|'process'){
-    if(action==='process'&&(!pendingCount||!window.confirm(`This will submit up to ${pendingCount} pending customer emails in controlled batches. Accepted, uncertain, failed and suppressed recipients will not be resent. Continue?`)))return;
+    if(action==='process'&&(!pendingCount||!window.confirm(`This will submit up to ${Math.min(pendingCount,60)} of ${pendingCount} pending customer emails in controlled batches. Accepted, uncertain, failed and suppressed recipients will not be resent. Continue?`)))return;
     setBusy(action);setNotice('');
     try{
       const response=await fetch(action==='reconcile'?'/api/communications/reconcile':'/api/communications/process-pending',{
@@ -35,7 +35,7 @@ export function DirectDeliveryRecoveryActions({messageId,pendingCount=0}:{messag
         <RefreshCcw size={15}/>{busy==='reconcile'?'Checking SendByte…':'Reconcile with SendByte'}
       </button>
       <button className="btn" type="button" disabled={busy!==null||pendingCount===0} onClick={()=>run('process')}>
-        <PlayCircle size={15}/>{busy==='process'?'Processing batch…':`Process ${pendingCount} pending recipients`}
+        <PlayCircle size={15}/>{busy==='process'?'Processing batch…':`Process pending (${pendingCount})`}
       </button>
     </div>
     {notice&&<p className="muted" role="status" aria-live="polite">{notice}</p>}
