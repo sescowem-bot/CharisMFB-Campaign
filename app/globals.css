@@ -497,7 +497,7 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .report-funnel-label strong{color:#282044;font-size:12px;font-variant-numeric:tabular-nums}
 .report-track{height:9px;border-radius:10px;background:#f0edf5;overflow:hidden}
 .report-track i{display:block;height:100%;min-width:0;border-radius:10px;background:#a49ab9}
-.report-track i.submitted{background:#6f62b3}.report-track i.accepted{background:#8874c7}.report-track i.delivered{background:#2d9973}.report-track i.opened{background:#c18a3a}.report-track i.clicked{background:#278b9a}
+.report-track i.submitted{background:#6f62b3}.report-track i.accepted{background:#8874c7}.report-track i.delivered{background:#2d9973}.report-track i.opened{background:#c18a3a}.report-track i.clicked{background:#278b9a}.report-track i.failed{background:#bd5f59}.report-track i.bounced{background:#c18a3a}
 .report-footnote{font-size:10px;line-height:1.65;color:#817a91;margin:18px 0 0}
 .report-engagement{margin:20px 0}
 .report-engagement>div:first-child{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:11px;color:#69627a}
