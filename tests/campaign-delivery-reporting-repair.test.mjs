@@ -181,20 +181,23 @@ test('pending queue processing requires explicit confirmation and stops on uncer
  assert.match(action,/Accepted, uncertain, failed and suppressed recipients will not be resent/);
 });
 
-test('campaign report presents successful non-bounced sends and reconciles all recipient outcomes',()=>{
+test('campaign report uses clear send, delivery, failure and engagement labels',()=>{
  const view=read('components/campaign-report.tsx');
- assert.match(view,/Successful sends/);
- assert.match(view,/Confirmed delivered/);
+ const pdf=read('lib/analytics/report-pdf.ts');
+ assert.match(view,/Sent successfully/);
+ assert.match(view,/Delivered/);
+ assert.match(view,/Failed/);
  assert.match(view,/Bounced/);
- assert.match(view,/Not successfully sent/);
- assert.match(view,/provider-accepted emails with no bounce recorded/);
- assert.match(view,/otherSubmitted/);
- assert.doesNotMatch(view,/Submitted and accepted by provider/);
- assert.doesNotMatch(view,/Accepted · awaiting delivery outcome/);
- assert.match(view,/Confirmed delivered is included within successful sends/);
- assert.match(view,/Pre-send email verification/);
- assert.match(view,/working mail route using DNS mail records/);
- assert.match(read('app/globals.css'),/report-track i\.failed/);
- assert.match(read('app/globals.css'),/report-track i\.bounced/);
- assert.doesNotMatch(view,/remaining \{number\(notConfirmed\)\} submissions/);
+ assert.match(view,/Total link clicks/);
+ assert.match(view,/unique clickers/);
+ assert.doesNotMatch(view,/Audience query|Individual campaign assessment|MANAGEMENT COMMENTARY|provider name/i);
+ assert.match(pdf,/SENT SUCCESSFULLY/);
+ assert.match(pdf,/LINK CLICKS/);
+});
+test('report detail migration deduplicates the legacy and direct event ledgers',()=>{
+ const sql=read('supabase/migrations/097_charis_campaign_reporting_dedup.sql');
+ assert.match(sql,/DISTINCT ON\(provider,event_key\)/);
+ assert.match(sql,/failure_key/);
+ assert.match(sql,/No reason recorded/);
+ assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|DROP TABLE/i);
 });
