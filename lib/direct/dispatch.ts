@@ -137,6 +137,11 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
       transportStarted=true;
       const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
       status=result.status==='retry'?'failed':result.status;reason=result.reason;providerId=result.message||null;
+      if(result.reason==='provider_suppressed_recipient'){
+       const {error:suppressionWriteError}=await db.from('email_suppressions').insert({organization_id:row.organization_id,email:row.recipient_email.toLowerCase(),reason:'blocked'});
+       if(suppressionWriteError&&suppressionWriteError.code!=='23505')throw Error('provider_suppression_sync_failed');
+       status='skipped';reason='email_suppressed';
+      }
       if(status==='accepted'||status==='unknown')break;
       // Definitive rejection only; never fail over after a potentially accepted submission.
      }catch(e){
