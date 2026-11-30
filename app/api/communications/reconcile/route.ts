@@ -1,3 +1,4 @@
+import {sameOrigin} from '@/lib/security/request';
 import {createHash} from 'node:crypto';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
@@ -26,6 +27,7 @@ type SendByteEvent={type?:unknown;created_at?:unknown;payload?:unknown};
 type SendByteEmail={events?:SendByteEvent[];status?:unknown};
 
 export async function POST(request:Request){
+  if(!sameOrigin(request))return NextResponse.json({error:'Cross-origin requests are not allowed'},{status:403});
   const account=await currentAccount();
   if(!account)return NextResponse.json({error:'Verified staff sign-in required'},{status:401});
   const db=await supabaseServer();
