@@ -19,11 +19,11 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  const [{data:canManage},{data:isAdmin},{data:message}]=await Promise.all([db.rpc('charis_direct_can_manage_history',{p_org:org}),db.rpc('charis_direct_is_admin',{p_org:org}),db.from('charis_direct_messages').select('id,title,subject,body,channel,purpose,product,status,recipient_count,created_at,archived_at,design,scheduled_at,created_by').eq('organization_id',org).eq('id',id.data).maybeSingle()]);
  if(!message)redirect('/dashboard/communications');
  let {data:rows,error}=await db.from('charis_direct_recipients')
-  .select('id,recipient_email,status,provider,error_code,updated_at,delivery_batch,retry_attempts')
+  .select('id,recipient_email,provider_message_id,status,provider,error_code,updated_at,delivery_batch,retry_attempts')
   .eq('organization_id',org).eq('message_id',id.data).order('delivery_batch',{ascending:true}).order('updated_at',{ascending:true});
  if(error&&['42703','PGRST204'].includes(error.code||'')){
   const legacy=await db.from('charis_direct_recipients')
-   .select('id,recipient_email,status,provider,error_code,updated_at')
+   .select('id,recipient_email,provider_message_id,status,provider,error_code,updated_at')
    .eq('organization_id',org).eq('message_id',id.data);
   rows=(legacy.data||[]).map(x=>({...x,delivery_batch:null,retry_attempts:0}));
   error=legacy.error;
