@@ -24,12 +24,9 @@ Invalid and inconclusive addresses are marked on the contact record. The dispatc
 
 ## SendByte API keys
 
-For least privilege, use separate keys:
+Use the existing Full Access key in `SENDBYTE_API_KEY` for both sending and read-only reconciliation. A separate `SENDBYTE_READ_API_KEY` is not required. The reconciliation endpoint intentionally uses `SENDBYTE_API_KEY` so an empty or stale optional key cannot prevent delivery reports from updating.
 
-- `SENDBYTE_API_KEY`: production sending key with `send_only` scope.
-- `SENDBYTE_READ_API_KEY`: optional read key with `read_only` scope for GET /v1/emails/{id} reconciliation.
-
-Do not place either key in client-side code or commit it to Git. If the read-only key is not configured, reconciliation falls back to `SENDBYTE_API_KEY`; that key must then have read permission for reconciliation to work.
+Keep the key server-side only. Never expose it in client-side code, logs, Git, or chat.
 
 ## Sender-domain protection
 
