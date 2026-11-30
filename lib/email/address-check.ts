@@ -12,7 +12,7 @@ type DomainCheck={status:'valid'|'invalid'|'unknown';reason:string};
 const permanentDnsCodes=new Set(['ENOTFOUND','ENODATA','ENONAME','EAI_NONAME']);
 const transientDnsCodes=new Set(['EAI_AGAIN','ETIMEOUT','ESERVFAIL','ECONNREFUSED','ECONNRESET']);
 
-function withDnsTimeout<T>(promise:Promise<T>,milliseconds=3000):Promise<T>{
+function withDnsTimeout<T>(promise:Promise<T>,milliseconds=2000):Promise<T>{
   return new Promise<T>((resolve,reject)=>{
     const timer=setTimeout(()=>reject(Object.assign(new Error('DNS lookup timed out'),{code:'ETIMEOUT'})),milliseconds);
     promise.then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});
@@ -20,7 +20,7 @@ function withDnsTimeout<T>(promise:Promise<T>,milliseconds=3000):Promise<T>{
 }
 
 async function hasAddressRecord(domain:string):Promise<boolean>{
-  const results=await Promise.allSettled([withDnsTimeout(resolve4(domain)),withDnsTimeout(resolve6(domain))]);
+  const results=await Promise.allSettled([withDnsTimeout(resolve4(domain),1500),withDnsTimeout(resolve6(domain),1500)]);
   return results.some(result=>result.status==='fulfilled'&&result.value.length>0);
 }
 
@@ -64,8 +64,8 @@ export async function validateEmailAddresses(values:string[]):Promise<EmailAddre
   const unique=[...new Set(values.map(value=>String(value||'').trim().toLowerCase()).filter(Boolean))];
   const domainCache=new Map<string,Promise<DomainCheck>>();
   const results:EmailAddressCheck[]=[];
-  for(let i=0;i<unique.length;i+=10){
-    const batch=await Promise.all(unique.slice(i,i+10).map(value=>validateEmailAddress(value,domainCache)));
+  for(let i=0;i<unique.length;i+=20){
+    const batch=await Promise.all(unique.slice(i,i+20).map(value=>validateEmailAddress(value,domainCache)));
     results.push(...batch);
   }
   return results;
