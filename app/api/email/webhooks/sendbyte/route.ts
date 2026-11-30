@@ -1,6 +1,6 @@
 import {NextResponse} from 'next/server';
 import {boundedText,bodyErrorResponse} from '@/lib/security/request';
-import {sendbyteEvent} from '@/lib/delivery/events';
+import {sendbyteEvent,type DeliveryEvent} from '@/lib/delivery/events';
 import {recordProviderEvent} from '@/lib/delivery/record-events';
 export const runtime='nodejs';
 export async function POST(request:Request){
@@ -9,7 +9,7 @@ export async function POST(request:Request){
  let raw:string;
  try{raw=await boundedText(request,64000);}
  catch(error){const rejected=bodyErrorResponse(error);return rejected||NextResponse.json({error:'Invalid webhook body'},{status:400});}
- let event;
+ let event:DeliveryEvent|null;
  try{event=sendbyteEvent(raw,request.headers,secret);}
  catch{return NextResponse.json({error:'Invalid SendByte webhook signature or payload'},{status:401});}
  if(!event)return NextResponse.json({received:true});
