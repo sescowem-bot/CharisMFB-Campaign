@@ -61,7 +61,7 @@ test('SendByte worker runs on schedule and relies on server-side send gates',()=
  const workflow=read('.github/workflows/charis-delivery-worker.yml');
  const route=read('app/api/worker/delivery/route.ts');
  assert.match(workflow,/cron: '\*\/5 \* \* \* \*'/);
- assert.doesNotMatch(workflow,/CHARIS_EMAIL_WORKER_ENABLED/);
+ assert.match(workflow,/CHARIS_EMAIL_WORKER_ENABLED == 'true'/);
  assert.match(route,/sendDirectBatch\(6\)/);
 });
 
