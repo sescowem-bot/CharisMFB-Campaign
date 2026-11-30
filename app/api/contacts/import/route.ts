@@ -3,6 +3,9 @@ import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {contactsAccess} from '@/lib/contacts/access';
 import {validateEmailAddresses} from '@/lib/email/address-check';
+
+export const runtime='nodejs';
+export const maxDuration=60;
 const schema=z.object({
  organization_id:z.string().uuid(),
  batch_key:z.string().uuid(),
