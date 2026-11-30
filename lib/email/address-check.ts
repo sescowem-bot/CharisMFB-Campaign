@@ -51,8 +51,11 @@ async function validateDomain(domain:string):Promise<DomainCheck>{
 export async function validateEmailAddress(value:string,domainCache=new Map<string,Promise<DomainCheck>>()):Promise<EmailAddressCheck>{
   const validated_at=new Date().toISOString();
   let email:string;
-  try{email=mailbox(value);}
-  catch{return {email:String(value||'').trim().toLowerCase(),status:'invalid',reason:'invalid_email_syntax',validated_at};}
+  try{
+    email=mailbox(value);
+    const local=email.slice(0,email.lastIndexOf('@'));
+    if(local.length>64||local.startsWith('.')||local.endsWith('.')||local.includes('..'))throw new Error('Invalid local part');
+  }catch{return {email:String(value||'').trim().toLowerCase(),status:'invalid',reason:'invalid_email_syntax',validated_at};}
   const domain=email.slice(email.lastIndexOf('@')+1);
   let pending=domainCache.get(domain);
   if(!pending){pending=validateDomain(domain);domainCache.set(domain,pending);}
