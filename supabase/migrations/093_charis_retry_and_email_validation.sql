@@ -39,7 +39,7 @@ REVOKE ALL ON public.charis_direct_retry_events_093 FROM PUBLIC,anon,authenticat
 GRANT SELECT,INSERT ON public.charis_direct_retry_events_093 TO service_role;
 GRANT USAGE,SELECT ON SEQUENCE public.charis_direct_retry_events_093_id_seq TO service_role;
 
--- Only definitively failed requests with no provider message ID can be retried.
+-- Only definitive failures and final soft bounces can be retried.
 -- Accepted/unknown requests and permanent email errors are deliberately excluded.
 CREATE OR REPLACE FUNCTION public.charis_direct_requeue_093(
   p_org uuid,
