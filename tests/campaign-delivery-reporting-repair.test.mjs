@@ -166,7 +166,7 @@ test('campaign report presents successful non-bounced sends and reconciles all r
  assert.match(view,/Confirmed delivered is included within successful sends/);
  assert.match(view,/Pre-send email verification/);
  assert.match(view,/working mail route using DNS mail records/);
- assert.match(read('app/globals.css'),/report-track i\\.failed/);
- assert.match(read('app/globals.css'),/report-track i\\.bounced/);
+ assert.match(read('app/globals.css'),/report-track i\.failed/);
+ assert.match(read('app/globals.css'),/report-track i\.bounced/);
  assert.doesNotMatch(view,/remaining \{number\(notConfirmed\)\} submissions/);
 });
