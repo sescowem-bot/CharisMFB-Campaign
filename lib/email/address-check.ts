@@ -12,14 +12,18 @@ type DomainCheck={status:'valid'|'invalid'|'unknown';reason:string};
 const permanentDnsCodes=new Set(['ENOTFOUND','ENODATA','ENONAME','EAI_NONAME']);
 const transientDnsCodes=new Set(['EAI_AGAIN','ETIMEOUT','ESERVFAIL','ECONNREFUSED','ECONNRESET']);
 
+function withDnsTimeout<T>(promise:Promise<T>,milliseconds=3000):Promise<T>{
+  return Promise.race([promise,new Promise<T>((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('DNS lookup timed out'),{code:'ETIMEOUT'})),milliseconds))]);
+}
+
 async function hasAddressRecord(domain:string):Promise<boolean>{
-  const results=await Promise.allSettled([resolve4(domain),resolve6(domain)]);
+  const results=await Promise.allSettled([withDnsTimeout(resolve4(domain)),withDnsTimeout(resolve6(domain))]);
   return results.some(result=>result.status==='fulfilled'&&result.value.length>0);
 }
 
 async function validateDomain(domain:string):Promise<DomainCheck>{
   try{
-    const records=await resolveMx(domain);
+    const records=await withDnsTimeout(resolveMx(domain));
     if(records.some(record=>record.exchange&&record.exchange!=='.')){
       return {status:'valid',reason:'mx_record_found'};
     }
