@@ -60,7 +60,7 @@ BEGIN
     v_legacy := jsonb_build_object(
       'total_runs',0,
       'totals',jsonb_build_object(
-        'recipients',0,'submitted',0,'delivered',0,'opened',0,'clicked',0,
+        'recipients',0,'submitted',0,'accepted',0,'delivered',0,'opened',0,'clicked',0,
         'bounced',0,'complained',0,'unsubscribed',0,'failed',0,'unknown',0,
         'skipped',0,'waiting',0,'attempts',0
       ),
@@ -83,6 +83,7 @@ BEGIN
       m.scheduled_at,
       count(DISTINCT r.id)::integer AS recipients,
       count(DISTINCT r.id) FILTER (WHERE r.provider_message_id IS NOT NULL)::integer AS submitted,
+      count(DISTINCT r.id) FILTER (WHERE r.status='accepted')::integer AS accepted,
       count(DISTINCT r.id) FILTER (WHERE r.status='delivered' OR e.event_type='delivered')::integer AS delivered,
       count(DISTINCT r.id) FILTER (WHERE e.event_type='opened')::integer AS opened,
       count(DISTINCT r.id) FILTER (WHERE e.event_type='clicked')::integer AS clicked,
@@ -109,7 +110,7 @@ BEGIN
     coalesce(jsonb_agg(jsonb_build_object(
       'id',id,'name',name,'provider',provider,'status',status,
       'created_at',created_at,'scheduled_at',scheduled_at,
-      'recipients',recipients,'submitted',submitted,'delivered',delivered,
+      'recipients',recipients,'submitted',submitted,'accepted',accepted,'delivered',delivered,
       'opened',opened,'clicked',clicked,'bounced',bounced,'complained',complained,
       'unsubscribed',unsubscribed,'failed',failed,'unknown',unknown,
       'skipped',skipped,'waiting',waiting,'attempts',attempts
@@ -117,6 +118,7 @@ BEGIN
     jsonb_build_object(
       'recipients',coalesce(sum(recipients),0),
       'submitted',coalesce(sum(submitted),0),
+      'accepted',coalesce(sum(accepted),0),
       'delivered',coalesce(sum(delivered),0),
       'opened',coalesce(sum(opened),0),
       'clicked',coalesce(sum(clicked),0),
@@ -187,6 +189,7 @@ BEGIN
   v_totals := jsonb_build_object(
     'recipients',coalesce((v_legacy_totals->>'recipients')::integer,0)+(v_direct_totals->>'recipients')::integer,
     'submitted',coalesce((v_legacy_totals->>'submitted')::integer,0)+(v_direct_totals->>'submitted')::integer,
+    'accepted',coalesce((v_legacy_totals->>'accepted')::integer,0)+(v_direct_totals->>'accepted')::integer,
     'delivered',coalesce((v_legacy_totals->>'delivered')::integer,0)+(v_direct_totals->>'delivered')::integer,
     'opened',coalesce((v_legacy_totals->>'opened')::integer,0)+(v_direct_totals->>'opened')::integer,
     'clicked',coalesce((v_legacy_totals->>'clicked')::integer,0)+(v_direct_totals->>'clicked')::integer,
