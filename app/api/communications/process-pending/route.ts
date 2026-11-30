@@ -28,29 +28,17 @@ export async function POST(request:Request){
   }
 
   const service=emailServiceDb();
-  // A preparation failure with no provider message ID is safe to return to the
-  // queue. Unknown/accepted requests are never reset or resent here.
-  const {data:requeuedRows,error:requeueError}=await service.from('charis_direct_recipients')
-    .update({status:'pending',provider:null,error_code:null,updated_at:new Date().toISOString()})
-    .eq('organization_id',account.workspace.id).eq('message_id',input.messageId)
-    .eq('status','failed').is('provider_message_id',null)
-    .in('error_code',['preparation_failed','sender_preparation_failed'])
-    .select('id');
-  if(requeueError)return NextResponse.json({error:'Unable to safely requeue preparation failures'},{status:503});
-
   let result;
   try{result=await sendDirectBatch(6,{org:account.workspace.id,message:input.messageId});}
   catch{return NextResponse.json({error:'The delivery worker stopped. Check the campaign history before retrying.'},{status:503});}
   if(result.outcomes.disabled)return NextResponse.json({
     error:'Email delivery is currently disabled by the production sending controls.',
-    requeued:(requeuedRows||[]).length
   },{status:409});
   const {error:heartbeatError}=await service.rpc('charis_worker_heartbeat_060',{
     p_processed:result.processed,p_legacy:0
   });
   if(heartbeatError)return NextResponse.json({error:'Batch was processed but worker health could not be recorded. Refresh campaign history before continuing.'},{status:503});
   return NextResponse.json({
-    requeued:(requeuedRows||[]).length,
     processed:result.processed,
     outcomes:result.outcomes
   });
