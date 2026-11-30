@@ -60,6 +60,7 @@ export function ContactImportWizard({org,lists,campaignMode=false,onComplete}:{o
  const [consentSource,setConsentSource]=useState('signed_form');
  const [country,setCountry]=useState<'none'|'NG'>('NG');
  const [counts,setCounts]=useState<Counts>(emptyCounts);
+ const [emailValidation,setEmailValidation]=useState({valid:0,invalid:0,unknown:0});
  const [processed,setProcessed]=useState(0);
  const [busy,setBusy]=useState(false);
  const [fileLoading,setFileLoading]=useState(false);
@@ -73,7 +74,7 @@ export function ContactImportWizard({org,lists,campaignMode=false,onComplete}:{o
  const listRef=useRef<string|null>(null);
 
  function invalidate(){
-  setError('');setComplete(false);setCounts(emptyCounts());setProcessed(0);batches.current=[];setReviewBatch('');setIssueBatchCount(0);
+  setError('');setComplete(false);setCounts(emptyCounts());setEmailValidation({valid:0,invalid:0,unknown:0});setProcessed(0);batches.current=[];setReviewBatch('');setIssueBatchCount(0);
  }
  const mainIndexes=useMemo(()=>new Set(Object.values(mapping).filter(index=>index>=0)),[mapping]);
  const selectedExtras=useMemo(()=>{
@@ -184,7 +185,7 @@ export function ContactImportWizard({org,lists,campaignMode=false,onComplete}:{o
   const batchSize=selectedExtras.length>20?4:selectedExtras.length?25:100;
   const totalBatches=Math.ceil(prepared.length/batchSize);
   if(batches.current.length!==totalBatches)batches.current=Array.from({length:totalBatches},()=>crypto.randomUUID());
-  let inserted=0,skipped=0,rejected=0;
+  let inserted=0,skipped=0,rejected=0,validEmails=0,invalidEmails=0,unknownEmails=0;
   let firstIssueBatch='',issueBatches=0;
   try{
    let listId=listTarget==='none'?null:listTarget==='new'?listRef.current:listTarget;
@@ -200,6 +201,8 @@ export function ContactImportWizard({org,lists,campaignMode=false,onComplete}:{o
     const result=await response.json();
     if(!response.ok)throw new Error(`Batch ${i+1}: ${result.error||'The import could not be completed.'}`);
     inserted+=result.inserted;skipped+=result.skipped;rejected+=result.rejected;
+    validEmails+=result.email_validation?.valid||0;invalidEmails+=result.email_validation?.invalid||0;unknownEmails+=result.email_validation?.unknown||0;
+    setEmailValidation({valid:validEmails,invalid:invalidEmails,unknown:unknownEmails});
     if(result.skipped+result.rejected>0){issueBatches++;if(!firstIssueBatch&&result.batch_id)firstIssueBatch=result.batch_id;}
     setCounts({inserted,skipped,rejected});setProcessed(Math.min((i+1)*batchSize,prepared.length));
    }
@@ -257,7 +260,7 @@ export function ContactImportWizard({org,lists,campaignMode=false,onComplete}:{o
     <div className="table-scroll"><table className="admin-table"><thead><tr><th>First name</th><th>Last name</th><th>Email</th><th>Phone (optional)</th>{selectedExtras.map(item=><th key={item.index}>{item.header}</th>)}</tr></thead><tbody>{prepared.slice(0,5).map((row,index)=><tr key={index}><td>{row.first_name||'—'}</td><td>{row.last_name||'—'}</td><td>{row.email||'—'}</td><td>{row.phone||'—'}</td>{selectedExtras.map(item=><td key={item.index}>{previewColumnValue(item.key,preview.rows[index]?.[item.index]||'')||'—'}</td>)}</tr>)}</tbody></table></div>
     <div className="import-actions"><button className="btn secondary" type="button" onClick={()=>setStep(4)} disabled={busy}>Back</button><button className="btn" type="button" onClick={importRows} disabled={busy||complete}>{busy?'Importing customers…':complete?'Import complete':'Import customers'}</button></div>
     {(busy||processed>0)&&<><progress max={prepared.length} value={processed} className="import-progress"/><p className="muted">Processed {processed} of {prepared.length} · Added {counts.inserted} · Duplicates {counts.skipped} · Invalid {counts.rejected}</p></>}
-    {complete&&<div role="status" className="feedback-success"><p>Import complete. Existing contacts and opt-outs were preserved; suppressed emails were skipped. Product-limited permissions do not grant general broadcast eligibility.</p>{campaignMode&&<button type="button" className="btn" onClick={()=>onComplete?.(listTarget==='none'?null:listTarget==='new'?listRef.current:listTarget)}>Use imported recipients in this campaign</button>}{issueBatchCount>0&&<p><strong>Some imported rows were duplicates or need correction.</strong> <Link href={`/dashboard/imports?org=${org}&review=${reviewBatch}#import-review`}>Review those rows →</Link> Select other batches from the review dropdown if needed.</p>}<Link href="/dashboard/communications/new">Create a campaign →</Link></div>}
+    {complete&&<div role="status" className="feedback-success"><p>Import complete. Existing contacts and opt-outs were preserved; suppressed emails were skipped. Product-limited permissions do not grant general broadcast eligibility.</p><p><strong>Email domain check:</strong> {emailValidation.valid} have a mail-routing domain, {emailValidation.invalid} have an invalid address or domain, and {emailValidation.unknown} could not be confirmed because DNS was inconclusive. Invalid and unconfirmed addresses are held back from sending until corrected or rechecked. A valid domain does not prove that a particular mailbox exists.</p>{campaignMode&&<button type="button" className="btn" onClick={()=>onComplete?.(listTarget==='none'?null:listTarget==='new'?listRef.current:listTarget)}>Use imported recipients in this campaign</button>}{issueBatchCount>0&&<p><strong>Some imported rows were duplicates or need correction.</strong> <Link href={`/dashboard/imports?org=${org}&review=${reviewBatch}#import-review`}>Review those rows →</Link> Select other batches from the review dropdown if needed.</p>}<Link href="/dashboard/communications/new">Create a campaign →</Link></div>}
    </div>}
   </>}
   </div>;
