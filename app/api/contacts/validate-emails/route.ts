@@ -8,14 +8,14 @@ export const runtime='nodejs';
 export const maxDuration=60;
 const schema=z.object({
  organization_id:z.string().uuid(),
- emails:z.array(z.string().max(500)).min(1).max(500)
+ emails:z.array(z.string().max(500)).min(1).max(100)
 }).strict();
 
 export async function POST(request:Request){
  if(!sameOrigin(request))return NextResponse.json({error:'Cross-origin requests are not allowed'},{status:403});
  let input:z.infer<typeof schema>;
  try{input=schema.parse(await request.json());}
- catch{return NextResponse.json({error:'Provide up to 500 email addresses for validation.'},{status:400});}
+ catch{return NextResponse.json({error:'Provide up to 100 email addresses for validation.'},{status:400});}
  const {db,user,authorized}=await contactsAccess(input.organization_id);
  if(!user)return NextResponse.json({error:'Sign in required'},{status:401});
  if(!authorized)return NextResponse.json({error:'Not authorized to validate customer contacts'},{status:403});
