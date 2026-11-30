@@ -18,12 +18,26 @@ test('campaign analytics combines legacy and direct campaign recipient records',
  assert.match(sql,/AS delivered/);
 });
 
-test('SendByte reconciliation checks provider message IDs and records signed provider events',()=>{
+test('SendByte reconciliation uses the Full Access key and records into both delivery models',()=>{
  const route=read('app/api/communications/reconcile/route.ts');
+ const recorder=read('lib/delivery/record-events.ts');
  assert.match(route,/api\.sendbyte\.africa\/v1\/emails/);
- assert.match(route,/charis_direct_event_093/);
- assert.match(route,/charis_direct_can_manage_history/);
+ assert.match(route,/process\.env\.SENDBYTE_API_KEY/);
+ assert.doesNotMatch(route,/SENDBYTE_READ_API_KEY/);
+ assert.match(route,/recordProviderEvent\('sendbyte'/);
+ assert.match(recorder,/delivery_event/);
+ assert.match(recorder,/charis_direct_event_093/);
  assert.match(route,/status',\['accepted','unknown'\]/);
+ assert.match(route,/limit\(500\)/);
+ assert.match(route,/moreMayRemain/);
+});
+
+test('SendByte reconciliation maps documented bounce and delivery lifecycle events',()=>{
+ const route=read('app/api/communications/reconcile/route.ts');
+ assert.match(route,/'email\.delivered':'delivered'/);
+ assert.match(route,/rawType==='email\.bounced'/);
+ assert.match(route,/bounceType==='soft'\?'soft_bounce':'bounce'/);
+ assert.match(route,/created_at/);
 });
 
 test('pending processing is separate from failed-recipient retry',()=>{
@@ -50,7 +64,6 @@ test('SendByte worker runs on schedule and relies on server-side send gates',()=
  assert.doesNotMatch(workflow,/CHARIS_EMAIL_WORKER_ENABLED/);
  assert.match(route,/sendDirectBatch\(6\)/);
 });
-
 
 test('recipient retry is explicit, permission checked and restricted to safe failures',()=>{
  const route=read('app/api/communications/retry-recipient/route.ts');
@@ -106,7 +119,6 @@ test('retry attempts use a fresh provider idempotency key without replaying acce
  assert.match(migration,/retry_attempts<5/);
 });
 
-
 test('provider-suppressed recipients are added to the local block list',()=>{
  const transport=read('lib/delivery/transport.ts');
  const dispatch=read('lib/direct/dispatch.ts');
@@ -115,7 +127,6 @@ test('provider-suppressed recipients are added to the local block list',()=>{
  assert.match(dispatch,/email_suppressions/);
  assert.match(dispatch,/reason:'blocked'/);
 });
-
 
 test('pending queue processing requires explicit confirmation and stops on uncertain outcomes',()=>{
  const route=read('app/api/communications/process-pending/route.ts');
