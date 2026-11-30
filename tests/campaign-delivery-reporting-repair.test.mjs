@@ -63,6 +63,7 @@ test('recipient retry is explicit, permission checked and restricted to safe fai
  assert.match(sql,/r\.error_code IN/);
  assert.match(sql,/provider_message_id IS NULL OR r\.error_code='soft_bounce'/);
  assert.match(sql,/previous_provider_message_id/);
+ assert.match(read('supabase/migrations/095_charis_revalidate_before_dns_retry.sql'),/email_validation_status='valid'/);
  assert.match(view,/Retry all eligible/);
  assert.match(view,/RotateCcw/);
 });
