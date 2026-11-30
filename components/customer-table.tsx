@@ -1,12 +1,14 @@
 'use client';
 import Link from 'next/link';
 import {useActionState,useEffect,useState} from 'react';
+import {useRouter} from 'next/navigation';
 import {ContactRowActions} from '@/components/contact-row-actions';
 import {bulkContactsAction} from '@/app/dashboard/contacts/actions';
 import './customer-table.css';
 
 type Customer={id:string;first_name:string;last_name:string;email:string|null;phone:string|null;source:string;consent_status:string;email_validation_status:string;email_validation_reason:string|null;email_validated_at:string|null;archived_at:string|null};
 export function CustomerTable({org,people}:{org:string;people:Customer[]}){
+ const router=useRouter();
  const [selected,setSelected]=useState<string[]>([]);
  const [validating,setValidating]=useState(false);
  const [validationNotice,setValidationNotice]=useState('');
@@ -23,7 +25,7 @@ export function CustomerTable({org,people}:{org:string;people:Customer[]}){
    const data=await response.json().catch(()=>({}));
    if(!response.ok)throw new Error(data.error||'Email validation could not be completed.');
    setValidationNotice(`Checked ${data.checked} addresses: ${data.valid} valid domains, ${data.invalid} invalid, ${data.unknown} inconclusive.`);
-   window.location.reload();
+   router.refresh();
   }catch(error){setValidationNotice(error instanceof Error?error.message:'Email validation failed.');}
   finally{setValidating(false);}
  }
