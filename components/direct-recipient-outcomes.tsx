@@ -4,7 +4,7 @@ import {Search,RefreshCcw,RotateCcw} from 'lucide-react';
 import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
 
-type Outcome={id:string;recipient_email:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
+type Outcome={id:string;recipient_email:string|null;provider_message_id:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
 const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce']);
 function maskEmail(value:string|null){
  if(!value)return 'Email unavailable';
