@@ -84,8 +84,7 @@ BEGIN
       last_retry_at=now(),
       last_retry_by=p_actor,
       updated_at=now()
-  WHERE r.id IN (SELECT recipient_id FROM logged)
-  RETURNING r.id INTO v_count;
+  WHERE r.id IN (SELECT recipient_id FROM logged);
   GET DIAGNOSTICS v_count=ROW_COUNT;
   RETURN v_count;
 END;
