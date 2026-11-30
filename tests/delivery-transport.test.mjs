@@ -7,7 +7,7 @@ import {Webhook} from 'svix';
 const input={provider:'resend',key:'private-secret',id:'40000000-0000-4000-8000-000000000001',name:'Example',from:'hello@mail.example.com',replyTo:'reply@example.com',domain:'mail.example.com',to:'recipient@example.com',subject:'Update',html:'<p>Update</p>',unsubscribe:'https://app.example.com/api/email/unsubscribe?token=token'};
 test('queued send carries stable idempotency and one-click unsubscribe headers',async()=>{
  let request;const result=await sendQueuedEmail(input,async(url,options)=>{request={url,options};return Response.json({id:'message-id'});});
- assert.equal(result.status,'accepted');assert.equal(request.options.headers['Idempotency-Key'],'charis-campaign-'+input.id+'-0);
+ assert.equal(result.status,'accepted');assert.equal(request.options.headers['Idempotency-Key'],'charis-campaign-'+input.id+'-0');
  const body=JSON.parse(request.options.body);assert.equal(body.headers['List-Unsubscribe-Post'],'List-Unsubscribe=One-Click');assert.deepEqual(body.to,['recipient@example.com']);
 });
 test('only an explicit 429 retries; timeouts and 5xx are unknown without blind retries',async()=>{
@@ -41,7 +41,7 @@ test('SendByte campaign delivery uses a stable idempotency key and unsubscribe U
  assert.equal(result.status,'accepted');assert.equal(req.url,'https://api.sendbyte.africa/v1/emails');
  assert.equal(req.options.headers.Authorization,'Bearer sendbyte-secret');
  assert.equal(req.options.headers['X-SendByte-Idempotency-Key'],undefined);
- const body=JSON.parse(req.options.body);assert.deepEqual(body.to,[sendbyteInput.to]);assert.deepEqual(body.reply_to,[sendbyteInput.replyTo]);assert.equal(body.idempotency_key,'charis-campaign-'+sendbyteInput.id+'-0);assert.equal(body.list_unsubscribe.url,sendbyteInput.unsubscribe);
+ const body=JSON.parse(req.options.body);assert.deepEqual(body.to,[sendbyteInput.to]);assert.deepEqual(body.reply_to,[sendbyteInput.replyTo]);assert.equal(body.idempotency_key,'charis-campaign-'+sendbyteInput.id+'-0');assert.equal(body.list_unsubscribe.url,sendbyteInput.unsubscribe);
 });
 test('SendByte webhook signatures authenticate the original body and reject tampering',()=>{
  const secret='sendbyte-webhook-secret-which-is-long-enough',timestamp=Math.floor(Date.now()/1000);
