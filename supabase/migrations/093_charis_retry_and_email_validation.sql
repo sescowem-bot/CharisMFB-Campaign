@@ -20,7 +20,7 @@ ALTER TABLE public.charis_direct_recipients
   DROP CONSTRAINT IF EXISTS charis_direct_recipients_retry_attempts_093_check;
 ALTER TABLE public.charis_direct_recipients
   ADD CONSTRAINT charis_direct_recipients_retry_attempts_093_check
-  CHECK (retry_attempts BETWEEN 0 AND 20);
+  CHECK (retry_attempts BETWEEN 0 AND 5);
 
 CREATE TABLE IF NOT EXISTS public.charis_direct_retry_events_093 (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS public.charis_direct_retry_events_093 (
   recipient_id uuid NOT NULL REFERENCES public.charis_direct_recipients(id) ON DELETE CASCADE,
   actor_id uuid REFERENCES auth.users(id) ON DELETE SET NULL,
   previous_error text,
+  previous_provider_message_id text,
   created_at timestamptz NOT NULL DEFAULT now()
 );
 CREATE INDEX IF NOT EXISTS charis_direct_retry_events_093_message_idx
@@ -64,18 +65,20 @@ BEGIN
     SELECT r.id,r.error_code
     FROM public.charis_direct_recipients r
     WHERE r.organization_id=p_org AND r.message_id=p_message
-      AND r.status='failed' AND r.provider_message_id IS NULL
-      AND r.retry_attempts<20
+      AND r.status='failed'
+      AND r.retry_attempts<5
       AND r.error_code IN (
-        'preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429'
+        'preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce'
       )
+      AND (r.provider_message_id IS NULL OR r.error_code='soft_bounce')
       AND (p_recipient_ids IS NULL OR r.id=ANY(p_recipient_ids))
     FOR UPDATE
   ), logged AS (
     INSERT INTO public.charis_direct_retry_events_093(
-      organization_id,message_id,recipient_id,actor_id,previous_error
+      organization_id,message_id,recipient_id,actor_id,previous_error,previous_provider_message_id
     )
-    SELECT p_org,p_message,id,p_actor,error_code FROM eligible
+    SELECT p_org,p_message,e.id,p_actor,e.error_code,r.provider_message_id
+    FROM eligible e JOIN public.charis_direct_recipients r ON r.id=e.id
     RETURNING recipient_id
   )
   UPDATE public.charis_direct_recipients r
@@ -83,6 +86,9 @@ BEGIN
       retry_attempts=retry_attempts+1,
       last_retry_at=now(),
       last_retry_by=p_actor,
+      provider=NULL,
+      provider_message_id=NULL,
+      error_code=NULL,
       updated_at=now()
   WHERE r.id IN (SELECT recipient_id FROM logged);
   GET DIAGNOSTICS v_count=ROW_COUNT;
@@ -136,6 +142,54 @@ END;
 $$;
 REVOKE ALL ON FUNCTION public.charis_direct_claim_093(uuid,uuid,uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.charis_direct_claim_093(uuid,uuid,uuid) TO service_role;
+
+
+-- Preserve SendByte soft bounces without treating them as permanent hard bounces.
+ALTER TABLE public.charis_direct_delivery_events_060
+  DROP CONSTRAINT IF EXISTS charis_direct_delivery_events_060_event_type_check;
+ALTER TABLE public.charis_direct_delivery_events_060
+  ADD CONSTRAINT charis_direct_delivery_events_060_event_type_check
+  CHECK (event_type IN ('accepted','delivered','failed','bounce','soft_bounce','complaint','blocked','unsubscribe','delayed','opened','clicked'));
+
+CREATE OR REPLACE FUNCTION public.charis_direct_event_093(
+  p_provider text,p_key text,p_message text,p_type text,p_time timestamptz
+) RETURNS void
+LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $
+DECLARE v_message text;v_rec public.charis_direct_recipients;v_event bigint;
+BEGIN
+  IF auth.role()<>'service_role' THEN RAISE EXCEPTION 'Service role only'; END IF;
+  IF p_type<>'soft_bounce' THEN
+    PERFORM public.charis_direct_event_060(p_provider,p_key,p_message,p_type,p_time);
+    RETURN;
+  END IF;
+  IF p_provider NOT IN ('sendbyte','resend','brevo')
+     OR p_key IS NULL OR length(p_key) NOT BETWEEN 1 AND 200
+     OR p_message IS NULL OR length(p_message) NOT BETWEEN 1 AND 300
+     OR p_time IS NULL OR p_time>now()+interval '1 day' THEN
+    RAISE EXCEPTION 'Invalid verified provider event';
+  END IF;
+  v_message:=trim(both '<>' from p_message);
+  INSERT INTO public.charis_direct_delivery_events_060(
+    provider,event_key,provider_message_id,event_type,occurred_at
+  ) VALUES(p_provider,p_key,v_message,'soft_bounce',p_time)
+  ON CONFLICT(provider,event_key) DO NOTHING;
+  SELECT r.* INTO v_rec FROM public.charis_direct_recipients r
+  WHERE r.provider=p_provider AND r.provider_message_id=v_message
+  ORDER BY r.created_at LIMIT 1 FOR UPDATE;
+  IF NOT FOUND THEN RETURN; END IF;
+  SELECT e.id INTO v_event FROM public.charis_direct_delivery_events_060 e
+  WHERE e.provider=p_provider AND e.event_key=p_key
+    AND e.provider_message_id=v_message AND e.event_type='soft_bounce';
+  IF v_event IS NULL THEN RETURN; END IF;
+  UPDATE public.charis_direct_delivery_events_060 SET recipient_id=v_rec.id
+  WHERE id=v_event AND (recipient_id IS NULL OR recipient_id=v_rec.id);
+  UPDATE public.charis_direct_recipients
+  SET status='failed',error_code='soft_bounce',updated_at=now()
+  WHERE id=v_rec.id AND status IN ('accepted','unknown');
+END;
+$;
+REVOKE ALL ON FUNCTION public.charis_direct_event_093(text,text,text,text,timestamptz) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.charis_direct_event_093(text,text,text,text,timestamptz) TO service_role;
 
 -- Staff-authorized batch update for syntax/MX validation results.
 CREATE OR REPLACE FUNCTION public.charis_contact_email_validation_batch_093(
