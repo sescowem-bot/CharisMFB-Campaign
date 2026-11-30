@@ -3,9 +3,8 @@
 import {useEffect} from 'react';
 
 /**
- * Removes the legacy Charis offline service worker from browsers that used
- * an earlier release. The workspace is online-only and must never substitute
- * an offline page for a normal application response.
+ * Updates the legacy Charis worker to a one-time neutralizer. The replacement
+ * has no fetch handler, so it cannot intercept or replace application pages.
  */
 export function LegacyServiceWorkerCleanup(){
  useEffect(()=>{
@@ -17,7 +16,7 @@ export function LegacyServiceWorkerCleanup(){
      [registration.active,registration.waiting,registration.installing]
       .some(worker=>worker?.scriptURL&&new URL(worker.scriptURL).pathname==='/charis-sw.js')
     );
-    await Promise.all(legacy.map(registration=>registration.unregister()));
+    await Promise.all(legacy.map(registration=>registration.update()));
     if('caches' in window){
      const keys=await caches.keys();
      await Promise.all(keys.filter(key=>key.startsWith('charis-static-offline-')).map(key=>caches.delete(key)));
