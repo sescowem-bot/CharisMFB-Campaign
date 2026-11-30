@@ -54,8 +54,15 @@ test('campaign dashboard offers print-to-PDF and spreadsheet export',()=>{
  const css=read('app/globals.css');
  assert.match(view,/ReportExportActions/);
  assert.match(view,/Export CSV/);
+ assert.match(view,/Recipient journey/);
+ assert.match(view,/Engagement signals/);
+ assert.match(view,/Campaign performance/);
+ assert.match(view,/CONFIDENTIAL · INTERNAL MANAGEMENT USE/);
  assert.match(action,/window\.print\(\)/);
  assert.match(css,/@media print/);
+ assert.match(css,/Charis management-grade campaign intelligence dashboard/);
+ assert.match(css,/report-exception-grid/);
+ assert.match(css,/@page\{size:A4 landscape/);
 });
 
 test('SendByte worker runs on schedule and relies on server-side send gates',()=>{
