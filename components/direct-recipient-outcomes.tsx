@@ -31,6 +31,8 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
  }),[rows,filter,search]);
  const options=[...new Set(rows.map(r=>r.status))].sort();
  async function retry(recipientIds?:string[]){
+  const targetCount=recipientIds?.length||eligible.length;
+  if(!window.confirm(`Queue ${targetCount} failed recipient(s) for a controlled retry? Accepted, uncertain, hard-bounced, invalid and suppressed addresses will not be resent.`))return;
   const key=recipientIds?.[0]||'all';
   setBusy(key);setNotice('');
   try{
