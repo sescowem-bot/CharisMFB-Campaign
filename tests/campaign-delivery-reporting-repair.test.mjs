@@ -104,3 +104,13 @@ test('retry attempts use a fresh provider idempotency key without replaying acce
  assert.match(dispatch,/retry_attempts/);
  assert.match(migration,/retry_attempts<5/);
 });
+
+
+test('provider-suppressed recipients are added to the local block list',()=>{
+ const transport=read('lib/delivery/transport.ts');
+ const dispatch=read('lib/direct/dispatch.ts');
+ assert.match(transport,/suppressed_recipient/);
+ assert.match(dispatch,/provider_suppressed_recipient/);
+ assert.match(dispatch,/email_suppressions/);
+ assert.match(dispatch,/reason:'blocked'/);
+});
