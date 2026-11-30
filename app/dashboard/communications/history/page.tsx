@@ -10,6 +10,7 @@ import {designSchema} from '@/lib/campaign/design';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {messageStatusLabel,deliverySummaryText} from '@/lib/direct/delivery-view';
 import {DirectRecipientOutcomes} from '@/components/direct-recipient-outcomes';
+import {DirectDeliveryRecoveryActions} from '@/components/direct-delivery-recovery-actions';
 import {Clock3,Mail,UsersRound,RefreshCcw,Copy} from 'lucide-react';
 export const dynamic='force-dynamic';
 export default async function DirectHistory({searchParams}:{searchParams:Promise<{id?:string}>}){
@@ -58,6 +59,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  <section className="panel">
   <div className="workspace-heading"><h2>Delivery results</h2><Link className="inline-link" href={'/dashboard/communications/history?id='+message.id}><RefreshCcw size={15}/> Refresh results</Link></div>
   <p role="status" className="charis-delivery-summary">{deliverySummaryText(totals)}</p>
+  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id}/ >}
   {phases.length>1&&<div className="charis-delivery-kpis" aria-label="Delivery groups of 50">
    {phases.map(phase=>{
     const items=(rows||[]).filter(r=>r.delivery_batch===phase);
