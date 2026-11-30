@@ -22,7 +22,15 @@ export async function sendQueuedEmail(input:{provider:Provider;key:string;campai
  let response:Response;
  try{response=await transport(endpoint,{method:'POST',headers,body:JSON.stringify(body),signal:AbortSignal.timeout(20000),cache:'no-store'});}catch{return {status:'unknown',reason:'network_outcome_unconfirmed'};}
  if(response.status===429)return {status:'retry',reason:'provider_rate_limit'};
- if(!response.ok)return {status:response.status>=500||response.status===408?'unknown':'failed',reason:`provider_http_${response.status}`};
+ if(!response.ok){
+  const failure=await response.json().catch(()=>null);
+  const code=String(failure?.error?.code||'');
+  if(code==='suppressed_recipient')return {status:'failed',reason:'provider_suppressed_recipient'};
+  if(code==='validation_error')return {status:'failed',reason:'provider_validation_error'};
+  if(code==='rate_limit_exceeded')return {status:'retry',reason:'provider_rate_limit'};
+  if(code==='domain_not_verified')return {status:'failed',reason:'provider_domain_not_verified'};
+  return {status:response.status>=500||response.status===408?'unknown':'failed',reason:`provider_http_${response.status}`};
+ }
  const rawResult=await response.json().catch(()=>null),result=rawResult?.data??rawResult,message=String(result?.id??result?.messageId??'').replace(/^<|>$/g,'');
  if(!message||message.length>300)return {status:'unknown',reason:'acknowledgement_missing'};
  return {status:'accepted',message,reason:'provider_acknowledged'};
