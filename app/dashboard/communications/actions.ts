@@ -9,6 +9,7 @@ import {readDirectDesign,checkDirectDesign,campaignParagraphs} from '@/lib/direc
 import {renderCampaign} from '@/lib/campaigns/render';
 import type {EmailDesign} from '@/lib/campaign/design';
 import {mailbox} from '@/lib/email/validation';
+import {validateDirectAudience} from '@/lib/direct/recipient-validation';
 export type DirectState={error?:string;success?:string;id?:string;outcome?:'submitted'|'scheduled'|'approval'|'attention'|'unavailable'};
 
 /** The schedule is entered explicitly in Nigeria's WAT (+01:00), not the server's timezone. */
@@ -80,10 +81,22 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
    throw Error('Enter a valid message before continuing.');
   const recipients=String(form.get('contact_ids')||'').split(',').filter(Boolean).map(id=>z.uuid().parse(id));
   const group=form.get('list_id')?z.uuid().parse(form.get('list_id')):null;
+  let finalAudience=parsed.audience,finalRecipients=recipients,finalGroup=group;
+  let excludedRecipients=0;
+  if(parsed.channel==='email'){
+   if(form.get('email_preflight_confirmed')!=='yes')throw Error('Validate and review recipient email addresses before sending.');
+   const validation=await validateDirectAudience(db,org,parsed.audience,recipients,group);
+   if(validation.overLimit)throw Error(`This audience exceeds the ${validation.limit}-customer campaign limit. Choose a smaller group.`);
+   if(!validation.validIds.length)throw Error('No eligible email addresses remain. Correct the invalid addresses or choose another audience.');
+   // Store only recipients that passed the fresh server-side check. The delivery worker
+   // performs another DNS and suppression check immediately before provider submission.
+   finalAudience='selected';finalRecipients=validation.validIds;finalGroup=null;
+   excludedRecipients=validation.total-validation.validIds.length;
+  }
   const params={
    p_org:org,p_key:parsed.token,p_title:parsed.subject.slice(0,120),p_subject:parsed.subject,p_body:finalBody,
-   p_purpose:parsed.purpose,p_product:parsed.product,p_channel:parsed.channel,p_audience:parsed.audience,
-   p_contact_ids:recipients,p_list:group,p_design:design,p_scheduled_at:scheduledAt
+   p_purpose:parsed.purpose,p_product:parsed.product,p_channel:parsed.channel,p_audience:finalAudience,
+   p_contact_ids:finalRecipients,p_list:finalGroup,p_design:design,p_scheduled_at:scheduledAt
   };
   // Persist the staff-selected provider before any recipient can be claimed.
   const {data:id,error}=parsed.channel==='email'
@@ -93,8 +106,9 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
   const {data:message,error:messageError}=await db.from('charis_direct_messages').select('status,scheduled_at').eq('organization_id',org).eq('id',id).maybeSingle();
   if(messageError||!message)return {id,outcome:'attention',success:'Campaign saved. Check campaign progress before trying again.'};
   revalidatePath('/dashboard/communications');
-  if(message?.status==='pending_approval')return {id,outcome:'approval',success:scheduledAt?'Scheduled campaign saved for approval.':'Campaign saved for approval.'};
-  if(message?.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now())return {id,outcome:'scheduled',success:'Campaign scheduled. View Campaigns to track it.'};
+  const exclusionNote=excludedRecipients?' '+excludedRecipients+' address(es) were held back after validation.':'';
+  if(message?.status==='pending_approval')return {id,outcome:'approval',success:(scheduledAt?'Scheduled campaign saved for approval.':'Campaign saved for approval.')+exclusionNote};
+  if(message?.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now())return {id,outcome:'scheduled',success:'Campaign scheduled. View Campaigns to track it.'+exclusionNote};
   if(message?.status!=='queued')return {id,outcome:'attention',success:'Campaign saved. Check its status before sending again.'};
   try{
    const result=await sendDirectBatch(50,{org,message:id});
@@ -102,7 +116,7 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
    const accepted=result.outcomes.accepted||0,failed=result.outcomes.failed||0,uncertain=result.outcomes.unknown||0;
    if(uncertain)return {id,outcome:'attention',success:'Campaign saved. Delivery needs review before taking further action.'};
    if(failed&&!accepted)return {id,outcome:'attention',success:'Campaign saved. Some messages need attention.'};
-   return {id,outcome:failed?'attention':'submitted',success:'Campaign submitted for delivery.'};
+   return {id,outcome:failed?'attention':'submitted',success:'Campaign submitted for delivery.'+exclusionNote};
   }catch{return {id,outcome:'attention',success:'Campaign saved. Check delivery progress before trying again.'};}
  }catch(e){return {error:e instanceof z.ZodError?'Complete the required campaign details.':e instanceof SyntaxError?'Invalid email design.':e instanceof Error?e.message:'Unable to create campaign.'};}
 }

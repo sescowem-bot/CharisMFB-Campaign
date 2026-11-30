@@ -107,12 +107,13 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
      });
      html=rendered.html;renderedSubject=rendered.subject;
     }
+    let routeFailureReason='email_sender_not_ready';
     for(const pref of prefs){
      provider=pref.provider;
      const {data:sender,error:senderError}=await db.from('sender_identities').select('id,domain_id,from_name,from_email,reply_to,is_active').eq('organization_id',row.organization_id).eq('id',pref.sender_id).single();
-     if(senderError||!sender?.is_active||!isCharisSenderEmail(sender.from_email))continue;
+     if(senderError||!sender?.is_active||!isCharisSenderEmail(sender.from_email)){routeFailureReason='sender_identity_unavailable';continue;}
      const {data:domain,error:domainError}=await db.from('sending_domains').select('provider,verification_status,charis_connected,domain').eq('organization_id',row.organization_id).eq('id',sender.domain_id).single();
-     if(domainError||!domain||!isCharisSenderDomain(domain.domain)||domain.provider!==provider||!domain.charis_connected||domain.verification_status!=='verified')continue;
+     if(domainError||!domain||!isCharisSenderDomain(domain.domain)||domain.provider!==provider||!domain.charis_connected||domain.verification_status!=='verified'){routeFailureReason='sending_domain_not_verified';continue;}
      let transportStarted=false;
      try{
       const domainKey=row.organization_id+':'+sender.domain_id;
@@ -121,9 +122,9 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
        verified=refreshDomain(row.organization_id,sender.domain_id).then(result=>result.verified);
        checkedDomains.set(domainKey,verified);
       }
-      if(!await verified)continue;
+      if(!await verified){routeFailureReason='sending_domain_dns_check_failed';continue;}
       const key=process.env[provider==='sendbyte'?'SENDBYTE_API_KEY':provider==='resend'?'RESEND_API_KEY':'BREVO_API_KEY']||'';
-      if(!key)continue;
+      if(!key){routeFailureReason='provider_credentials_missing';continue;}
       await providerFor(provider as Provider);
       const {data:providerLimit,error:limitError}=await db.from('email_provider_settings').select('daily_limit').eq('provider',provider).maybeSingle();
       if(limitError)throw Error('provider_limit_configuration_unavailable');
@@ -132,7 +133,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
       if(providerLimit?.daily_limit!=null){
        const day=new Date().toISOString().slice(0,10)+'T00:00:00.000Z';
        const [{count:used},{count:legacyUsed}]=await Promise.all([db.from('charis_direct_recipients').select('id',{head:true,count:'exact'}).eq('provider',provider).in('status',['accepted','failed','unknown']).gte('updated_at',day),db.from('delivery_quota_reservations').select('id',{head:true,count:'exact'}).eq('provider',provider).gte('reserved_at',day)]);
-       if((used||0)+(legacyUsed||0)>=providerLimit.daily_limit)continue;
+       if((used||0)+(legacyUsed||0)>=providerLimit.daily_limit){routeFailureReason='provider_daily_limit_reached';continue;}
       }
       transportStarted=true;
       const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
@@ -151,6 +152,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
       status='unknown';reason=e instanceof Error?'provider_response_uncertain':'provider_error_uncertain';break;
      }
     }
+    if(status==='failed'&&reason==='preparation_failed')reason=routeFailureReason;
    }else{
     if(!settings.sms_enabled||!row.recipient_phone||contact.phone!==row.recipient_phone)throw Error('sms_destination_changed');
     provider='termii';const r=await sendDirectSms(m.body,row.recipient_phone);status=r.status;reason=r.reason;providerId=r.message||null;

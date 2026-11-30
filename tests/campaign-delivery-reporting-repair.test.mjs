@@ -59,6 +59,7 @@ test('management report is concise, bank-branded and exports a real PDF',()=>{
  assert.ok(view.includes('Sent successfully'));
  assert.ok(view.includes('Total link clicks'));
  assert.ok(view.includes('Failed and bounced emails'));
+ assert.ok(view.includes('No specific cause was recorded for this preparation failure'));
  assert.doesNotMatch(view,/Audience query|campaign runs|MANAGEMENT COMMENTARY|Individual campaign assessment|provider name/i);
  assert.ok(!action.includes('window.print'));
  assert.ok(action.includes('Download PDF'));
@@ -68,6 +69,7 @@ test('management report is concise, bank-branded and exports a real PDF',()=>{
  assert.ok(pdfRoute.includes('charis-official-logo.png'));
  assert.ok(pdf.includes('buildCampaignReportPdf'));
  assert.ok(pdf.includes('CHARIS MICROFINANCE BANK LTD'));
+ assert.ok(pdf.includes('No specific cause was recorded for this preparation failure'));
  assert.ok(css.includes('Concise Charis management report'));
  assert.ok(css.includes('report-brand-lockup img'));
 });
@@ -149,6 +151,8 @@ test('customer email validation checks syntax and DNS mail routing before dispat
  assert.match(contactTable,/validate-emails/);
  assert.match(dispatch,/validateEmailAddress/);
  assert.match(dispatch,/invalid_email_domain/);
+ assert.match(dispatch,/routeFailureReason='sender_identity_unavailable'/);
+ assert.match(dispatch,/sending_domain_dns_check_failed/);
  assert.match(migration,/email_validation_status/);
 });
 
@@ -200,4 +204,32 @@ test('report detail migration deduplicates the legacy and direct event ledgers',
  assert.match(sql,/failure_key/);
  assert.match(sql,/No reason recorded/);
  assert.doesNotMatch(sql,/DELETE FROM|TRUNCATE|DROP TABLE/i);
+});
+
+
+test('pre-send validation checks the selected audience and excludes addresses that do not pass',()=>{
+ const helper=read('lib/direct/recipient-validation.ts');
+ const route=read('app/api/direct/validate-recipients/route.ts');
+ const action=read('app/dashboard/communications/actions.ts');
+ const composer=read('components/direct-compose.tsx');
+ assert.match(helper,/validateEmailAddresses/);
+ assert.match(helper,/email_suppressions/);
+ assert.match(helper,/status:'duplicate'/);
+ assert.match(helper,/status:'suppressed'/);
+ assert.match(route,/charis_direct_can_send/);
+ assert.match(action,/email_preflight_confirmed/);
+ assert.match(action,/finalAudience='selected'/);
+ assert.match(action,/finalRecipients=validation.validIds/);
+ assert.match(composer,/Pre-send email validation/);
+ assert.match(composer,/Validate recipient emails/);
+ assert.match(composer,/Only addresses that pass validation will be included/);
+ assert.match(composer,/email_preflight_confirmed/);
+});
+
+test('delivery exception reasons are explained in staff-friendly language',()=>{
+ const view=read('components/direct-recipient-outcomes.tsx');
+ assert.match(view,/email address or domain failed validation/i);
+ assert.match(view,/The domain mail check was inconclusive/);
+ assert.match(view,/customer or campaign record could not be found/i);
+ assert.match(view,/email service response was unclear/i);
 });

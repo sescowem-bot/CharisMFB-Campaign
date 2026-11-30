@@ -37,6 +37,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const stepNavRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(step>0)stepNavRef.current?.scrollIntoView({behavior:'smooth',block:'start'});},[step]);
  const [confirmed,setConfirmed]=useState(false);
+ const [emailPreflight,setEmailPreflight]=useState<null|{total:number;limit:number;valid:number;invalid:number;unknown:number;duplicates:number;suppressed:number;missing:number;unavailable:number;overLimit:boolean;recipients:{id:string;name:string;email:string;status:string;reason:string}[]}>(null);
+ const [validatingRecipients,setValidatingRecipients]=useState(false);
+ const [preflightError,setPreflightError]=useState('');
  const defaultEmailProvider='sendbyte';
  const [emailProvider,setEmailProvider]=useState(defaultEmailProvider);
  const [channel,setChannel]=useState<'email'|'sms'>(emailEnabled?'email':'sms');
@@ -219,6 +222,18 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  },[step,channel,effectiveDesign,subject,body,brand,designError,sampleContact,customFields]);
  const messageReady=subject.trim().length>=3&&subject.trim().length<=180&&composedBody.trim().length>=10&&(channel!=='sms'||composedBody.trim().length<=480)&&!designError;
  const recipientsReady=audience==='selected'?chosen.length>0:audience==='list'?Boolean(groupId):canBulk;
+ const recipientSelectionKey=chosen.join(',');
+ useEffect(()=>{setEmailPreflight(null);setPreflightError('');setConfirmed(false);},[channel,audience,groupId,recipientSelectionKey]);
+ async function runEmailPreflight(){
+  setValidatingRecipients(true);setPreflightError('');setEmailPreflight(null);setConfirmed(false);
+  try{
+   const response=await fetch('/api/direct/validate-recipients',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({audience,contact_ids:chosen,list_id:audience==='list'?groupId:null}),cache:'no-store'});
+   const result=await response.json().catch(()=>({}));
+   if(!response.ok)throw new Error(result.error||'Email validation could not be completed.');
+   setEmailPreflight(result);
+  }catch(error){setPreflightError(error instanceof Error?error.message:'Email validation could not be completed.');}
+  finally{setValidatingRecipients(false);}
+ }
  const scheduleReady=mode==='now'||(schedulingEnabled&&sendAt.trim().length>0);
  const audienceLabel=audience==='selected'?chosen.length+' selected contact'+(chosen.length===1?'':'s'):
   audience==='list'?groups.find(g=>g.id===groupId)?.name||(groupId?'Imported recipient group':'No group chosen'):'All eligible contacts (within your limit)';
@@ -272,7 +287,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
    const submitter=(e.nativeEvent as SubmitEvent).submitter;
-   if(step!==3||!confirmed||!messageReady||!recipientsReady||!scheduleReady||pending||!!state.id||
+   if(step!==3||!confirmed||!messageReady||!recipientsReady||!scheduleReady||(channel==='email'&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0))||pending||!!state.id||
       submitter?.getAttribute('name')!=='commit_send'||submitter?.getAttribute('value')!=='yes'){
     e.preventDefault();
    }
@@ -289,6 +304,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   <input type="hidden" name="contact_ids" value={chosen.join(',')}/>
   <input type="hidden" name="list_id" value={audience==='list'?groupId:''}/>
   <input type="hidden" name="design" value={channel==='email'&&effectiveDesign?JSON.stringify(effectiveDesign):''}/>
+  <input type="hidden" name="email_preflight_confirmed" value={channel==='email'&&emailPreflight&&!emailPreflight.overLimit&&emailPreflight.valid>0?'yes':''}/>
   <input type="hidden" name="mode" value={mode}/>
   <input type="hidden" name="send_at" value={mode==='later'?sendAt:''}/>
   <div className="charis-flow-intro"><div><div className="charis-flow-eyebrow"><MessageSquareText size={15}/> CHARIS CAMPAIGN CENTRE</div>
@@ -423,11 +439,33 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    </dl>
    {channel==='email'?(step===3&&<DirectEmailPreview key="confirmation" preview={preview} finalReview/>):
     <div className="direct-review" style={{whiteSpace:'pre-wrap'}} aria-label="Final SMS preview">{composedBody}</div>}
+   {channel==='email'&&<section className="panel" aria-label="Pre-send email validation">
+    <h3>Pre-send email validation</h3>
+    <p className="muted">Check recipient addresses before sending. The system checks email format, domain mail routing and the bank suppression list. A domain check cannot guarantee that an individual mailbox exists.</p>
+    <button type="button" className="btn secondary" onClick={runEmailPreflight} disabled={validatingRecipients||pending||!recipientsReady}>{validatingRecipients?'Checking recipient addresses…':'Validate recipient emails'}</button>
+    {preflightError&&<p role="alert" className="feedback-error">{preflightError}</p>}
+    {emailPreflight&&<>
+     {emailPreflight.overLimit?<p role="alert" className="feedback-error">This audience exceeds the {emailPreflight.limit}-customer campaign limit. Choose a smaller group.</p>:<>
+      <div className="audience-kpis">
+       <div className="audience-kpi"><span>Ready to send</span><strong>{emailPreflight.valid}</strong></div>
+       <div className="audience-kpi"><span>Invalid</span><strong>{emailPreflight.invalid}</strong></div>
+       <div className="audience-kpi"><span>Needs review</span><strong>{emailPreflight.unknown}</strong></div>
+       <div className="audience-kpi"><span>Held back</span><strong>{emailPreflight.duplicates+emailPreflight.suppressed+emailPreflight.missing+emailPreflight.unavailable}</strong></div>
+      </div>
+      <p className="muted">Duplicates: {emailPreflight.duplicates} · Suppressed: {emailPreflight.suppressed} · Missing email: {emailPreflight.missing} · Unavailable: {emailPreflight.unavailable}. Only addresses that pass validation will be included in this campaign.</p>
+      <div className="table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email address</th><th>Result</th><th>Reason</th></tr></thead><tbody>
+       {emailPreflight.recipients.map(item=><tr key={item.id}><td>{item.name}</td><td>{item.email||'—'}</td><td><span className={item.status==='valid'?'status-chip status-valid':'status-chip status-denied'}>{item.status==='valid'?'Ready':item.status==='unknown'?'Review required':item.status==='suppressed'?'Suppressed':item.status==='duplicate'?'Duplicate':item.status==='missing'?'Missing email':'Invalid'}</span></td><td>{item.reason}</td></tr>)}
+      </tbody></table></div>
+      {emailPreflight.valid===0&&<p role="alert" className="feedback-error">No eligible email addresses remain. Correct the contact records or choose another audience.</p>}
+      {emailPreflight.valid>0&&<p role="status" className="feedback-success">Validation complete. {emailPreflight.valid} address(es) are eligible; {emailPreflight.total-emailPreflight.valid} will be held back.</p>}
+     </>}
+    </>}
+   </section>}
    {channel==='email'&&<p className={'charis-flow-guidance'}><Info size={16}/><span>Email is sent through the bank’s configured email service. Staff do not need to select a provider.</span></p>}
    <label>When to send<select value={mode} onChange={e=>{setConfirmed(false);setMode(e.target.value as 'now'|'later');}}><option value="now">Send now</option>{schedulingEnabled&&<option value="later">Schedule for later</option>}</select></label>
    {mode==='later'&&<label>Send on (Nigeria time · WAT)<input type="datetime-local" value={sendAt} onChange={e=>{setConfirmed(false);setSendAt(e.target.value);}}/></label>}
    <div className="charis-flow-guidance"><Info size={16}/><span>Review the message and recipient list before sending.</span></div>
-   <label className="direct-send-confirm charis-flow-approval"><input type="checkbox" name="confirmed" value="yes" checked={confirmed} onChange={e=>setConfirmed(e.target.checked)}/>
+   <label className="direct-send-confirm charis-flow-approval"><input type="checkbox" name="confirmed" value="yes" checked={confirmed} disabled={channel==='email'&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0)} onChange={e=>setConfirmed(e.target.checked)}/>
     I have reviewed the message and recipients, and I authorise this campaign to be {mode==='later'?'scheduled':'submitted'}.
    </label>
    <p className="muted">{approvalRequired?'The campaign will go for approval before sending.':mode==='later'?'It will be queued for your selected time.':'Messages will be submitted when you click Confirm & Send.'}</p>
