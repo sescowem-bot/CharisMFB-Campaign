@@ -18,7 +18,9 @@ export function CampaignReportView({filters,report}:{filters:ReturnType<typeof r
   {label:'Unique opens',value:t.opened,note:`${rate(t.opened,t.submitted)} of submissions`,tone:'amber'},
   {label:'Unique clicks',value:t.clicked,note:`${rate(t.clicked,t.submitted)} of submissions`,tone:'teal'}
  ];
- const notSubmitted=Math.max(0,t.recipients-t.submitted);\n const acceptedAwaiting=Math.min(t.accepted,Math.max(0,t.submitted-t.delivered-t.bounced));\n const otherSubmitted=Math.max(0,t.submitted-t.delivered-t.bounced-acceptedAwaiting);
+ const notSubmitted=Math.max(0,t.recipients-t.submitted);
+ const acceptedAwaiting=Math.min(t.accepted,Math.max(0,t.submitted-t.delivered-t.bounced));
+ const otherSubmitted=Math.max(0,t.submitted-t.delivered-t.bounced-acceptedAwaiting);
  const maxDaily=Math.max(1,...report.daily.map(d=>d.recipients));
  const engagement=[{label:'Opened',value:t.opened,color:'opened'},{label:'Clicked',value:t.clicked,color:'clicked'}];
  const generated=new Date(report.generated_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'long',timeStyle:'short'});
