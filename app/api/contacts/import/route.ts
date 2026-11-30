@@ -2,6 +2,7 @@ import {sameOrigin,boundedText,bodyErrorResponse} from '@/lib/security/request';
 import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {contactsAccess} from '@/lib/contacts/access';
+import {validateEmailAddresses} from '@/lib/email/address-check';
 const schema=z.object({
  organization_id:z.string().uuid(),
  batch_key:z.string().uuid(),
@@ -32,13 +33,18 @@ export async function POST(request:Request){
   const {db,user,authorized}=await contactsAccess(parsed.data.organization_id);
   if(!user)return NextResponse.json({error:'Sign in required'},{status:401});
   if(!authorized)return NextResponse.json({error:'Not authorized'},{status:403});
+  const emailChecks=await validateEmailAddresses(parsed.data.rows.map(row=>row.email));
   const {data,error}=await db.rpc('charis_import_consented_batch',{
    p_org:parsed.data.organization_id,p_batch_key:parsed.data.batch_key,p_rows:parsed.data.rows,
    p_list:parsed.data.list_id||null,p_consent:parsed.data.consent
   });
   if(error)return NextResponse.json({error:'We could not import this group of customers. Please check the customer details and try again. If the problem continues, contact your administrator.'},{status:422});
+  const {error:validationError}=await db.rpc('charis_contact_email_validation_batch_093',{
+   p_org:parsed.data.organization_id,
+   p_items:emailChecks.map(item=>({email:item.email,status:item.status,reason:item.reason,validated_at:item.validated_at}))
+  });
   const summary=Array.isArray(data)?data[0]:data;
   const {data:batch}=await db.from('contact_import_batches').select('id').eq('organization_id',parsed.data.organization_id).eq('batch_key',parsed.data.batch_key).maybeSingle();
-  return NextResponse.json({inserted:summary?.inserted??0,skipped:summary?.skipped??0,rejected:summary?.rejected??0,batch_id:batch?.id||null},{headers:{'Cache-Control':'private, no-store'}});
+  return NextResponse.json({inserted:summary?.inserted??0,skipped:summary?.skipped??0,rejected:summary?.rejected??0,batch_id:batch?.id||null,email_validation:{valid:emailChecks.filter(item=>item.status==='valid').length,invalid:emailChecks.filter(item=>item.status==='invalid').length,unknown:emailChecks.filter(item=>item.status==='unknown').length,saved:!validationError}},{headers:{'Cache-Control':'private, no-store'}});
  }catch(e){const rejected=bodyErrorResponse(e);if(rejected)return rejected;return NextResponse.json({error:'Import request could not be processed'},{status:400});}
 }
