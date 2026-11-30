@@ -110,31 +110,23 @@ test('paragraph typography controls are validated and rendered into the email', 
   assert.match(rendered.html, /margin:0 0 32px/);
 });
 
-test('account number imports, previews and server validation preserve complete values and leading zeros', () => {
-  const value = '0012345678';
-  assert.equal(importColumnValue('account_number', value), value);
-  assert.equal(previewColumnValue('account_number', value), value);
-  assert.equal(importColumnValue('account_no', '0123456789'), '0123456789');
-  const importRoute = read('../app/api/contacts/import/route.ts');
-  assert.match(importRoute, /entry\.length<=200/);
-  assert.doesNotMatch(importRoute, /entry\.replace\(\/\\D\/g,''\)\.length<=4/);
-});
-
-test('account number merge fields preserve and render the complete account number', () => {
+test('full account references are excluded from campaign imports and personalization', () => {
   const fullAccountNumber = '0123456789012';
-  for (const key of ['account_number', 'account_no', 'accountnumber', 'acct_no', 'acctnumber']) {
-    assert.equal(safeCustomerAttributeValue(key, fullAccountNumber), fullAccountNumber);
+  for (const key of ['account_number', 'account_no', 'accountnumber', 'acct_no', 'acctnumber', 'account_reference']) {
+    assert.equal(importColumnValue(key, fullAccountNumber), '');
+    assert.equal(previewColumnValue(key, fullAccountNumber), '');
+    assert.equal(safeCustomerAttributeValue(key, fullAccountNumber), '');
   }
+  assert.equal(importColumnValue('account_type', 'Savings'), 'Savings');
   assert.equal(safeCustomerAttributeValue('account_type', 'Savings'), 'Savings');
-  assert.ok(customerFieldOptions(['account_number']).some(field => field.label === 'Account number (full)'));
-  const rendered = renderCampaign({
+  assert.ok(!customerFieldOptions(['account_number', 'account_no']).some(field => field.key === 'attributes.account_number'));
+  assert.throws(() => renderCampaign({
     design: {version:'1', blocks:[{type:'paragraph', text:'Your account: {{attributes.account_number}}'}]},
-    subject: 'Account update',
-    company: 'Charis Microfinance Bank',
-    address: 'Lagos',
+    subject: 'Account update', company: 'Charis Microfinance Bank', address: 'Lagos',
     contact: {attributes:{account_number:fullAccountNumber}}
-  });
-  assert.ok(rendered.html.includes(fullAccountNumber));
+  }), /Unsupported personalization variable/);
+  const importRoute = read('../app/api/contacts/import/route.ts');
+  assert.match(importRoute, /key==='account_type'/);
 });
 
 test('campaign editor exposes prominent quick formatting controls before advanced spacing', () => {
