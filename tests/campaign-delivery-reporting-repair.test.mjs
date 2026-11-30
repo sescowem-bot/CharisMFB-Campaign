@@ -229,5 +229,5 @@ test('delivery exception reasons are explained in staff-friendly language',()=>{
  assert.match(view,/email address or domain failed validation/i);
  assert.match(view,/The domain mail check was inconclusive/);
  assert.match(view,/customer or campaign record could not be found/i);
- assert.match(view,/Email service response was unclear/);
+ assert.match(view,/email service response was unclear/i);
 });
