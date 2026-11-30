@@ -7,8 +7,6 @@ permissions:
   contents: read
 jobs:
   process:
-    # Off by default. The repo owner must explicitly enable this variable after acceptance testing.
-    if: ${{ vars.CHARIS_EMAIL_WORKER_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
