@@ -21,17 +21,16 @@ test('campaign analytics combines legacy and direct campaign recipient records',
 test('SendByte reconciliation checks provider message IDs and records signed provider events',()=>{
  const route=read('app/api/communications/reconcile/route.ts');
  assert.match(route,/api\.sendbyte\.africa\/v1\/emails/);
- assert.match(route,/charis_direct_event_060/);
+ assert.match(route,/charis_direct_event_093/);
  assert.match(route,/charis_direct_can_manage_history/);
  assert.match(route,/status',\['accepted','unknown'\]/);
 });
 
-test('pending processing never resets accepted or unknown provider outcomes',()=>{
+test('pending processing is separate from failed-recipient retry',()=>{
  const route=read('app/api/communications/process-pending/route.ts');
- assert.match(route,/eq\('status','failed'\)/);
- assert.match(route,/is\('provider_message_id',null\)/);
  assert.match(route,/charis_direct_can_manage_history/);
  assert.match(route,/sendDirectBatch\(6/);
+ assert.doesNotMatch(route,/\.from\('charis_direct_recipients'\)\.update/);
 });
 
 test('campaign dashboard offers print-to-PDF and spreadsheet export',()=>{
