@@ -1,5 +1,6 @@
 'use client';
 import {useMemo,useState} from 'react';
+import {useRouter} from 'next/navigation';
 import {Search,RefreshCcw,RotateCcw} from 'lucide-react';
 import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
@@ -17,6 +18,7 @@ function reasonLabel(value:string|null){
  return value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
 }
 export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:Outcome[];messageId:string;canManage?:boolean}){
+ const router=useRouter();
  const [filter,setFilter]=useState('all');
  const [search,setSearch]=useState('');
  const [busy,setBusy]=useState<string|null>(null);
@@ -38,7 +40,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
    setNotice(recipientIds?.length===1
     ?data.processed? 'Recipient retry processed. Refresh to see the provider result.': 'Recipient safely queued for retry; the worker will process it when eligible.'
     :`${data.requeued||0} eligible recipients queued for retry. Accepted, uncertain, invalid and suppressed addresses were excluded.`);
-   window.location.reload();
+   router.refresh();
   }catch(error){setNotice(error instanceof Error?error.message:'Retry failed.');}
   finally{setBusy(null);}
  }
