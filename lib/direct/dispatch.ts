@@ -34,6 +34,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
  const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||5),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
+ const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
   const claim=scope?.recipient
@@ -61,7 +62,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
    if(contact.archived_at)throw Error('customer_archived');
    if(m.channel==='email'){
     if(!settings.email_enabled||!row.recipient_email||contact.email?.toLowerCase()!==row.recipient_email.toLowerCase())throw Error('email_destination_changed');
-    const addressCheck=await validateEmailAddress(row.recipient_email);
+    const addressCheck=await validateEmailAddress(row.recipient_email,recipientDomainCache);
     const {error:validationWriteError}=await db.from('contacts').update({email_validation_status:addressCheck.status,email_validation_reason:addressCheck.reason,email_validated_at:addressCheck.validated_at}).eq('organization_id',row.organization_id).eq('id',row.contact_id);
     if(validationWriteError)throw Error('email_validation_result_not_saved');
     if(addressCheck.status==='invalid')throw Error('invalid_email_domain');
