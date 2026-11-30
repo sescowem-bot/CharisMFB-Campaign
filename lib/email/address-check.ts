@@ -13,7 +13,10 @@ const permanentDnsCodes=new Set(['ENOTFOUND','ENODATA','ENONAME','EAI_NONAME']);
 const transientDnsCodes=new Set(['EAI_AGAIN','ETIMEOUT','ESERVFAIL','ECONNREFUSED','ECONNRESET']);
 
 function withDnsTimeout<T>(promise:Promise<T>,milliseconds=3000):Promise<T>{
-  return Promise.race([promise,new Promise<T>((_,reject)=>setTimeout(()=>reject(Object.assign(new Error('DNS lookup timed out'),{code:'ETIMEOUT'})),milliseconds))]);
+  return new Promise<T>((resolve,reject)=>{
+    const timer=setTimeout(()=>reject(Object.assign(new Error('DNS lookup timed out'),{code:'ETIMEOUT'})),milliseconds);
+    promise.then(value=>{clearTimeout(timer);resolve(value)},error=>{clearTimeout(timer);reject(error)});
+  });
 }
 
 async function hasAddressRecord(domain:string):Promise<boolean>{
