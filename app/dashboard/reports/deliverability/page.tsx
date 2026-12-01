@@ -45,7 +45,7 @@ export default async function DeliverabilityPage(){
  };
  for(const item of suppressions){
   const row=ensure(item.email);if(!row)continue;
-  row.suppressed=true;row.lastActivity=!row.lastActivity||new Date(item.created_at)>new Date(row.lastActivity)?item.created_at:row.lastActivity;
+  row.suppressed=true;row.lastActivity=!row.lastActivity||new Date(item.created_at).getTime()>new Date(row.lastActivity).getTime()?item.created_at:row.lastActivity;
   const reason=item.reason.toLowerCase();
   if(reason==='bounce'){addLabel(row,'bounced');row.reason='SendByte reported a bounce. This address is on the suppression list and will not be sent to again.';}
   else if(reason==='complaint'){addLabel(row,'complaint');row.reason='The address was marked as a spam complaint and is suppressed from future sends.';}
