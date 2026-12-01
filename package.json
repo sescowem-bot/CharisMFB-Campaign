@@ -8,7 +8,7 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "node --test tests/campaign-delivery-reporting-repair.test.mjs tests/delivery-transport.test.mjs tests/charis-098-batch-recovery.test.mjs",
+    "test": "node --test tests/campaign-delivery-reporting-repair.test.mjs tests/delivery-transport.test.mjs tests/charis-098-batch-recovery.test.mjs tests/charis-email-deliverability-report.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "worker:once": "node scripts/run-delivery-worker.mjs",
     "check:release": "node scripts/check-release.mjs",
