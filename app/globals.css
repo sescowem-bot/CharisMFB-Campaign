@@ -739,5 +739,3 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .deliverability-guidance p{font-size:11px;line-height:1.65;color:#71687f;margin:7px 0 0}
 @media(max-width:850px){.deliverability-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:560px){.deliverability-summary{grid-template-columns:1fr 1fr;gap:7px}.deliverability-summary article{padding:11px}.deliverability-summary article>strong{font-size:23px}.deliverability-filters{flex-direction:column}.deliverability-filters select{width:100%}.deliverability-table-panel{padding:12px}.deliverability-toolbar .btn{width:100%;justify-content:center}}
-
-.deliverability-campaign-link{color:#315da8;text-decoration:underline;text-underline-offset:2px;font-weight:700}
