@@ -16,9 +16,9 @@ export default async function DeliverabilityPage(){
  const org=account.workspace.id,db=emailServiceDb();
  const [suppressionsResult,invalidResult,notCheckedResult,validResult,recipientsResult]=await Promise.all([
   db.from('email_suppressions').select('email,reason,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(5000),
-  db.from('contacts').select('email,email_validation_reason').eq('organization_id',org).eq('email_validation_status','invalid').is('archived_at',null).limit(5000),
-  db.from('contacts').select('id',{count:'exact',head:true}).eq('organization_id',org).eq('email_validation_status','not_checked').is('archived_at',null),
-  db.from('contacts').select('id',{count:'exact',head:true}).eq('organization_id',org).eq('email_validation_status','valid').is('archived_at',null),
+  db.from('contacts').select('email,email_validation_reason').eq('organization_id',org).eq('email_validation_status','invalid').is('archived_at',null).not('email','is',null).limit(5000),
+  db.from('contacts').select('id',{count:'exact',head:true}).eq('organization_id',org).eq('email_validation_status','not_checked').is('archived_at',null).not('email','is',null),
+  db.from('contacts').select('id',{count:'exact',head:true}).eq('organization_id',org).eq('email_validation_status','valid').is('archived_at',null).not('email','is',null),
   db.from('charis_direct_recipients').select('id,recipient_email,status,error_code,updated_at,message_id').eq('organization_id',org).in('status',['bounced','failed','complained','blocked']).order('updated_at',{ascending:false}).limit(5000)
  ]);
  if(suppressionsResult.error||invalidResult.error||notCheckedResult.error||validResult.error||recipientsResult.error)
@@ -30,6 +30,7 @@ export default async function DeliverabilityPage(){
  const messagesResult=messageIds.length?await db.from('charis_direct_messages').select('id,title,created_at').eq('organization_id',org).in('id',messageIds):{data:[],error:null};
  if(messagesResult.error)return <WorkspaceShell title="Email deliverability"><section className="panel"><h2>Campaign details unavailable</h2><p>The email exceptions were found, but their campaign names could not be loaded.</p></section></WorkspaceShell>;
  const messages=new Map(((messagesResult.data||[]) as MessageRecord[]).map(row=>[row.id,row.title]));
+ const latestRecipientAt=new Map<string,number>();
  const byEmail=new Map<string,EmailDeliverabilityItem>();
  const ensure=(raw:string|null)=>{
   const email=(raw||'').trim().toLowerCase();if(!email||email.length>254)return null;
@@ -58,18 +59,22 @@ export default async function DeliverabilityPage(){
  for(const item of recipients){
   const row=ensure(item.recipient_email);if(!row)continue;
   row.attempts++;
-  row.lastActivity=!row.lastActivity||new Date(item.updated_at)>new Date(row.lastActivity)?item.updated_at:row.lastActivity;
+  const updatedAt=new Date(item.updated_at).getTime()||0;
+  row.lastActivity=!row.lastActivity||updatedAt>new Date(row.lastActivity).getTime()?item.updated_at:row.lastActivity;
   const label=item.status==='bounced'?'bounced':item.status==='complained'?'complaint':item.status==='blocked'?'blocked':item.error_code==='preparation_failed'||item.error_code?.includes('preparation')?'preparation_failed':'failed';
   addLabel(row,label);
-  if(item.status==='bounced'&&!row.suppressed)row.reason='The provider reported a bounce, but no matching suppression record was found. Review before sending again.';
-  else if(label==='preparation_failed'&&item.error_code==='preparation_failed')row.reason='No specific cause was recorded for this historical preparation failure. The email was not confirmed as submitted to the provider.';
-  else if(label==='preparation_failed')row.reason='Email preparation failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
-  else if(label==='failed')row.reason='Delivery failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
-  const campaign=messages.get(item.message_id);if(campaign)row.campaign=campaign;
+  if(updatedAt>=(latestRecipientAt.get(row.email)||0)){
+   latestRecipientAt.set(row.email,updatedAt);
+   if(item.status==='bounced'&&!row.suppressed)row.reason='The provider reported a bounce, but no matching suppression record was found. Review before sending again.';
+   else if(label==='preparation_failed'&&item.error_code==='preparation_failed')row.reason='No specific cause was recorded for this historical preparation failure. The email was not confirmed as submitted to the provider.';
+   else if(label==='preparation_failed')row.reason='Email preparation failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
+   else if(label==='failed')row.reason='Delivery failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
+   const campaign=messages.get(item.message_id);if(campaign)row.campaign=campaign;
+  }
  }
  const items=Array.from(byEmail.values()).sort((a,b)=>(b.lastActivity||'').localeCompare(a.lastActivity||'')||a.email.localeCompare(b.email));
  const count=(label:string)=>items.filter(row=>row.labels.includes(label)).length;
- const summary={bounced:count('bounced'),invalid:count('invalid'),preparationFailed:count('preparation_failed'),complaints:count('complaint'),blocked:count('blocked'),notChecked:notCheckedResult.count||0,valid:validResult.count||0,suppressed:suppressions.length};
+ const summary={bounced:count('bounced'),invalid:count('invalid'),preparationFailed:count('preparation_failed'),complaints:count('complaint'),blocked:count('blocked'),notChecked:notCheckedResult.count||0,valid:validResult.count||0,suppressed:new Set(suppressions.map(row=>row.email.toLowerCase())).size};
  return <WorkspaceShell title="Email deliverability" subtitle="Bounced, invalid and failed email addresses — tracked separately so they do not keep entering future campaigns.">
   <EmailDeliverabilityReport items={items} summary={summary} generatedAt={new Date().toISOString()}/>
  </WorkspaceShell>;
