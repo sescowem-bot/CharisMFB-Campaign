@@ -1,6 +1,7 @@
 'use client';
 
 import {useMemo,useState} from 'react';
+import Link from 'next/link';
 import {AlertTriangle,Download,MailX,Search,ShieldAlert,ShieldCheck} from 'lucide-react';
 
 export type EmailDeliverabilityItem={
@@ -9,6 +10,7 @@ export type EmailDeliverabilityItem={
  labels:string[];
  reason:string;
  campaign:string;
+ campaignId:string|null;
  lastActivity:string|null;
  attempts:number;
  suppressed:boolean;
@@ -74,7 +76,7 @@ export function EmailDeliverabilityReport({items,summary,generatedAt}:{items:Ema
      <td><strong>{item.email}</strong><small>{item.attempts} recorded attempt{item.attempts===1?'':'s'}</small></td>
      <td><div className="deliverability-tags">{item.labels.map(label=><span key={label} className={'deliverability-tag tag-'+label}>{categoryLabels[label]||label}</span>)}</div></td>
      <td className="deliverability-reason">{item.reason}</td>
-     <td>{item.campaign||'Not linked to a campaign'}</td>
+     <td>{item.campaignId?<Link className="deliverability-campaign-link" href={'/dashboard/communications/history?id='+item.campaignId}>{item.campaign}</Link>:item.campaign||'Not linked to a campaign'}</td>
      <td>{dateLabel(item.lastActivity)}</td>
      <td><span className={item.suppressed?'deliverability-state is-held':'deliverability-state is-review'}>{item.suppressed?'Suppressed':'Held / review'}</span></td>
     </tr>)}</tbody>
