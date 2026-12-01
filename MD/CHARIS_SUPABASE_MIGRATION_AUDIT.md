@@ -74,3 +74,17 @@ Preparation failures are not provider-confirmed bounces. The historical records 
 ## Follow-up reconciliation
 
 The repository contains additional historical migrations not represented in the remote ledger. Reconcile them individually against live tables, columns, constraints, functions, policies and data effects before applying or repairing migration history. Some old migrations include data updates or provider-configuration deletion; blind replay is unsafe.
+
+
+## Migration 099 — retry from completed campaigns
+
+- File: `supabase/migrations/099_charis_retry_completed_campaigns.sql`
+- Remote migration name: `charis_retry_completed_campaigns_099`
+- Result: applied successfully to the live Charis project.
+- The existing retry RPC now permits a completed email campaign to be reopened only when at least one selected recipient is an eligible definitive failure.
+- Reopening to `queued` and requeueing the recipient happen atomically while the campaign row is locked.
+- Completed campaigns with any unresolved `sending` or `unknown` recipient are rejected. Staff must reconcile those provider outcomes first.
+- Only the explicitly retryable failure codes are eligible, retry attempts remain capped at five, and transient DNS-validation failures require a fresh valid check within 24 hours.
+- Accepted, delivered, uncertain, hard-bounced, suppressed and invalid recipients are not requeued.
+- Verification: migration ledger entry exists; RPC is SECURITY DEFINER with empty search_path; `service_role` can execute; `authenticated` cannot execute.
+- Regression coverage: `tests/charis-099-completed-campaign-retry.test.mjs`.
