@@ -30,7 +30,7 @@ export function CampaignHistoryTable({messages,archived,canApprove,accountId}:{
   <div className="charis-history-metrics" aria-label="Campaign overview">
    <div><span><Mail size={16}/> {archived?'Archived records':'Recent campaigns'}</span><strong>{counts.total}</strong><small>Last {messages.length} accessible records</small></div>
    <div><span><Clock3 size={16}/> Waiting or sending</span><strong>{counts.pending}</strong><small>Queued, awaiting approval or sending</small></div>
-   <div><span><CheckCircle2 size={16}/> Processed</span><strong>{counts.processed}</strong><small>Not necessarily delivered to inboxes</small></div>
+   <div><span><CheckCircle2 size={16}/> Processing finished</span><strong>{counts.processed}</strong><small>Open campaign details to confirm delivered, accepted or still pending</small></div>
    <div><span><AlertTriangle size={16}/> Needs attention</span><strong>{counts.reviewed}</strong><small>Paused or cancelled</small></div>
   </div>
   <div className="charis-history-tools">
