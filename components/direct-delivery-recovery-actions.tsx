@@ -11,7 +11,7 @@ export function DirectDeliveryRecoveryActions({messageId,pendingCount=0,batchNum
   async function run(action:'reconcile'|'process'){
     const label=batchNumber?'Group '+batchNumber:'campaign';
     if(action==='process'&&(!pendingCount||!window.confirm(
-      'Resume '+label+': up to '+Math.min(pendingCount,batchNumber?50:60)+' of '+pendingCount+' pending customer emails will be checked again and submitted in controlled groups of six. Every address is revalidated immediately before provider submission. Accepted, delivered, uncertain, failed and suppressed recipients will not be resent. Continue?'
+      'Resume '+label+': up to '+Math.min(pendingCount,batchNumber?50:60)+' of '+pendingCount+' pending customer emails will be checked again and submitted in controlled groups of six. Every address is revalidated immediately before provider submission. Accepted, uncertain, failed and suppressed recipients will not be resent. Delivered recipients are never replayed. Continue?'
     )))return;
     setBusy(action);setNotice('');
     try{
