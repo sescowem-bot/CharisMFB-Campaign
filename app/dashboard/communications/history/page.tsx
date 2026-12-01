@@ -98,13 +98,14 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
     </article>;
    })}
   </div>}
-  {phases.length===0&&canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={totals.pending||0}/ >}
+  {phases.length===0&&canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={totals.pending||0}/>}
   <div className="charis-delivery-kpis">
    <div><span>Delivered</span><strong>{totals.delivered||0}</strong><small>Provider-confirmed delivery</small></div>
    <div><span>Accepted</span><strong>{totals.accepted||0}</strong><small>Accepted for processing; not inbox delivery</small></div>
-   <div><span>Waiting or sending</span><strong>{waiting}</strong><small>No confirmed outcome yet</small></div>
+   <div><span>Not sent yet</span><strong>{totals.pending||0}</strong><small>Still waiting in the queue</small></div>
+   <div><span>Sending now</span><strong>{totals.sending||0}</strong><small>Currently being processed</small></div>
    <div><span>Needs attention</span><strong>{attention}</strong><small>Failed, bounced, blocked or unknown</small></div>
-   <div><span>Not sent</span><strong>{(totals.skipped||0)+(totals.unsubscribed||0)}</strong><small>Skipped or unsubscribed</small></div>
+   <div><span>Skipped / unsubscribed</span><strong>{(totals.skipped||0)+(totals.unsubscribed||0)}</strong><small>Held back and not submitted</small></div>
    <div><span>Recorded outcomes</span><strong>{(rows||[]).length}</strong><small>Individual recipient records</small></div>
   </div>
   <p className="charis-delivery-explain"><strong>How to interpret these figures:</strong> Accepted means the email provider received the request. It does not prove inbox delivery or that the customer read the message. Delivered is shown only when the provider reports it. Not all providers report delivery events.</p>
