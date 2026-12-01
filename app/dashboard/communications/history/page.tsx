@@ -59,15 +59,46 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  <section className="panel">
   <div className="workspace-heading"><h2>Delivery results</h2><Link className="inline-link" href={'/dashboard/communications/history?id='+message.id}><RefreshCcw size={15}/> Refresh results</Link></div>
   <p role="status" className="charis-delivery-summary">{deliverySummaryText(totals)}</p>
-  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={(rows||[]).filter(row=>row.status==='pending').length}/>}
-  {phases.length>1&&<div className="charis-delivery-kpis" aria-label="Delivery groups of 50">
+  {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} showReconcile pendingCount={0}/>}
+  {phases.length>0&&<div className="charis-batch-list" aria-label="Delivery groups of up to 50 recipients">
+   <h3>Sending batches</h3>
+   <p className="muted">Each group contains up to 50 customers. The system sends in controlled groups of six and moves to the next group only when earlier groups no longer have recipients waiting or sending.</p>
    {phases.map(phase=>{
     const items=(rows||[]).filter(r=>r.delivery_batch===phase);
-    const done=items.filter(r=>!['pending','sending'].includes(r.status)).length;
-    return <div key={phase}><span>Group {phase}</span><strong>{done} / {items.length}</strong>
-     <small>{done===items.length?'Processed; review outcomes':'Queued or processing'} · Up to 50 recipients</small></div>;
+    const count=(status:string)=>items.filter(r=>r.status===status).length;
+    const pending=count('pending'),sending=count('sending'),delivered=count('delivered'),accepted=count('accepted');
+    const failed=count('failed'),bounced=count('bounced'),unknown=count('unknown');
+    const blocked=count('blocked'),complained=count('complained'),skipped=count('skipped'),unsubscribed=count('unsubscribed');
+    const attention=failed+bounced+unknown+blocked+complained;
+    const completed=items.length-pending-sending;
+    const status=sending?'Sending':pending&&completed?'Partially processed':pending?'Not started / waiting':attention?'Completed · review outcomes':'Completed';
+    const tone=sending||pending?'pending':attention?'review':'done';
+    const lastUpdate=items.reduce((latest,r)=>Math.max(latest,new Date(r.updated_at).getTime()||0),0);
+    return <article className="charis-batch-card" key={phase}>
+     <div className="charis-batch-heading">
+      <div><span className="charis-batch-eyebrow">Delivery group {phase}</span><h4>{items.length} recipients</h4></div>
+      <span className={'charis-history-status charis-history-status-'+tone}>{status}</span>
+     </div>
+     <div className="charis-batch-counts">
+      <div><strong>{delivered}</strong><span>Delivered</span></div>
+      <div><strong>{accepted}</strong><span>Accepted by provider</span></div>
+      <div><strong>{pending}</strong><span>Not sent yet</span></div>
+      <div><strong>{sending}</strong><span>Sending now</span></div>
+      <div><strong>{failed}</strong><span>Failed</span></div>
+      <div><strong>{bounced}</strong><span>Bounced</span></div>
+      <div><strong>{unknown}</strong><span>Needs review</span></div>
+      <div><strong>{blocked+complained}</strong><span>Blocked / complaint</span></div>
+      <div><strong>{skipped+unsubscribed}</strong><span>Skipped / unsubscribed</span></div>
+     </div>
+     <p className="charis-batch-footnote">{completed} of {items.length} recipients have a recorded outcome. Accepted is not the same as delivered.{lastUpdate?' Last recipient update: '+new Date(lastUpdate).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT.':''}</p>
+     {pending>0&&<div className="charis-batch-action">
+      {sending>0?<p className="muted">This group has a recipient recorded as sending. Wait for its outcome or reconcile with the provider before starting another retry.</p>:
+       canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} batchNumber={phase} pendingCount={pending} showReconcile={false}/>}
+     </div>}
+    </article>;
    })}
   </div>}
+  {phases.length===0&&canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={totals.pending||0}/ >}
   <div className="charis-delivery-kpis">
    <div><span>Delivered</span><strong>{totals.delivered||0}</strong><small>Provider-confirmed delivery</small></div>
    <div><span>Accepted</span><strong>{totals.accepted||0}</strong><small>Accepted for processing; not inbox delivery</small></div>
