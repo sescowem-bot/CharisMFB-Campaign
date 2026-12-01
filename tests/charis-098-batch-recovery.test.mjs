@@ -15,7 +15,7 @@ test('Batch retry endpoint rejects uncertain outcomes and dispatch revalidates e
  const dispatch=read('lib/direct/dispatch.ts');
  assert.match(route,/batchNumber:z\.number\(\)\.int\(\)\.min\(1\)\.max\(10\)/);
  assert.match(route,/status','unknown'/);
- assert.match(route,/charis_direct_claim_batch_098/);
+ assert.match(dispatch,/charis_direct_claim_batch_098/);
  assert.match(dispatch,/validateEmailAddress\(row\.recipient_email/);
  assert.match(dispatch,/email_validation_result_not_saved/);
 });
