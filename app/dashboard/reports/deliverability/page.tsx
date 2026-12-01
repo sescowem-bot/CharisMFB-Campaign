@@ -32,11 +32,11 @@ export default async function DeliverabilityPage(){
  const messages=new Map(((messagesResult.data||[]) as MessageRecord[]).map(row=>[row.id,row.title]));
  const latestRecipientAt=new Map<string,number>();
  const byEmail=new Map<string,EmailDeliverabilityItem>();
- const ensure=(raw:string|null)=>{
+ const ensure=(raw:string|null):EmailDeliverabilityItem|null=>{
   const email=(raw||'').trim().toLowerCase();if(!email||email.length>254)return null;
-  let row=byEmail.get(email);
-  if(!row){row={email,category:'failed',labels:[],reason:'No additional reason was recorded.',campaign:'',lastActivity:null,attempts:0,suppressed:false};byEmail.set(email,row);}
-  return row;
+  const existing=byEmail.get(email);if(existing)return existing;
+  const created:EmailDeliverabilityItem={email,category:'failed',labels:[],reason:'No additional reason was recorded.',campaign:'',lastActivity:null,attempts:0,suppressed:false};
+  byEmail.set(email,created);return created;
  };
  const addLabel=(row:EmailDeliverabilityItem,label:EmailDeliverabilityItem['category'])=>{
   if(!row.labels.includes(label))row.labels.push(label);
