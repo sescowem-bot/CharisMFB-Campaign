@@ -694,3 +694,48 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .report-sync-wrap{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .report-sync-wrap small{font-size:10px;color:#64748b;max-width:260px;line-height:1.4}
 @media(max-width:600px){.report-sync-wrap{width:100%}.report-sync-wrap .btn{width:100%}.report-sync-wrap small{max-width:none}}
+
+/* Charis email deliverability and suppression report */
+.deliverability-report{display:grid;gap:15px}
+.deliverability-summary{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:11px}
+.deliverability-summary article{background:#fff;border:1px solid #e8e3ef;border-radius:12px;padding:15px;min-width:0}
+.deliverability-summary article>span{display:flex;align-items:center;gap:7px;color:#6e657e;font-size:11px;font-weight:750}
+.deliverability-summary article>strong{display:block;font-size:28px;line-height:1.2;color:#30215d;margin:9px 0 5px;font-variant-numeric:tabular-nums}
+.deliverability-summary article>small{display:block;color:#81788e;font-size:10px;line-height:1.5}
+.deliverability-healthline{display:flex;gap:10px 18px;align-items:center;flex-wrap:wrap;padding:11px 14px;border:1px solid #e7e2ef;border-radius:10px;background:#faf9fc;color:#665d76;font-size:11px}
+.deliverability-healthline span{display:inline-flex;align-items:center;gap:6px}
+.deliverability-healthline span:first-child{color:#2e7259;font-weight:750}
+.deliverability-table-panel{padding:18px}
+.deliverability-toolbar{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.deliverability-toolbar h2{margin:0;color:#2c204e;font-size:17px}
+.deliverability-toolbar p{margin:5px 0 0;color:#7b7289;font-size:11px}
+.deliverability-toolbar .btn{display:inline-flex;align-items:center;gap:7px}
+.deliverability-filters{display:flex;gap:10px;margin:15px 0 12px}
+.deliverability-search{display:flex;align-items:center;gap:8px;flex:1;min-width:180px;padding:0 11px;border:1px solid #e4dfeb;border-radius:8px;color:#81778f}
+.deliverability-search input{width:100%;min-height:39px;border:0;outline:0;background:transparent;color:#302944;font-size:12px}
+.deliverability-filters select{min-height:40px;min-width:190px;border:1px solid #e4dfeb;border-radius:8px;background:#fff;color:#453b59;padding:0 10px;font-size:12px}
+.deliverability-table-scroll{overflow-x:auto}
+.deliverability-table{width:100%;border-collapse:collapse;min-width:900px}
+.deliverability-table th{text-align:left;padding:10px 9px;background:#faf9fc;color:#81778e;font-size:9px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap}
+.deliverability-table td{padding:12px 9px;border-bottom:1px solid #efedf3;color:#625a70;font-size:11px;vertical-align:top;max-width:240px;line-height:1.5}
+.deliverability-table td:first-child strong{display:block;color:#30254a;font-size:11px;overflow-wrap:anywhere}
+.deliverability-table td:first-child small{display:block;color:#91899c;font-size:9px;margin-top:3px}
+.deliverability-tags{display:flex;flex-wrap:wrap;gap:4px}
+.deliverability-tag{display:inline-flex;border-radius:5px;padding:4px 6px;font-size:9px;font-weight:750;white-space:nowrap}
+.deliverability-tag.tag-bounced,.deliverability-tag.tag-complaint{background:#fff0ee;color:#a74440}
+.deliverability-tag.tag-invalid,.deliverability-tag.tag-failed{background:#fff5e8;color:#95621f}
+.deliverability-tag.tag-preparation_failed{background:#f1eff8;color:#66528e}
+.deliverability-tag.tag-blocked{background:#f2eff1;color:#665766}
+.deliverability-reason{min-width:210px}
+.deliverability-state{display:inline-flex;padding:5px 7px;border-radius:6px;font-size:9px;font-weight:750;white-space:nowrap}
+.deliverability-state.is-held{background:#edf6f1;color:#2c7655}
+.deliverability-state.is-review{background:#fff5e8;color:#96621f}
+.deliverability-empty{display:grid;justify-items:center;text-align:center;padding:38px 14px;color:#7a7189}
+.deliverability-empty strong{margin-top:9px;color:#3b3151;font-size:13px}
+.deliverability-empty p{margin:5px 0 0;font-size:11px}
+.deliverability-generated{margin:12px 0 0;color:#938b9d;font-size:10px}
+.deliverability-guidance{padding:15px 17px;border:1px solid #e8e3ef;border-radius:11px;background:#faf9fc}
+.deliverability-guidance strong{font-size:12px;color:#342754}
+.deliverability-guidance p{font-size:11px;line-height:1.65;color:#71687f;margin:7px 0 0}
+@media(max-width:850px){.deliverability-summary{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:560px){.deliverability-summary{grid-template-columns:1fr 1fr;gap:7px}.deliverability-summary article{padding:11px}.deliverability-summary article>strong{font-size:23px}.deliverability-filters{flex-direction:column}.deliverability-filters select{width:100%}.deliverability-table-panel{padding:12px}.deliverability-toolbar .btn{width:100%;justify-content:center}}
