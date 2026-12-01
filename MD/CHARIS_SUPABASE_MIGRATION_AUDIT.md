@@ -80,6 +80,7 @@ The repository contains additional historical migrations not represented in the 
 
 - File: `supabase/migrations/099_charis_retry_completed_campaigns.sql`
 - Remote migration name: `charis_retry_completed_campaigns_099`
+- Remote version: `20261201202916`
 - Result: applied successfully to the live Charis project.
 - The existing retry RPC now permits a completed email campaign to be reopened only when at least one selected recipient is an eligible definitive failure.
 - Reopening to `queued` and requeueing the recipient happen atomically while the campaign row is locked.
