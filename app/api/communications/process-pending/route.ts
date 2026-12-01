@@ -36,6 +36,20 @@ export async function POST(request:Request){
   const {count:pendingCount,error:pendingError}=await pendingQuery;
   if(pendingError)return NextResponse.json({error:'Unable to verify the pending recipients for this batch.'},{status:503});
   if(!pendingCount)return NextResponse.json({error:'This batch has no recipients waiting to be sent. Refresh the delivery results.'},{status:409});
+  if(input.batchNumber){
+    const {count:inFlightCount,error:inFlightError}=await service.from('charis_direct_recipients')
+      .select('id',{count:'exact',head:true}).eq('organization_id',account.workspace.id)
+      .eq('message_id',input.messageId).eq('delivery_batch',input.batchNumber).eq('status','sending');
+    if(inFlightError)return NextResponse.json({error:'Unable to verify whether this batch is already sending.'},{status:503});
+    if(inFlightCount)return NextResponse.json({error:'This batch already has a recipient sending. Wait for that result or reconcile before retrying.'},{status:409});
+    if(input.batchNumber>1){
+      const {count:priorWaiting,error:priorError}=await service.from('charis_direct_recipients')
+        .select('id',{count:'exact',head:true}).eq('organization_id',account.workspace.id)
+        .eq('message_id',input.messageId).lt('delivery_batch',input.batchNumber).in('status',['pending','sending']);
+      if(priorError)return NextResponse.json({error:'Unable to verify earlier delivery groups.'},{status:503});
+      if(priorWaiting)return NextResponse.json({error:'Complete the earlier delivery group before starting this one.'},{status:409});
+    }
+  }
 
   const {count:uncertainCount,error:uncertainError}=await service.from('charis_direct_recipients')
     .select('id',{count:'exact',head:true}).eq('organization_id',account.workspace.id)
