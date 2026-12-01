@@ -28,7 +28,7 @@ export async function POST(request:Request){
     .select('id,status,channel')
     .eq('organization_id',account.workspace.id).eq('id',input.messageId).maybeSingle();
   if(campaignError||!campaign)return NextResponse.json({error:'Campaign not found'},{status:404});
-  if(campaign.channel!=='email'||!['sending','queued'].includes(campaign.status)){
+  if(campaign.channel!=='email'||!['sending','queued','completed'].includes(campaign.status)){
     return NextResponse.json({error:'This campaign is not active. Reconcile uncertain provider outcomes before resuming it.'},{status:409});
   }
   const service=emailServiceDb();

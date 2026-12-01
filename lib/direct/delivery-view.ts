@@ -7,7 +7,7 @@ export function recipientStatusLabel(status:string):string {
 export function messageStatusLabel(status:string,scheduledAt:string|null|undefined,now=Date.now()):string {
  if(scheduledAt && new Date(scheduledAt).getTime()>now && ['queued','pending_approval'].includes(status))
   return status==='pending_approval'?'Scheduled · Awaiting approval':'Scheduled';
- const labels:Record<string,string>={queued:'Waiting to send',pending_approval:'Awaiting approval',sending:'Sending',completed:'Processed',paused:'Needs review',cancelled:'Cancelled'};
+ const labels:Record<string,string>={queued:'Queued · not sent yet',pending_approval:'Awaiting approval',sending:'Sending',completed:'Processing finished · check results',paused:'Paused · needs review',cancelled:'Cancelled'};
  return labels[status]||'Unknown';
 }
 export function deliverySummaryText(totals:Record<string,number>):string {

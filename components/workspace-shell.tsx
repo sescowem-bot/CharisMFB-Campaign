@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
 import type {ReactNode} from 'react';
-import {Activity,ArrowRight,Bell,CalendarClock,ClipboardCheck,FileText,Landmark,LayoutDashboard,Mail,Menu,Settings2,ShieldCheck,Users,UserPlus,Upload,Layers,Send,BookOpen} from 'lucide-react';
+import {Activity,ArrowRight,Bell,CalendarClock,ClipboardCheck,FileText,Landmark,LayoutDashboard,Mail,Menu,Settings2,ShieldCheck,Users,UserPlus,Upload,Layers,Send,BookOpen,ShieldAlert} from 'lucide-react';
 import {currentAccount} from '@/lib/auth/account';
 import {currentVerifiedUser} from '@/lib/auth/current-user';
 import {canSendDirect} from '@/lib/auth/direct-send-access';
@@ -41,12 +41,13 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
           <NavLink href="/dashboard/communications" exact><Mail size={18}/> All Campaigns</NavLink>
           {permitted('templates.manage')&&<NavLink href={forBank('/dashboard/templates')}><FileText size={18}/> Design Templates</NavLink>}
         </SidebarSection>}
-        {canAny('customers.view','customers.manage')&&<SidebarSection title="Contacts" routes={['/dashboard/contacts','/dashboard/customers','/dashboard/imports','/dashboard/lists','/dashboard/segments','/dashboard/preferences']}>
+        {canAny('customers.view','customers.manage')&&<SidebarSection title="Contacts" routes={['/dashboard/contacts','/dashboard/customers','/dashboard/imports','/dashboard/lists','/dashboard/segments','/dashboard/preferences','/dashboard/reports/deliverability']}>
           <NavLink href={permitted('customers.manage')?forBank('/dashboard/contacts'):'/dashboard/customers'}><Users size={18}/> All Contacts</NavLink>
           {permitted('customers.manage')&&<>
             <NavLink href={`${forBank('/dashboard/contacts')}#new-contact`} match="/dashboard/contacts/new"><UserPlus size={18}/> Add Contact</NavLink>
             <NavLink href={forBank('/dashboard/imports')}><Upload size={18}/> Import Contacts</NavLink>
             <NavLink href={forBank('/dashboard/lists')}><Layers size={18}/> Contact Groups</NavLink>
+            <NavLink href="/dashboard/reports/deliverability"><ShieldAlert size={18}/> Email deliverability</NavLink>
           </>}
         </SidebarSection>}
         {canCredit&&<SidebarSection title="Credit Operations" routes={['/dashboard/loans','/dashboard/credit-reminders','/dashboard/credit-followups']}>
