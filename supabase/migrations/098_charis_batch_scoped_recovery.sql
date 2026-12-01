@@ -4,11 +4,10 @@ BEGIN;
 CREATE OR REPLACE FUNCTION public.charis_direct_claim_batch_098(
   p_org uuid,p_message uuid,p_batch smallint
 ) RETURNS uuid
-LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+LANGUAGE plpgsql SECURITY INVOKER SET search_path='' AS $
 DECLARE v_id uuid;
 BEGIN
-  IF auth.role()<>'service_role' THEN RAISE EXCEPTION 'Server worker only'; END IF;
-  IF p_org IS NULL OR p_message IS NULL OR p_batch NOT BETWEEN 1 AND 10 THEN
+  IF p_org IS NULL OR p_message IS NULL OR p_batch IS NULL OR p_batch NOT BETWEEN 1 AND 10 THEN
     RAISE EXCEPTION 'Invalid delivery batch';
   END IF;
   SELECT r.id INTO v_id
