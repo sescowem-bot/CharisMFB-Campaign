@@ -71,7 +71,8 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
     const blocked=count('blocked'),complained=count('complained'),skipped=count('skipped'),unsubscribed=count('unsubscribed');
     const attention=failed+bounced+unknown+blocked+complained;
     const completed=items.length-pending-sending;
-    const status=sending?'Sending':pending&&completed?'Partially processed':pending?'Not started / waiting':attention?'Completed · review outcomes':'Completed';
+    const retried=items.some(r=>(r.retry_attempts||0)>0);
+    const status=sending?'Sending':pending&&completed?'Partially processed':pending&&retried?'Retry queued':pending?'Not started / waiting':attention?'Completed · review outcomes':'Completed';
     const tone=sending||pending?'pending':attention?'review':'done';
     const lastUpdate=items.reduce((latest,r)=>Math.max(latest,new Date(r.updated_at).getTime()||0),0);
     return <article className="charis-batch-card" key={phase}>
