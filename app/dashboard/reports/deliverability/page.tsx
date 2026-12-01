@@ -29,13 +29,13 @@ export default async function DeliverabilityPage(){
  const messageIds=Array.from(new Set(recipients.map(row=>row.message_id).filter(Boolean)));
  const messagesResult=messageIds.length?await db.from('charis_direct_messages').select('id,title,created_at').eq('organization_id',org).in('id',messageIds):{data:[],error:null};
  if(messagesResult.error)return <WorkspaceShell title="Email deliverability"><section className="panel"><h2>Campaign details unavailable</h2><p>The email exceptions were found, but their campaign names could not be loaded.</p></section></WorkspaceShell>;
- const messages=new Map(((messagesResult.data||[]) as MessageRecord[]).map(row=>[row.id,row.title]));
+ const messages=new Map(((messagesResult.data||[]) as MessageRecord[]).map(row=>[row.id,row]));
  const latestRecipientAt=new Map<string,number>();
  const byEmail=new Map<string,EmailDeliverabilityItem>();
  const ensure=(raw:string|null)=>{
   const email=(raw||'').trim().toLowerCase();if(!email||email.length>254)return null;
   let row=byEmail.get(email);
-  if(!row){row={email,category:'failed',labels:[],reason:'No additional reason was recorded.',campaign:'',lastActivity:null,attempts:0,suppressed:false};byEmail.set(email,row);}
+  if(!row){row={email,category:'failed',labels:[],reason:'No additional reason was recorded.',campaign:'',campaignId:null,lastActivity:null,attempts:0,suppressed:false};byEmail.set(email,row);}
   return row;
  };
  const addLabel=(row:EmailDeliverabilityItem,label:EmailDeliverabilityItem['category'])=>{
@@ -69,7 +69,7 @@ export default async function DeliverabilityPage(){
    else if(label==='preparation_failed'&&item.error_code==='preparation_failed')row.reason='No specific cause was recorded for this historical preparation failure. The email was not confirmed as submitted to the provider.';
    else if(label==='preparation_failed')row.reason='Email preparation failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
    else if(label==='failed')row.reason='Delivery failed: '+(item.error_code||'no reason recorded').replaceAll('_',' ')+'.';
-   const campaign=messages.get(item.message_id);if(campaign)row.campaign=campaign;
+   const campaign=messages.get(item.message_id);if(campaign){row.campaign=campaign.title;row.campaignId=campaign.id;}
   }
  }
  const items=Array.from(byEmail.values()).sort((a,b)=>(b.lastActivity||'').localeCompare(a.lastActivity||'')||a.email.localeCompare(b.email));
