@@ -104,7 +104,7 @@ export async function changeListMembership(_:FormResult,form:FormData):Promise<F
  try{
   const {db,authorized}=await contactsAccess(parsed.data.org);if(!authorized)return {error:'You do not have permission to manage contact groups. Please contact your administrator.'};
   const {error}=await db.rpc('add_contact_to_list',{p_org:parsed.data.org,p_list:parsed.data.list,p_contact:parsed.data.contact,p_add:parsed.data.add==='true'});
-  if(error)return {error:'We could not update this group membership. Please refresh and try again.'};revalidatePath('/dashboard/lists');return {success:'Group membership updated.'};
+  if(error)return {error:'We could not update this group membership. Please refresh and try again.'};revalidatePath('/dashboard/lists');revalidatePath('/dashboard/lists/'+parsed.data.list);revalidatePath('/dashboard/communications/new');return {success:'Group membership updated.'};
  }catch{return {error:'Unable to update list'};}
 }
 export async function createSegment(_:FormResult,form:FormData):Promise<FormResult>{
