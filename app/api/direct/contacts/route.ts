@@ -1,6 +1,7 @@
 import {NextResponse} from 'next/server';
 import {currentAccount} from '@/lib/auth/account';
 import {supabaseServer} from '@/lib/supabase/server';
+import {emailServiceDb} from '@/lib/email/server';
 export const runtime='nodejs';
 export async function GET(request:Request){
  const account=await currentAccount();if(!account)return NextResponse.json({error:'Sign-in required'},{status:401});
@@ -14,7 +15,7 @@ export async function GET(request:Request){
    .eq('organization_id',org).is('archived_at',null)
    .or(`first_name.ilike.%${query}%,last_name.ilike.%${query}%,email.ilike.%${query}%,phone.ilike.%${query}%`)
    .order('created_at',{ascending:false}).limit(100),
-  db.from('email_suppressions').select('email').eq('organization_id',org)
+  emailServiceDb().from('email_suppressions').select('email').eq('organization_id',org)
  ]);
  if(error||suppressionError)return NextResponse.json({error:'Customer directory unavailable'},{status:503});
  const suppressed=new Set((suppressions||[]).map(x=>String(x.email||'').trim().toLowerCase()));
