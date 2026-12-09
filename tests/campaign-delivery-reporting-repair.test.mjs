@@ -106,7 +106,7 @@ test('Supabase Cron drives the SendByte worker with server-side send gates',()=>
  const route=read('app/api/worker/delivery/route.ts');
  assert.ok(cron.includes("'* * * * *'"));
  assert.ok(cron.includes('vault.decrypted_secrets'));
- assert.ok(cron.includes('public.http_post'));
+ assert.ok(cron.includes('net.http_post'));
  assert.match(route,/sendDirectBatch\(20\)/);
 });
 
