@@ -22,7 +22,8 @@ test('SendByte bounce events become permanent suppressions and are not retryable
  assert.match(sql,/INSERT INTO public\.email_suppressions/);
  assert.match(sql,/status='bounced',error_code='bounce'/);
  assert.match(sql,/charis_direct_requeue_093/);
- assert.doesNotMatch(sql,/provider_http_429','soft_bounce'/);
+ assert.match(sql,/error_code='soft_bounce' AND r\.provider IS DISTINCT FROM 'sendbyte'/);
+ assert.match(sql,/error_code<>'soft_bounce' OR r\.provider IS DISTINCT FROM 'sendbyte'/);
  assert.match(sql,/e\.provider='sendbyte' AND e\.event_type IN \('bounce','soft_bounce'\)/);
 });
 
