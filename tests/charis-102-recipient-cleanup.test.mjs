@@ -51,7 +51,7 @@ test('saved groups can be deleted and individual members removed without deletin
 
 test('saved-list sending uses explicit bank-wide communications scope without changing selected-contact access',()=>{
  const sql=read('supabase/migrations/103_charis_saved_list_communications_scope.sql');
- assert.equal((sql.match(/p_audience IN \\('list','all'\\) OR public\\.charis_can_view_customer/g)||[]).length,2);
- assert.match(sql,/IF p_audience IN \\('all','list'\\) AND NOT public\\.charis_is_bankwide\\(p_org\\)/);
- assert.match(sql,/IF NOT public\\.charis_direct_can_send\\(p_org\\)/);
+ assert.equal(sql.split("AND (p_audience IN ('list','all') OR public.charis_can_view_customer(p_org,c.id))").length-1,2);
+ assert.ok(sql.includes("IF p_audience IN ('all','list') AND NOT public.charis_is_bankwide(p_org)"));
+ assert.ok(sql.includes("IF NOT public.charis_direct_can_send(p_org)"));
 });
