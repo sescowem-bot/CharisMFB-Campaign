@@ -31,3 +31,14 @@ test('Supabase Cron securely invokes the delivery worker every minute',()=>{
  assert.ok(cron.includes('charis_delivery_worker_secret'));
  assert.ok(worker.includes('sendDirectBatch(20)'));
 });
+
+test('A provider 403 stops the queue before more recipients are attempted',()=>{
+ const dispatch=read('lib/direct/dispatch.ts');
+ const transport=read('lib/delivery/transport.ts');
+ assert.ok(dispatch.includes("reason!=='provider_http_403'"));
+ assert.ok(transport.includes('Provider denied send request'));
+});
+test('Worker heartbeat accepts the expanded direct batch size',()=>{
+ const migration=read('supabase/migrations/20261209181000_charis_worker_heartbeat_capacity_109.sql');
+ assert.ok(migration.includes('p_processed NOT BETWEEN 0 AND 100'));
+});
