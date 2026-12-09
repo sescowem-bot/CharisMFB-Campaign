@@ -14,7 +14,7 @@ const values=z.object({
  purpose:z.enum(['general_notice','service_notice','account_update']),
  product:z.enum(['general','savings','current','fixed_deposit','loans','mobile_app','other']),
  showProduct:z.boolean(),channel:z.enum(['email','sms']),
- audience:z.enum(['selected','list','all']),chosen:z.array(uuid).max(500),
+ audience:z.enum(['selected','list','all']),chosen:z.array(uuid).max(10000),
  groupId:z.union([uuid,z.literal('')]),mode:z.enum(['now','later']),
  sendAt:z.string().max(24),emailProvider:z.enum(['sendbyte','resend','brevo'])
 }).strict();
@@ -24,7 +24,7 @@ const maxAge=8*60*60*1000;
 export function readCampaignDraft(key:string):CampaignDraft|null{
  try{
   const data=sessionStorage.getItem(key);
-  if(!data||data.length>90000)return null;
+  if(!data||data.length>500000)return null;
   const parsed=values.safeParse(JSON.parse(data));
   if(!parsed.success)return null;
   if(Date.now()-parsed.data.savedAt>maxAge||parsed.data.savedAt>Date.now()+60000){
@@ -38,7 +38,7 @@ export function storeCampaignDraft(key:string,value:CampaignDraft):boolean{
   const valid=values.safeParse(value);
   if(!valid.success)return false;
   const serialized=JSON.stringify(valid.data);
-  if(serialized.length>90000)return false;
+  if(serialized.length>500000)return false;
   sessionStorage.setItem(key,serialized);return true;
  }catch{return false;}
 }
