@@ -17,10 +17,13 @@ export async function POST(request:Request){
  if(!payload.success)return NextResponse.json({error:'Invalid recipient selection'},{status:400});
  const ids=[...new Set(payload.data.ids)];
  if(!ids.length)return NextResponse.json({contacts:[]},{headers:{'Cache-Control':'no-store'}});
- const {data,error}=await db.from('contacts')
-  .select('id,first_name,last_name,email,phone')
-  .eq('organization_id',org).is('archived_at',null)
-  .in('id',ids).limit(500);
- if(error)return NextResponse.json({error:'Customer directory is temporarily unavailable'},{status:503});
- return NextResponse.json({contacts:data||[]},{headers:{'Cache-Control':'no-store'}});
+ const [{data,error},{data:suppressions,error:suppressionError}]=await Promise.all([
+  db.from('contacts').select('id,first_name,last_name,email,phone')
+   .eq('organization_id',org).is('archived_at',null).in('id',ids).limit(500),
+  db.from('email_suppressions').select('email').eq('organization_id',org)
+ ]);
+ if(error||suppressionError)return NextResponse.json({error:'Customer directory is temporarily unavailable'},{status:503});
+ const suppressed=new Set((suppressions||[]).map(x=>String(x.email||'').trim().toLowerCase()));
+ const eligible=(data||[]).filter(c=>!c.email||!suppressed.has(c.email.trim().toLowerCase()));
+ return NextResponse.json({contacts:eligible},{headers:{'Cache-Control':'no-store'}});
 }
