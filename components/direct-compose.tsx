@@ -22,7 +22,7 @@ type Template={id:string;name:string;subject:string;design:EmailDesign;source:'b
 type MediaAsset={id:string;file_name:string;public_url:string};
 export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,customFields=[],readyEmailProviders=[],initialCampaign}:{
  token:string;userId:string;organizationId:string;contacts:Contact[];groups:Group[];canBulk:boolean;emailEnabled:boolean;smsEnabled:boolean;maxRecipients:number;initialCampaign?:{subject:string;body:string;design:EmailDesign|null};
- templates:Template[];assets:MediaAsset[];templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>};schedulingEnabled:boolean;approvalRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
+ templates:Template[];assets:MediaAsset[];templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
 }){
  const [state,submit,pending]=useActionState(createDirectMessage,{});
  const [step,setStep]=useState(0);
@@ -287,7 +287,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
    const submitter=(e.nativeEvent as SubmitEvent).submitter;
-   if(step!==3||!confirmed||!messageReady||!recipientsReady||!scheduleReady||(channel==='email'&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0))||pending||!!state.id||
+   if(step!==3||!confirmed||!messageReady||!recipientsReady||!scheduleReady||(channel==='email'&&emailPreflightRequired&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0))||pending||!!state.id||
       submitter?.getAttribute('name')!=='commit_send'||submitter?.getAttribute('value')!=='yes'){
     e.preventDefault();
    }
@@ -304,7 +304,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   <input type="hidden" name="contact_ids" value={chosen.join(',')}/>
   <input type="hidden" name="list_id" value={audience==='list'?groupId:''}/>
   <input type="hidden" name="design" value={channel==='email'&&effectiveDesign?JSON.stringify(effectiveDesign):''}/>
-  <input type="hidden" name="email_preflight_confirmed" value={channel==='email'&&emailPreflight&&!emailPreflight.overLimit&&emailPreflight.valid>0?'yes':''}/>
+  <input type="hidden" name="email_preflight_confirmed" value={channel!=='email'||!emailPreflightRequired||emailPreflight&&!emailPreflight.overLimit&&emailPreflight.valid>0?'yes':''}/>
   <input type="hidden" name="mode" value={mode}/>
   <input type="hidden" name="send_at" value={mode==='later'?sendAt:''}/>
   <div className="charis-flow-intro"><div><div className="charis-flow-eyebrow"><MessageSquareText size={15}/> CHARIS CAMPAIGN CENTRE</div>
@@ -439,7 +439,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    </dl>
    {channel==='email'?(step===3&&<DirectEmailPreview key="confirmation" preview={preview} finalReview/>):
     <div className="direct-review" style={{whiteSpace:'pre-wrap'}} aria-label="Final SMS preview">{composedBody}</div>}
-   {channel==='email'&&<section className="panel" aria-label="Pre-send email validation">
+   {channel==='email'&&emailPreflightRequired&&<section className="panel" aria-label="Pre-send email validation">
     <h3>Pre-send email validation</h3>
     <p className="muted">Check recipient addresses before sending. The system checks email format, domain mail routing and the bank suppression list. A domain check cannot guarantee that an individual mailbox exists.</p>
     <button type="button" className="btn secondary" onClick={runEmailPreflight} disabled={validatingRecipients||pending||!recipientsReady}>{validatingRecipients?'Checking recipient addresses…':'Validate recipient emails'}</button>
@@ -461,11 +461,12 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      </>}
     </>}
    </section>}
+   {channel==='email'&&!emailPreflightRequired&&<p className="charis-flow-guidance"><Info size={16}/><span>Preliminary validation is optional. The system will still check address format, duplicate and suppression rules, and perform delivery-time checks.</span></p>}
    {channel==='email'&&<p className={'charis-flow-guidance'}><Info size={16}/><span>Email is sent through the bank’s configured email service. Staff do not need to select a provider.</span></p>}
    <label>When to send<select value={mode} onChange={e=>{setConfirmed(false);setMode(e.target.value as 'now'|'later');}}><option value="now">Send now</option>{schedulingEnabled&&<option value="later">Schedule for later</option>}</select></label>
    {mode==='later'&&<label>Send on (Nigeria time · WAT)<input type="datetime-local" value={sendAt} onChange={e=>{setConfirmed(false);setSendAt(e.target.value);}}/></label>}
    <div className="charis-flow-guidance"><Info size={16}/><span>Review the message and recipient list before sending.</span></div>
-   <label className="direct-send-confirm charis-flow-approval"><input type="checkbox" name="confirmed" value="yes" checked={confirmed} disabled={channel==='email'&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0)} onChange={e=>setConfirmed(e.target.checked)}/>
+   <label className="direct-send-confirm charis-flow-approval"><input type="checkbox" name="confirmed" value="yes" checked={confirmed} disabled={channel==='email'&&emailPreflightRequired&&(!emailPreflight||emailPreflight.overLimit||emailPreflight.valid===0)} onChange={e=>setConfirmed(e.target.checked)}/>
     I have reviewed the message and recipients, and I authorise this campaign to be {mode==='later'?'scheduled':'submitted'}.
    </label>
    <p className="muted">{approvalRequired?'The campaign will go for approval before sending.':mode==='later'?'It will be queued for your selected time.':'Messages will be submitted when you click Confirm & Send.'}</p>
