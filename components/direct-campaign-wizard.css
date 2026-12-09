@@ -127,3 +127,11 @@
 .charis-draft-bar strong{display:block;font-size:13px;font-weight:750;color:#39256b}
 .charis-draft-bar small{display:block;margin-top:3px;font-size:11px;line-height:1.5;color:#766d86}
 @media(max-width:520px){.charis-draft-bar button{width:100%}}
+
+/* Shared drafts are team-wide, with a compact open/save control group. */
+.charis-shared-draft-actions{display:flex;align-items:center;gap:8px;flex:1 1 320px!important;min-width:0}
+.charis-shared-draft-actions select{flex:1 1 220px;min-width:180px;max-width:100%}
+.charis-shared-draft-actions button{flex:0 0 auto}
+.charis-brand-header-toggle{display:flex!important;align-items:center;gap:10px;font-weight:650}
+.charis-brand-header-toggle input{width:17px;height:17px;flex:0 0 auto}
+@media(max-width:520px){.charis-shared-draft-actions{flex-direction:column;align-items:stretch}.charis-shared-draft-actions select,.charis-shared-draft-actions button{width:100%;max-width:none}}
