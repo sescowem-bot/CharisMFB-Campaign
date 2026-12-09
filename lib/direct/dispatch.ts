@@ -95,14 +95,17 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     const preference=await reservePreferenceLink({org:row.organization_id,contact:row.contact_id,email:row.recipient_email});
     const preferenceFooter=`<p style="font-size:12px;color:#64748b"><a href="${escapeHtml(preference)}" style="color:#40239a">Unsubscribe from customer updates</a></p>`;
     const textBody=escapeHtml(m.body).replace(/\r?\n/g,'<br/>');
-    let html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;padding:28px;font-family:Arial,sans-serif"><main style="max-width:640px;margin:auto;background:white;border:1px solid #e4e8f2;padding:28px"><h2 style="color:#41259a;margin-top:0">Charis Microfinance Bank</h2><div style="font-size:15px;line-height:1.7;color:#243047">${textBody}</div><hr style="border:0;border-top:1px solid #e5e7eb;margin-top:30px"><p style="font-size:12px;color:#64748b">This is an official bank service communication. Do not share your PIN, password or OTP by email.</p>${preferenceFooter}</main></body></html>`;
+    const {data:brand,error:brandError}=await db.from('organization_branding').select('display_name,postal_address,primary_color,email_header_enabled').eq('organization_id',row.organization_id).maybeSingle();
+    if(brandError)throw Error('bank_branding_unavailable');
+    const companyName=brand?.display_name||'Charis Microfinance Bank';
+    const header=brand?.email_header_enabled===true?`<h2 style="color:#41259a;margin-top:0">${escapeHtml(companyName)}</h2>`:'';
+    let html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;padding:28px;font-family:Arial,sans-serif"><main style="max-width:640px;margin:auto;background:white;border:1px solid #e4e8f2;padding:28px">${header}<div style="font-size:15px;line-height:1.7;color:#243047">${textBody}</div><hr style="border:0;border-top:1px solid #e5e7eb;margin-top:30px"><p style="font-size:12px;color:#64748b">This is an official bank service communication. Do not share your PIN, password or OTP by email.</p>${preferenceFooter}</main></body></html>`;
     let renderedSubject=m.subject;
     if(m.design){
-     const {data:brand,error:brandError}=await db.from('organization_branding').select('display_name,postal_address,primary_color').eq('organization_id',row.organization_id).maybeSingle();
-     if(brandError||!brand)throw Error('bank_branding_unavailable');
+     if(!brand)throw Error('bank_branding_unavailable');
      const rendered=renderCampaign({
-      design:m.design,subject:m.subject,company:brand.display_name||'Charis Microfinance Bank',
-      address:brand.postal_address||'',color:brand.primary_color||'#40239a',
+      design:m.design,subject:m.subject,company:companyName,
+      address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
       contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
       unsubscribeUrl:preference,
       preferenceLabel:'Unsubscribe from customer updates'

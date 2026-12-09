@@ -17,7 +17,7 @@ export function personalize(text:string,contact:PreviewContact,company:string):s
  if(text.replace(expression,'').includes('{{')||text.replace(expression,'').includes('}}'))throw new Error('Invalid personalization syntax.');
  return rendered;
 }
-export function renderCampaign(input:{design:unknown;subject:string;preheader?:string;company:string;address:string;contact?:PreviewContact;color?:string;unsubscribeUrl?:string;testPreview?:boolean;preferenceLabel?:string}) {
+export function renderCampaign(input:{design:unknown;subject:string;preheader?:string;company:string;address:string;contact?:PreviewContact;color?:string;unsubscribeUrl?:string;testPreview?:boolean;preferenceLabel?:string;showCompanyHeader?:boolean}) {
  const design=campaignDesign.parse(input.design),contact=input.contact||{};
  assertNoDemoLinks(design);
  const replace=(text:string)=>escapeHtml(personalize(text,contact,input.company));
@@ -28,6 +28,7 @@ export function renderCampaign(input:{design:unknown;subject:string;preheader?:s
  const headingColor=style==='minimal'?'#201445':'#13233b';
  const hero=style==='minimal'?`color:${color};background:#ffffff;border-bottom:3px solid ${color};`:style==='modern'?`color:#ffffff;background:${color};padding:32px;border-radius:12px 12px 0 0;`:style==='announcement'?`color:#ffffff;background:#251354;padding:32px;`:`color:#ffffff;background:${color};padding:24px;`;
  const cardStyle=style==='modern'?'border-radius:12px;overflow:hidden;':style==='announcement'?'border:1px solid #e6def8;':' ';
+ const companyHeader=input.showCompanyHeader===true?`<tr><td style="${hero}font-weight:bold">${escapeHtml(input.company)}</td></tr>`:'';
 
  const unsubscribe=input.unsubscribeUrl||'https://example.invalid/unsubscribe-preview';
  if(!/^https:\/\//.test(unsubscribe))throw new Error('Unsubscribe link must use HTTPS.');
@@ -60,5 +61,5 @@ export function renderCampaign(input:{design:unknown;subject:string;preheader?:s
  const footerHtml=`<tr><td align="${footerAlign}" style="padding:22px 24px;background:${footerBg};color:${footerColor};font-size:12px;line-height:1.7;text-align:${footerAlign}">${footer.showCompany===false?'':`<strong>${escapeHtml(input.company)}</strong><br>`}${escapeHtml(address||'')}${website?`<br><a href="${escapeHtml(website)}" style="color:${footerColor}">${escapeHtml(website.replace('https://',''))}</a>`:''}${socials?`<div style="padding-top:12px">${socials}</div>`:''}<div style="padding-top:12px">${input.testPreview?'Unsubscribe is inactive in this test preview.':`<a href="${escapeHtml(unsubscribe)}" style="color:${footerColor}">${escapeHtml(input.preferenceLabel||'Unsubscribe')}</a>`}</div></td></tr>`;
  const subject=personalize(input.subject,contact,input.company);
  if(!subject.trim()||subject.length>200||/[\r\n]/.test(subject))throw new Error('Rendered subject must be 1 to 200 characters without line breaks.');
- return {subject,html:`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:${background};font-family:Arial,sans-serif;color:#13233b"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;${cardStyle}"><tr><td style="${hero}font-weight:bold">${escapeHtml(input.company)}</td></tr><tr><td style="padding:${style==='modern'?36:28}px"><div style="display:none;max-height:0;overflow:hidden">${replace(input.preheader||'')}</div>${input.testPreview?'<p style="padding:12px;background:#fff7ed;color:#7c2d12">TEST PREVIEW · Sample recipient data. This is not a campaign delivery.</p>':''}${content}</td></tr>${footerHtml}</table></td></tr></table></body></html>`};
+ return {subject,html:`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:${background};font-family:Arial,sans-serif;color:#13233b"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;${cardStyle}">${companyHeader}<tr><td style="padding:${style==='modern'?36:28}px"><div style="display:none;max-height:0;overflow:hidden">${replace(input.preheader||'')}</div>${input.testPreview?'<p style="padding:12px;background:#fff7ed;color:#7c2d12">TEST PREVIEW · Sample recipient data. This is not a campaign delivery.</p>':''}${content}</td></tr>${footerHtml}</table></td></tr></table></body></html>`};
 }
