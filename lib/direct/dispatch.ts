@@ -171,7 +171,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
    if(reconcileError)throw Error('Delivery event reconciliation unavailable. Check history before retrying.');
   }
   outcomes[status]=(outcomes[status]||0)+1;
-  return status!=='unknown';
+  return status!=='unknown'&&reason!=='provider_http_403';
  };
  // Parallel workers: each claim is atomic in the database, so no recipient is sent twice.
  // An uncertain outcome or an empty queue stops every worker; nothing is replayed.

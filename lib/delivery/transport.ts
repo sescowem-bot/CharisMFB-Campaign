@@ -24,6 +24,10 @@ export async function sendQueuedEmail(input:{provider:Provider;key:string;campai
  if(!response.ok){
   const failure=await response.json().catch(()=>null);
   const code=String(failure?.error?.code||'');
+  if(response.status===403){
+   console.error('[Charis delivery] Provider denied send request',{provider:input.provider,code:code||'unknown'});
+   return {status:'failed',reason:'provider_http_403'};
+  }
   if(code==='suppressed_recipient')return {status:'failed',reason:'provider_suppressed_recipient'};
   if(code==='validation_error')return {status:'failed',reason:'provider_validation_error'};
   if(code==='rate_limit_exceeded')return {status:'retry',reason:'provider_rate_limit'};
