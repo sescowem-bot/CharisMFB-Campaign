@@ -7,7 +7,7 @@ export function DirectSettingsForm({settings}:{settings:{approval_required:boole
  <label><input type="checkbox" name="approval" defaultChecked={settings.approval_required}/> Require approval before sending</label>
  <label><input type="checkbox" name="email" defaultChecked={settings.email_enabled}/> Allow email communications</label>
  <label><input type="checkbox" name="sms" defaultChecked={settings.sms_enabled}/> Allow SMS communications (also requires live Termii configuration)</label>
- <label>Maximum recipients per campaign<input name="max_recipients" type="number" min={1} max={500} defaultValue={settings.max_recipients}/></label>
+ <label>Maximum recipients per campaign<input name="max_recipients" type="number" min={1} max={10000} defaultValue={settings.max_recipients}/></label>
  <label>Daily recipient limit<input name="daily_recipient_limit" type="number" min={500} max={10000} defaultValue={settings.daily_recipient_limit??10000}/></label>
  <label><input type="checkbox" name="email_preflight_required" defaultChecked={settings.email_preflight_required===true}/> Require preliminary email validation before sending</label>
  <p className="muted">Preliminary validation can be optional. Essential address, suppression, duplicate and delivery-time checks remain active. The daily limit is an application policy; your email provider may enforce a separate quota.</p>
