@@ -55,3 +55,15 @@ test('saved-list sending uses explicit bank-wide communications scope without ch
  assert.ok(sql.includes("IF p_audience IN ('all','list') AND NOT public.charis_is_bankwide(p_org)"));
  assert.ok(sql.includes("IF NOT public.charis_direct_can_send(p_org)"));
 });
+
+test('suppression register archives matching contacts and removes saved-group memberships without deleting suppression evidence',()=>{
+ const sql=read('supabase/migrations/104_charis_suppression_contact_cleanup.sql');
+ assert.match(sql,/AFTER INSERT OR UPDATE ON public\.email_suppressions/);
+ assert.match(sql,/UPDATE public\.contacts c/);
+ assert.match(sql,/archived_at=coalesce\(c\.archived_at,now\(\)\)/);
+ assert.match(sql,/DELETE FROM public\.contact_list_members/);
+ assert.match(sql,/lower\(btrim\(s\.email\)\)=lower\(btrim\(c\.email\)\)/);
+ const page=read('app/dashboard/communications/suppressions/page.tsx');
+ assert.match(page,/from\('email_suppressions'\)/);
+ assert.match(page,/Suppression register/);
+});
