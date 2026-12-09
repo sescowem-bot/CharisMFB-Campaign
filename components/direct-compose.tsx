@@ -192,7 +192,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     id:sharedDraftId,subject:current.subject,body:current.body,design:current.design,channel:current.channel,
     purpose:current.purpose,product:current.product,audience:current.audience,contact_ids:current.chosen,
-    list_id:current.audience==='list'?current.groupId:null,cc_emails:ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
+    list_id:current.audience==='list'?(current.groupId||null):null,cc_emails:ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
     bcc_emails:bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
     send_at:current.sendAt,template_id:current.templateId,simple_style:current.simpleStyle,
     simple_greeting:current.simpleGreeting,show_product:current.showProduct
