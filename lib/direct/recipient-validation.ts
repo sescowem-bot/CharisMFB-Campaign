@@ -15,7 +15,7 @@ export type AudienceValidation={
 export async function validateDirectAudience(db:Db,org:string,audience:Audience,contactIds:string[],listId:string|null):Promise<AudienceValidation>{
  const {data:settings,error:settingsError}=await db.from('charis_direct_settings').select('max_recipients').eq('organization_id',org).maybeSingle();
  if(settingsError||!settings)throw new Error('Campaign recipient settings are unavailable.');
- const limit=Math.min(Math.max(Number(settings.max_recipients)||1,1),50);
+ const limit=Math.min(Math.max(Number(settings.max_recipients)||1,1),500);
  let requestedIds:string[]|null=null,overLimit=false,unavailable=0;
  if(audience==='selected'){
   requestedIds=[...new Set(contactIds)];
