@@ -13,7 +13,7 @@ test('Batch recovery claims only pending rows in the selected group and preserve
 test('Batch retry endpoint rejects uncertain outcomes and dispatch revalidates email',()=>{
  const route=read('app/api/communications/process-pending/route.ts');
  const dispatch=read('lib/direct/dispatch.ts');
- assert.match(route,/batchNumber:z\.number\(\)\.int\(\)\.min\(1\)\.max\(10\)/);
+ assert.match(route,/batchNumber:z\.number\(\)\.int\(\)\.min\(1\)\.max\(200\)/);
  assert.match(route,/status','unknown'/);
  assert.match(dispatch,/charis_direct_claim_batch_098/);
  assert.match(dispatch,/validateEmailAddress\(row\.recipient_email/);
