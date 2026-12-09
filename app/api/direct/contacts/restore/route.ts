@@ -2,6 +2,7 @@ import {NextResponse} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
 import {supabaseServer} from '@/lib/supabase/server';
+import {emailServiceDb} from '@/lib/email/server';
 
 export const runtime='nodejs';
 const requestSchema=z.object({ids:z.array(z.string().uuid()).max(10000)}).strict();
@@ -20,7 +21,7 @@ export async function POST(request:Request){
  const [{data,error},{data:suppressions,error:suppressionError}]=await Promise.all([
   db.from('contacts').select('id,first_name,last_name,email,phone')
    .eq('organization_id',org).is('archived_at',null).in('id',ids).limit(10000),
-  db.from('email_suppressions').select('email').eq('organization_id',org)
+  emailServiceDb().from('email_suppressions').select('email').eq('organization_id',org)
  ]);
  if(error||suppressionError)return NextResponse.json({error:'Customer directory is temporarily unavailable'},{status:503});
  const suppressed=new Set((suppressions||[]).map(x=>String(x.email||'').trim().toLowerCase()));
