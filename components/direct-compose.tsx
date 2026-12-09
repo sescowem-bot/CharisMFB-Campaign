@@ -39,6 +39,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [sharedDrafts,setSharedDrafts]=useState<SharedDraftItem[]>([]);
  const [sharedSaveStatus,setSharedSaveStatus]=useState('');
  const [loadingSharedDraft,setLoadingSharedDraft]=useState(false);
+ const sharedSaveInFlight=useRef(false);
  const stepNavRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(step>0)stepNavRef.current?.scrollIntoView({behavior:'smooth',block:'start'});},[step]);
  const [confirmed,setConfirmed]=useState(false);
@@ -183,9 +184,10 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   try{const response=await fetch('/api/direct/drafts',{cache:'no-store'});if(!response.ok)return;const data=await response.json();if(Array.isArray(data.drafts))setSharedDrafts(data.drafts as SharedDraftItem[]);}catch{}
  }
  async function saveSharedDraft(){
+  if(sharedSaveInFlight.current)return;
   const current=lastSessionDraft.current;
   if(!current||(!current.subject.trim()&&!current.body.trim()&&!current.design)){setSharedSaveStatus('Add a subject or message before saving.');return;}
-  setSharedSaveStatus('Saving to shared workspace…');
+  sharedSaveInFlight.current=true;setSharedSaveStatus('Saving to shared workspace…');
   try{
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
     id:sharedDraftId,subject:current.subject,body:current.body,design:current.design,channel:current.channel,
@@ -200,6 +202,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    setSharedDraftId(data.id);setSharedSaveStatus('Saved for the whole Charis team');
    await refreshSharedDrafts();
   }catch(error){setSharedSaveStatus(error instanceof Error?error.message:'Shared draft could not be saved.');}
+  finally{sharedSaveInFlight.current=false;}
  }
  async function loadSharedDraft(id:string){
   if(!id)return;setLoadingSharedDraft(true);setDraftWarning('');
@@ -238,12 +241,15 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   }catch(error){setDraftWarning(error instanceof Error?error.message:'Unable to load saved message.');}
   finally{setLoadingSharedDraft(false);}
  }
- useEffect(()=>{if(draftReady)void refreshSharedDrafts();},[draftReady]);
+ useEffect(()=>{if(draftReady)void refreshSharedDrafts(); // eslint-disable-next-line react-hooks/exhaustive-deps
+ },[draftReady]);
  useEffect(()=>{
   if(!draftReady||submissionFinished.current||state.id)return;
   if(!subject.trim()&&!body.trim()&&!design)return;
   const timer=setTimeout(()=>{void saveSharedDraft();},650);
   return ()=>clearTimeout(timer);
+ // saveSharedDraft reads the current editor snapshot; dependencies below trigger a fresh debounced save.
+ // eslint-disable-next-line react-hooks/exhaustive-deps
  },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id]);
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;

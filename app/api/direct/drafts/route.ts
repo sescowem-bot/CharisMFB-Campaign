@@ -14,8 +14,8 @@ const payloadSchema=z.object({
  purpose:z.enum(['general_notice','service_notice','account_update']),
  product:z.enum(['general','savings','current','fixed_deposit','loans','mobile_app','other']),
  audience:z.enum(['selected','list','all']),contact_ids:z.array(z.string().uuid()).max(10000),
- list_id:z.string().uuid().nullable(),cc_emails:z.array(z.string().email()).max(10),
- bcc_emails:z.array(z.string().email()).max(10),step:z.number().int().min(0).max(3),
+ list_id:z.string().uuid().nullable(),cc_emails:z.array(z.string().max(254)).max(10),
+ bcc_emails:z.array(z.string().max(254)).max(10),step:z.number().int().min(0).max(3),
  mode:z.enum(['now','later']),send_at:z.string().max(24),template_id:z.string().max(120),
  simple_style:z.enum(['classic','modern','minimal','announcement']),
  simple_greeting:z.string().max(200),show_product:z.boolean()

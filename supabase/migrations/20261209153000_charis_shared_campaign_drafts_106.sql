@@ -67,9 +67,9 @@ BEGIN
    OR p_design->>'version'<>'1' OR jsonb_typeof(p_design->'blocks')<>'array'
    OR length(p_design::text)>30000 OR jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30)
  THEN RAISE EXCEPTION 'Invalid saved email design'; END IF;
- IF p_audience='list' AND (p_list IS NULL OR NOT EXISTS(
+ IF p_audience='list' AND p_list IS NOT NULL AND NOT EXISTS(
    SELECT 1 FROM public.contact_lists l WHERE l.organization_id=p_org AND l.id=p_list
- )) THEN RAISE EXCEPTION 'Saved contact group is unavailable'; END IF;
+ ) THEN RAISE EXCEPTION 'Saved contact group is unavailable'; END IF;
  IF p_audience<>'list' AND p_list IS NOT NULL THEN RAISE EXCEPTION 'Unexpected saved contact group'; END IF;
  IF p_id IS NULL THEN
   INSERT INTO public.charis_shared_campaign_drafts(
