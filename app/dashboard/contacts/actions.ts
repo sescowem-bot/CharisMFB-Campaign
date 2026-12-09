@@ -85,6 +85,19 @@ export async function createList(_:FormResult,form:FormData):Promise<FormResult>
   revalidatePath('/dashboard/lists');return {success:'Contact list created.'};
  }catch{return {error:'Unable to create list'};}
 }
+export async function deleteContactList(_:FormResult,form:FormData):Promise<FormResult>{
+ try{
+  const org=organizationIdSchema.parse(form.get('organization_id'));
+  const list=organizationIdSchema.parse(form.get('list_id'));
+  const {db,authorized}=await contactsAccess(org);
+  if(!authorized)return {error:'You do not have permission to manage contact groups. Please contact your administrator.'};
+  const {error}=await db.rpc('charis_contact_list_delete_102',{p_org:org,p_list:list});
+  if(error)return {error:error.message?.toLowerCase().includes('not found')?'This group is no longer available. Refresh the page.':'We could not delete this group. Please refresh and try again.'};
+  revalidatePath('/dashboard/lists');revalidatePath('/dashboard/communications/new');
+  return {success:'Group deleted. Its members remain in the main Contacts directory; only this group and its membership links were removed.'};
+ }catch{return {error:'We could not delete this group. Please refresh and try again.'};}
+}
+
 export async function changeListMembership(_:FormResult,form:FormData):Promise<FormResult>{
  const parsed=z.object({org:organizationIdSchema,list:organizationIdSchema,contact:organizationIdSchema,add:z.enum(['true','false'])}).safeParse({org:form.get('organization_id'),list:form.get('list_id'),contact:form.get('contact_id'),add:form.get('add')});
  if(!parsed.success)return {error:'Invalid membership change'};
