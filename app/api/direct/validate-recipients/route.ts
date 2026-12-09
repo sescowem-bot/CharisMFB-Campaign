@@ -9,7 +9,7 @@ export const runtime='nodejs';
 export const maxDuration=60;
 const schema=z.object({
  audience:z.enum(['selected','list','all']),
- contact_ids:z.array(z.string().uuid()).max(50).default([]),
+ contact_ids:z.array(z.string().uuid()).max(10000).default([]),
  list_id:z.string().uuid().nullable().optional()
 }).strict();
 
@@ -19,7 +19,7 @@ export async function POST(request:Request){
  if(!account)return NextResponse.json({error:'Sign in required'},{status:401});
  let input:z.infer<typeof schema>;
  try{
-  const raw=await boundedText(request,8000);
+  const raw=await boundedText(request,300000);
   input=schema.parse(JSON.parse(raw));
  }catch(error){
   const rejected=bodyErrorResponse(error);
