@@ -31,7 +31,7 @@ CREATE TABLE IF NOT EXISTS public.charis_shared_campaign_drafts (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT charis_shared_draft_list_fk FOREIGN KEY (organization_id,list_id)
-    REFERENCES public.contact_lists(organization_id,id) ON DELETE SET NULL
+    REFERENCES public.contact_lists(organization_id,id) ON DELETE SET NULL (list_id)
 );
 
 CREATE INDEX IF NOT EXISTS charis_shared_campaign_drafts_org_updated

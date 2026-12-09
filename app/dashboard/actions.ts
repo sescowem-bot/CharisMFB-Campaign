@@ -15,7 +15,10 @@ export async function saveBrand(_:Result,form:FormData):Promise<Result>{
   const website=String(form.get('website_url')||'').trim();
   if(website&&!verifiedBrandWebsite(website))return {error:'Enter the bank-approved public HTTPS website address, not an example or staff dashboard URL.'};
   const {error}=await db.rpc('save_company_brand',{p_org:org,p_name:String(form.get('display_name')||''),p_tagline:String(form.get('tagline')||''),p_primary:String(form.get('primary_color')||''),p_secondary:String(form.get('secondary_color')||''),p_website:website,p_email:String(form.get('contact_email')||''),p_address:String(form.get('postal_address')||''),p_social:links});
-  if(error)return {error:error.message};revalidatePath('/dashboard/branding');return {success:'Company branding saved.'};
+  if(error)return {error:error.message};
+  const {error:headerError}=await db.rpc('charis_save_email_header_setting',{p_org:org,p_enabled:form.get('email_header_enabled')==='on'});
+  if(headerError)return {error:'Company branding was saved, but the email header setting could not be updated.'};
+  revalidatePath('/dashboard/branding');revalidatePath('/dashboard/communications/new');return {success:'Company branding saved.'};
  }catch{return {error:'Invalid branding details'};}
 }
 export async function saveTemplate(_:Result,form:FormData):Promise<Result>{
