@@ -42,3 +42,12 @@ test('Worker heartbeat accepts the expanded direct batch size',()=>{
  const migration=read('supabase/migrations/20261209181000_charis_worker_heartbeat_capacity_109.sql');
  assert.ok(migration.includes('p_processed NOT BETWEEN 0 AND 100'));
 });
+
+test('Provider 403 and recovered sending-domain failures require a controlled staff retry',()=>{
+ const sql=read('supabase/migrations/20261209182000_charis_retry_provider_forbidden_110.sql');
+ assert.ok(sql.includes("'provider_http_403'"));
+ assert.ok(sql.includes("'sending_domain_not_verified'"));
+ assert.ok(sql.includes("sd.verification_status='verified'"));
+ assert.ok(sql.includes("sd.charis_connected=true"));
+ assert.ok(sql.includes('charis_direct_retry_events_093'));
+});
