@@ -4,7 +4,7 @@ import {currentAccount} from '@/lib/auth/account';
 import {supabaseServer} from '@/lib/supabase/server';
 
 export const runtime='nodejs';
-const requestSchema=z.object({ids:z.array(z.string().uuid()).max(500)}).strict();
+const requestSchema=z.object({ids:z.array(z.string().uuid()).max(10000)}).strict();
 // Never trust contact information persisted on a device. Only UUIDs are stored;
 // rehydrate details from the bank database under the current authenticated staff.
 export async function POST(request:Request){
@@ -19,7 +19,7 @@ export async function POST(request:Request){
  if(!ids.length)return NextResponse.json({contacts:[]},{headers:{'Cache-Control':'no-store'}});
  const [{data,error},{data:suppressions,error:suppressionError}]=await Promise.all([
   db.from('contacts').select('id,first_name,last_name,email,phone')
-   .eq('organization_id',org).is('archived_at',null).in('id',ids).limit(500),
+   .eq('organization_id',org).is('archived_at',null).in('id',ids).limit(10000),
   db.from('email_suppressions').select('email').eq('organization_id',org)
  ]);
  if(error||suppressionError)return NextResponse.json({error:'Customer directory is temporarily unavailable'},{status:503});
