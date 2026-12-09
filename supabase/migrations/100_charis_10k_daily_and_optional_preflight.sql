@@ -18,7 +18,6 @@ ALTER TABLE public.charis_direct_settings
 -- Raise existing Charis workspaces to the requested 10,000-recipient daily application limit.
 UPDATE public.charis_direct_settings
 SET daily_recipient_limit=10000,
-    max_recipients=500,
     email_preflight_required=false,
     updated_at=now()
 WHERE organization_id IN (
