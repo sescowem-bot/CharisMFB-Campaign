@@ -1,5 +1,5 @@
 'use client';
-import {useActionState,useEffect,useMemo,useRef,useState} from 'react';
+import {useActionState,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {Check,MessageSquareText,UsersRound,Eye,ArrowRight,ArrowLeft,Info,ClipboardCheck,Undo2,Redo2,Mail,Smartphone} from 'lucide-react';
@@ -174,16 +174,16 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   window.addEventListener('pagehide',flush);
   return ()=>window.removeEventListener('pagehide',flush);
  },[draftReady,draftKey]);
+ const refreshSharedDrafts=useCallback(async()=>{
+  try{const response=await fetch('/api/direct/drafts',{cache:'no-store'});if(!response.ok)return;const data=await response.json();if(Array.isArray(data.drafts))setSharedDrafts(data.drafts as SharedDraftItem[]);}catch{}
+ },[]);
  useEffect(()=>{
   if(!state.id)return;
   submissionFinished.current=true;discardCampaignDraft(draftKey);
   if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
   setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
- },[state.id,draftKey,sharedDraftId]);
- async function refreshSharedDrafts(){
-  try{const response=await fetch('/api/direct/drafts',{cache:'no-store'});if(!response.ok)return;const data=await response.json();if(Array.isArray(data.drafts))setSharedDrafts(data.drafts as SharedDraftItem[]);}catch{}
- }
- async function saveSharedDraft(){
+ },[state.id,draftKey,sharedDraftId,refreshSharedDrafts]);
+ const saveSharedDraft=useCallback(async()=>{
   if(sharedSaveInFlight.current)return;
   const current=lastSessionDraft.current;
   if(!current||(!current.subject.trim()&&!current.body.trim()&&!current.design)){setSharedSaveStatus('Add a subject or message before saving.');return;}
@@ -203,8 +203,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    await refreshSharedDrafts();
   }catch(error){setSharedSaveStatus(error instanceof Error?error.message:'Shared draft could not be saved.');}
   finally{sharedSaveInFlight.current=false;}
- }
- async function loadSharedDraft(id:string){
+ },[sharedDraftId,ccEmails,bccEmails,refreshSharedDrafts]);
+ const loadSharedDraft=useCallback(async(id:string)=>{
   if(!id)return;setLoadingSharedDraft(true);setDraftWarning('');
   try{
    const response=await fetch('/api/direct/drafts?id='+encodeURIComponent(id),{cache:'no-store'});
@@ -240,17 +240,14 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    setDraftStatus('Shared message loaded');setSharedSaveStatus('Loaded from the Charis workspace');
   }catch(error){setDraftWarning(error instanceof Error?error.message:'Unable to load saved message.');}
   finally{setLoadingSharedDraft(false);}
- }
- useEffect(()=>{if(draftReady)void refreshSharedDrafts(); // eslint-disable-next-line react-hooks/exhaustive-deps
- },[draftReady]);
+ },[smsEnabled,emailEnabled,canBulk,groups,maxRecipients,schedulingEnabled]);
+ useEffect(()=>{if(draftReady)void refreshSharedDrafts();},[draftReady,refreshSharedDrafts]);
  useEffect(()=>{
   if(!draftReady||submissionFinished.current||state.id)return;
   if(!subject.trim()&&!body.trim()&&!design)return;
   const timer=setTimeout(()=>{void saveSharedDraft();},650);
   return ()=>clearTimeout(timer);
- // saveSharedDraft reads the current editor snapshot; dependencies below trigger a fresh debounced save.
- // eslint-disable-next-line react-hooks/exhaustive-deps
- },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id]);
+ },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id,saveSharedDraft]);
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
   if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
