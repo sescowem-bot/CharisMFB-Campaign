@@ -24,7 +24,7 @@ export async function POST(request:Request){
     .select('id,status,channel,scheduled_at').eq('organization_id',account.workspace.id)
     .eq('id',input.messageId).maybeSingle();
   if(campaignError||!campaign)return NextResponse.json({error:'Campaign not found'},{status:404});
-  if(campaign.channel!=='email'||!['queued','sending','completed'].includes(campaign.status))
+  if(campaign.channel!=='email'||!['queued','sending','completed','paused'].includes(campaign.status))
     return NextResponse.json({error:'Only queued or previously processed email campaigns with unsent recipients can be resumed.'},{status:409});
   if(campaign.scheduled_at&&new Date(campaign.scheduled_at).getTime()>Date.now())
     return NextResponse.json({error:'This campaign is scheduled for a later time. It cannot be started early.'},{status:409});
@@ -51,13 +51,14 @@ export async function POST(request:Request){
     }
   }
 
+  // An 'unknown' result belongs to that recipient only. Keep it out of the claim
+  // queue, but do not block unrelated pending recipients in this campaign.
   const {count:uncertainCount,error:uncertainError}=await service.from('charis_direct_recipients')
     .select('id',{count:'exact',head:true}).eq('organization_id',account.workspace.id)
     .eq('message_id',input.messageId).eq('status','unknown');
-  if(uncertainError)return NextResponse.json({error:'Unable to check for uncertain provider outcomes. Reconcile before retrying.'},{status:503});
-  if(uncertainCount)return NextResponse.json({error:'A previous email has an uncertain provider outcome. Reconcile with the provider before starting another batch; uncertain emails will not be resent.'},{status:409});
+  if(uncertainError)return NextResponse.json({error:'Unable to inspect uncertain provider outcomes.'},{status:503});
 
-  if(campaign.status==='completed'){
+  if(campaign.status==='completed'||campaign.status==='paused'){
     const {count:sendingCount,error:sendingError}=await service.from('charis_direct_recipients')
       .select('id',{count:'exact',head:true}).eq('organization_id',account.workspace.id)
       .eq('message_id',input.messageId).eq('status','sending');
@@ -65,20 +66,20 @@ export async function POST(request:Request){
     if(sendingCount)return NextResponse.json({error:'Some recipients are still recorded as sending. Reconcile their outcomes before resuming pending recipients.'},{status:409});
     const {error:reopenError}=await service.from('charis_direct_messages')
       .update({status:'sending',updated_at:new Date().toISOString()})
-      .eq('organization_id',account.workspace.id).eq('id',input.messageId).eq('status','completed');
+      .eq('organization_id',account.workspace.id).eq('id',input.messageId).in('status',['completed','paused']);
     if(reopenError)return NextResponse.json({error:'The campaign could not be safely reopened. Contact an administrator.'},{status:503});
   }
 
-  let processed=0,batches=0,needsReview=false,disabled=false;
+  let processed=0,batches=0,needsReview=(uncertainCount||0)>0,disabled=false;
   const outcomes:Record<string,number>={};
   for(let index=0;index<10;index++){
     let result;
     try{result=await sendDirectBatch(6,{org:account.workspace.id,message:input.messageId,...(input.batchNumber?{batch:input.batchNumber}:{})});}
-    catch{return NextResponse.json({error:'The delivery worker stopped. Refresh campaign history before continuing.',processed,batches,outcomes},{status:503});}
+    catch{return NextResponse.json({error:'The delivery worker stopped. Refresh campaign history before continuing.',processed,batches,outcomes,needsReview},{status:503});}
     processed+=result.processed;batches++;
     for(const [key,value] of Object.entries(result.outcomes))outcomes[key]=(outcomes[key]||0)+Number(value||0);
     const {error:heartbeatError}=await service.rpc('charis_worker_heartbeat_060',{p_processed:result.processed,p_legacy:0});
-    if(heartbeatError)return NextResponse.json({error:'A batch was processed but worker health could not be recorded. Refresh campaign history before continuing.',processed,batches,outcomes},{status:503});
+    if(heartbeatError)return NextResponse.json({error:'A batch was processed but worker health could not be recorded. Refresh campaign history before continuing.',processed,batches,outcomes,needsReview},{status:503});
     if(result.outcomes.disabled){disabled=true;break;}
     if((result.outcomes.unknown||0)>0){needsReview=true;break;}
     if(result.processed<6)break;
