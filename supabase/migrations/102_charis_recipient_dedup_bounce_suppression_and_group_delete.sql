@@ -204,13 +204,19 @@ BEGIN
  IF v_event IS NULL THEN RETURN; END IF;
  UPDATE public.charis_direct_delivery_events_060 SET recipient_id=v_rec.id
  WHERE id=v_event AND (recipient_id IS NULL OR recipient_id=v_rec.id);
- UPDATE public.charis_direct_recipients
- SET status='bounced',error_code='bounce',updated_at=now()
- WHERE id=v_rec.id AND status NOT IN ('bounced','complained','blocked','unsubscribed');
- INSERT INTO public.email_suppressions(organization_id,email,reason)
- SELECT v_rec.organization_id,lower(btrim(v_rec.recipient_email)),'bounce'
- WHERE nullif(btrim(v_rec.recipient_email),'') IS NOT NULL
- ON CONFLICT(organization_id,email) DO UPDATE SET reason='bounce';
+ IF p_provider='sendbyte' THEN
+  UPDATE public.charis_direct_recipients
+  SET status='bounced',error_code='bounce',updated_at=now()
+  WHERE id=v_rec.id AND status NOT IN ('bounced','complained','blocked','unsubscribed');
+  INSERT INTO public.email_suppressions(organization_id,email,reason)
+  SELECT v_rec.organization_id,lower(btrim(v_rec.recipient_email)),'bounce'
+  WHERE nullif(btrim(v_rec.recipient_email),'') IS NOT NULL
+  ON CONFLICT(organization_id,email) DO UPDATE SET reason='bounce';
+ ELSE
+  UPDATE public.charis_direct_recipients
+  SET status='failed',error_code='soft_bounce',updated_at=now()
+  WHERE id=v_rec.id AND status IN ('accepted','unknown');
+ END IF;
 END;
 $function$;
 REVOKE ALL ON FUNCTION public.charis_direct_event_093(text,text,text,text,timestamptz)
