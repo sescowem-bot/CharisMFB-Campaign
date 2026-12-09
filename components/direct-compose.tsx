@@ -20,9 +20,10 @@ type Contact={id:string;first_name:string|null;last_name:string|null;email:strin
 type Group={id:string;name:string};
 type Template={id:string;name:string;subject:string;design:EmailDesign;source:'bank'|'starter'};
 type MediaAsset={id:string;file_name:string;public_url:string};
+type SharedDraftItem={id:string;subject:string;channel:'email'|'sms';step:number;updated_at:string;updated_by:string};
 export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,emailPreflightRequired=false,customFields=[],readyEmailProviders=[],initialCampaign}:{
  token:string;userId:string;organizationId:string;contacts:Contact[];groups:Group[];canBulk:boolean;emailEnabled:boolean;smsEnabled:boolean;maxRecipients:number;initialCampaign?:{subject:string;body:string;design:EmailDesign|null};
- templates:Template[];assets:MediaAsset[];templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
+ templates:Template[];assets:MediaAsset[];templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>;showHeader?:boolean};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
 }){
  const [state,submit,pending]=useActionState(createDirectMessage,{});
  const [step,setStep]=useState(0);
@@ -34,6 +35,10 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const submissionFinished=useRef(false);
  const initialCampaignApplied=useRef(false);
  const [draftWarning,setDraftWarning]=useState('');
+ const [sharedDraftId,setSharedDraftId]=useState<string|null>(null);
+ const [sharedDrafts,setSharedDrafts]=useState<SharedDraftItem[]>([]);
+ const [sharedSaveStatus,setSharedSaveStatus]=useState('');
+ const [loadingSharedDraft,setLoadingSharedDraft]=useState(false);
  const stepNavRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(step>0)stepNavRef.current?.scrollIntoView({behavior:'smooth',block:'start'});},[step]);
  const [confirmed,setConfirmed]=useState(false);
@@ -170,10 +175,80 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  },[draftReady,draftKey]);
  useEffect(()=>{
   if(!state.id)return;
-  submissionFinished.current=true;discardCampaignDraft(draftKey);setDraftStatus('Campaign submitted');
- },[state.id,draftKey]);
+  submissionFinished.current=true;discardCampaignDraft(draftKey);
+  if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
+  setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
+ },[state.id,draftKey,sharedDraftId]);
+ async function refreshSharedDrafts(){
+  try{const response=await fetch('/api/direct/drafts',{cache:'no-store'});if(!response.ok)return;const data=await response.json();if(Array.isArray(data.drafts))setSharedDrafts(data.drafts as SharedDraftItem[]);}catch{}
+ }
+ async function saveSharedDraft(){
+  const current=lastSessionDraft.current;
+  if(!current||(!current.subject.trim()&&!current.body.trim()&&!current.design)){setSharedSaveStatus('Add a subject or message before saving.');return;}
+  setSharedSaveStatus('Saving to shared workspace…');
+  try{
+   const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+    id:sharedDraftId,subject:current.subject,body:current.body,design:current.design,channel:current.channel,
+    purpose:current.purpose,product:current.product,audience:current.audience,contact_ids:current.chosen,
+    list_id:current.audience==='list'?current.groupId:null,cc_emails:ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
+    bcc_emails:bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
+    send_at:current.sendAt,template_id:current.templateId,simple_style:current.simpleStyle,
+    simple_greeting:current.simpleGreeting,show_product:current.showProduct
+   })});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok||!data.id)throw new Error(data.error||'Save failed');
+   setSharedDraftId(data.id);setSharedSaveStatus('Saved for the whole Charis team');
+   await refreshSharedDrafts();
+  }catch(error){setSharedSaveStatus(error instanceof Error?error.message:'Shared draft could not be saved.');}
+ }
+ async function loadSharedDraft(id:string){
+  if(!id)return;setLoadingSharedDraft(true);setDraftWarning('');
+  try{
+   const response=await fetch('/api/direct/drafts?id='+encodeURIComponent(id),{cache:'no-store'});
+   const result=await response.json().catch(()=>({}));if(!response.ok||!result.draft)throw new Error(result.error||'Saved message unavailable');
+   const saved=result.draft as Record<string,unknown>;
+   const savedDesign=designSchema.safeParse(saved.design);
+   setSharedDraftId(id);setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
+   setSubject(String(saved.subject||''));setBody(String(saved.body||''));setDesign(savedDesign.success?savedDesign.data:null);
+   setTemplateId(String(saved.template_id||''));setSimpleStyle((saved.simple_style||'classic') as SimpleEmailStyle);
+   setSimpleGreeting(String(saved.simple_greeting||'Hello {{first_name}},'));
+   setPurpose(String(saved.purpose||'general_notice'));setProduct(String(saved.product||'general'));setShowProduct(saved.show_product===true);
+   setChannel(saved.channel==='sms'&&smsEnabled?'sms':emailEnabled?'email':'sms');
+   const savedAudience=String(saved.audience||'selected') as 'selected'|'list'|'all';
+   setAudience(savedAudience!=='selected'&&!canBulk?'selected':savedAudience);
+   setGroupId(groups.some(g=>g.id===saved.list_id)?String(saved.list_id):'');
+   setChosen(Array.isArray(saved.contact_ids)?(saved.contact_ids as string[]).slice(0,maxRecipients):[]);
+   setCcEmails(Array.isArray(saved.cc_emails)?(saved.cc_emails as string[]).join(', '):'');
+   setBccEmails(Array.isArray(saved.bcc_emails)?(saved.bcc_emails as string[]).join(', '):'');
+   setMode(saved.mode==='later'&&schedulingEnabled?'later':'now');setSendAt(String(saved.send_at||''));
+   setConfirmed(false);setEmailPreflight(null);setPreflightError('');setDraftToken(crypto.randomUUID());
+   lastDraft.current={subject:String(saved.subject||''),body:String(saved.body||''),design:savedDesign.success?savedDesign.data:null,templateId:String(saved.template_id||''),simpleStyle:(saved.simple_style||'classic') as SimpleEmailStyle,simpleGreeting:String(saved.simple_greeting||'Hello {{first_name}},')};
+   draftHistory.current={past:[],future:[]};setHistoryCounts({undo:0,redo:0});
+   const ids=Array.isArray(saved.contact_ids)?(saved.contact_ids as string[]).slice(0,maxRecipients):[];
+   if(ids.length){
+    const restored=await fetch('/api/direct/contacts/restore',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids}),cache:'no-store'});
+    const payload=await restored.json().catch(()=>({}));
+    if(restored.ok&&Array.isArray(payload.contacts)){
+     const lookup=new Map((payload.contacts as Contact[]).map(item=>[item.id,item]));const validIds=ids.filter(value=>lookup.has(value));
+     setChosen(validIds);setSelectedDetails(Object.fromEntries(validIds.map(value=>[value,lookup.get(value)!])));
+     if(validIds.length!==ids.length)setDraftWarning('Some saved recipients are no longer available. Review the audience before sending.');
+    }else{setChosen([]);setSelectedDetails({});setDraftWarning('Message restored. Please select recipients again.');}
+   }else{setSelectedDetails({});}
+   setDraftStatus('Shared message loaded');setSharedSaveStatus('Loaded from the Charis workspace');
+  }catch(error){setDraftWarning(error instanceof Error?error.message:'Unable to load saved message.');}
+  finally{setLoadingSharedDraft(false);}
+ }
+ useEffect(()=>{if(draftReady)void refreshSharedDrafts();},[draftReady]);
+ useEffect(()=>{
+  if(!draftReady||submissionFinished.current||state.id)return;
+  if(!subject.trim()&&!body.trim()&&!design)return;
+  const timer=setTimeout(()=>{void saveSharedDraft();},650);
+  return ()=>clearTimeout(timer);
+ },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id]);
  function discardDraft(){
-  if(!window.confirm('Discard this draft and your recipient selections?'))return;
+  if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
+  if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
+  setSharedDraftId(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
   setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');setDesign(null);setTemplateId('');
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
@@ -311,8 +386,16 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    <h2>Create campaign</h2><p>Write your message, choose customers, preview it, then send.</p></div>
   </div>
   <div className="charis-draft-bar" role="status" aria-live="polite">
-    <div><strong>{draftStatus}</strong><small>Saved in this signed-in browser tab, not on another device. Refreshing or navigating away will not erase the draft.</small></div>
-    <button className="btn secondary" type="button" onClick={discardDraft} disabled={!draftReady||pending||Boolean(state.id)}>Discard draft</button>
+    <div><strong>{sharedSaveStatus||draftStatus}</strong><small>Messages are saved in the shared Charis workspace, so authorised staff can open them from their own accounts. Saving never sends an email.</small></div>
+    <div className="charis-shared-draft-actions">
+     <label className="sr-only" htmlFor="shared-campaign-drafts">Open a saved team message</label>
+     <select id="shared-campaign-drafts" value="" disabled={!sharedDrafts.length||loadingSharedDraft||pending||Boolean(state.id)} onChange={e=>void loadSharedDraft(e.target.value)}>
+      <option value="">{sharedDrafts.length?`Open saved message (${sharedDrafts.length})`:'No saved team messages'}</option>
+      {sharedDrafts.map(item=><option key={item.id} value={item.id}>{(item.subject||'Untitled message').slice(0,70)} · {item.channel.toUpperCase()} · {new Date(item.updated_at).toLocaleString()}</option>)}
+     </select>
+     <button className="btn secondary" type="button" onClick={()=>void saveSharedDraft()} disabled={!draftReady||pending||Boolean(state.id)}>Save now</button>
+     <button className="btn secondary" type="button" onClick={discardDraft} disabled={!draftReady||pending||Boolean(state.id)}>Discard</button>
+    </div>
    </div>
    {draftWarning&&<p role="status" className="charis-flow-guidance"><Info size={16}/>{draftWarning}</p>}
    <nav ref={stepNavRef} aria-label="Campaign steps" className="charis-wizard-progress">
