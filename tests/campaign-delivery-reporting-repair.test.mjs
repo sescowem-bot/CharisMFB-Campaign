@@ -101,11 +101,12 @@ test('report activity sync retrieves SendByte timelines in controlled batches',(
  assert.ok(action.includes('Sync activity'));
  assert.ok(view.includes('ReportSyncAction'));
 });
-test('SendByte worker runs on schedule and relies on server-side send gates',()=>{
- const workflow=read('.github/workflows/charis-delivery-worker.yml');
+test('Supabase Cron drives the SendByte worker with server-side send gates',()=>{
+ const cron=read('supabase/migrations/20261209180000_charis_supabase_delivery_worker_cron_108.sql');
  const route=read('app/api/worker/delivery/route.ts');
- assert.match(workflow,/cron: '\*\/5 \* \* \* \*'/);
- assert.doesNotMatch(workflow,/CHARIS_EMAIL_WORKER_ENABLED/);
+ assert.ok(cron.includes("'* * * * *'"));
+ assert.ok(cron.includes('vault.decrypted_secrets'));
+ assert.ok(cron.includes('net.http_post'));
  assert.match(route,/sendDirectBatch\(20\)/);
 });
 
