@@ -21,10 +21,13 @@ test('Staff can resume pending batches from a paused campaign without replaying 
  assert.ok(dispatch.includes('charis_direct_claim_batch_098'));
 });
 
-test('Scheduled worker is enabled and drains a useful number of queued recipients per run',()=>{
- const workflow=read('.github/workflows/charis-delivery-worker.yml');
+test('Supabase Cron securely invokes the delivery worker every minute',()=>{
+ const cron=read('supabase/migrations/20261209180000_charis_supabase_delivery_worker_cron_108.sql');
  const worker=read('app/api/worker/delivery/route.ts');
- assert.ok(!workflow.includes('CHARIS_EMAIL_WORKER_ENABLED'));
- assert.ok(workflow.includes("cron: '*/5 * * * *'"));
+ assert.ok(cron.includes("cron.schedule("));
+ assert.ok(cron.includes("'charis_campaign_delivery_worker'"));
+ assert.ok(cron.includes("'* * * * *'"));
+ assert.ok(cron.includes('vault.decrypted_secrets'));
+ assert.ok(cron.includes('charis_delivery_worker_secret'));
  assert.ok(worker.includes('sendDirectBatch(20)'));
 });
