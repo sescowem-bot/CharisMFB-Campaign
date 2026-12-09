@@ -20,7 +20,7 @@ BEGIN
     'charis_campaign_delivery_worker',
     '* * * * *',
     $command$
-      SELECT public.http_post(
+      SELECT net.http_post(
         url := 'https://charismfbcampaign.vercel.app/api/worker/delivery',
         body := '{}'::jsonb,
         headers := jsonb_build_object(
