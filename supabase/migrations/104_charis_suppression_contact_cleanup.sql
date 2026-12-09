@@ -28,7 +28,7 @@ END;
 $$;
 DROP TRIGGER IF EXISTS charis_archive_suppressed_contact_104 ON public.email_suppressions;
 CREATE TRIGGER charis_archive_suppressed_contact_104
-AFTER INSERT OR UPDATE OF email,reason ON public.email_suppressions
+AFTER INSERT OR UPDATE ON public.email_suppressions
 FOR EACH ROW EXECUTE FUNCTION public.charis_archive_suppressed_contact_104();
 
 -- Apply the same cleanup to existing suppressions without deleting customer records.
