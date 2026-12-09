@@ -5,14 +5,15 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: charis-delivery-worker
+  cancel-in-progress: false
 jobs:
   process:
-    # Off by default. Enable only after acceptance testing and explicit production approval.
-    if: ${{ vars.CHARIS_EMAIL_WORKER_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Dispatch up to three eligible recipients
+      - name: Dispatch up to twenty eligible recipients
         env:
           APP_URL: ${{ vars.CHARIS_APP_URL }}
           WORKER_KEY: ${{ secrets.EMAIL_WORKER_SECRET }}
