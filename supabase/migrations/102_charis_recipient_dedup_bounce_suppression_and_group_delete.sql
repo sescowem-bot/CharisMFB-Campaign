@@ -273,8 +273,9 @@ BEGIN
   WHERE r.organization_id=p_org AND r.message_id=p_message
    AND r.status='failed' AND r.retry_attempts<5
    AND r.error_code IN ('preparation_failed','sender_preparation_failed','provider_rate_limit',
-    'provider_http_429','email_domain_validation_unknown')
-   AND r.provider_message_id IS NULL
+    'provider_http_429','email_domain_validation_unknown','soft_bounce')
+   AND (r.provider_message_id IS NULL OR (r.error_code='soft_bounce' AND r.provider IS DISTINCT FROM 'sendbyte'))
+   AND (r.error_code<>'soft_bounce' OR r.provider IS DISTINCT FROM 'sendbyte')
    AND (r.error_code<>'email_domain_validation_unknown' OR EXISTS(
     SELECT 1 FROM public.contacts c WHERE c.id=r.contact_id AND c.organization_id=p_org
      AND c.email_validation_status='valid' AND c.email_validated_at>now()-interval '24 hours'
@@ -293,8 +294,9 @@ BEGIN
   WHERE r.organization_id=p_org AND r.message_id=p_message
    AND r.status='failed' AND r.retry_attempts<5
    AND r.error_code IN ('preparation_failed','sender_preparation_failed','provider_rate_limit',
-    'provider_http_429','email_domain_validation_unknown')
-   AND r.provider_message_id IS NULL
+    'provider_http_429','email_domain_validation_unknown','soft_bounce')
+   AND (r.provider_message_id IS NULL OR (r.error_code='soft_bounce' AND r.provider IS DISTINCT FROM 'sendbyte'))
+   AND (r.error_code<>'soft_bounce' OR r.provider IS DISTINCT FROM 'sendbyte')
    AND (r.error_code<>'email_domain_validation_unknown' OR EXISTS(
     SELECT 1 FROM public.contacts c WHERE c.id=r.contact_id AND c.organization_id=p_org
      AND c.email_validation_status='valid' AND c.email_validated_at>now()-interval '24 hours'
