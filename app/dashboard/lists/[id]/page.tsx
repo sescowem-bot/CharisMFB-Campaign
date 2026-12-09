@@ -2,6 +2,7 @@ import Link from 'next/link';
 import {notFound,redirect} from 'next/navigation';
 import {contactsAccess} from '@/lib/contacts/access';
 import {WorkspaceShell} from '@/components/workspace-shell';
+import {RemoveGroupMemberButton} from '@/components/contact-forms';
 
 export const dynamic='force-dynamic';
 const PAGE_SIZE=50;
@@ -33,12 +34,12 @@ export default async function ContactGroupDetails({params,searchParams}:{params:
    <div><span className="muted">Group description</span><p>{group.description||'No description added.'}</p></div>
    <div><span className="muted">Total members</span><strong>{total.toLocaleString('en-NG')}</strong></div>
   </section>
-  <div className="charis-group-members-head"><div><h2>Group members</h2><p className="muted">Showing {total===0?0:start+1}–{Math.min(start+PAGE_SIZE,total)} of {total.toLocaleString('en-NG')} members</p></div></div>
+  <div className="charis-group-members-head"><div><h2>Group members</h2><p className="muted">Showing {total===0?0:start+1}–{Math.min(start+PAGE_SIZE,total)} of {total.toLocaleString('en-NG')} members. Removing a customer here only removes them from this group; their customer profile remains in Contacts</p></div></div>
   {memberError?<p className="feedback-error" role="alert">Group members could not be loaded. Please try again.</p>:
    contactError?<p className="feedback-error" role="alert">Contact details could not be loaded. Please try again.</p>:
    total===0?<div className="charis-group-empty"><strong>This group has no members yet.</strong><p className="muted">Add customers from the Contact Groups page or include a group when importing contacts.</p></div>:
-   <div className="table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Status</th></tr></thead><tbody>
-    {(members||[]).map(member=>{const contact=contactById.get(member.contact_id);const name=contact?[contact.first_name,contact.last_name].filter(Boolean).join(' ')||'Customer':'Contact unavailable';return <tr key={member.contact_id}><td>{name}</td><td>{contact?.email||'—'}</td><td>{contact?.phone||'—'}</td><td>{!contact?'Unavailable':contact.archived_at?'Archived':'Active'}</td></tr>;})}
+   <div className="table-scroll"><table className="admin-table"><thead><tr><th>Customer</th><th>Email</th><th>Phone</th><th>Status</th><th>Group action</th></tr></thead><tbody>
+    {(members||[]).map(member=>{const contact=contactById.get(member.contact_id);const name=contact?[contact.first_name,contact.last_name].filter(Boolean).join(' ')||'Customer':'Contact unavailable';return <tr key={member.contact_id}><td>{name}</td><td>{contact?.email||'—'}</td><td>{contact?.phone||'—'}</td><td>{!contact?'Unavailable':contact.archived_at?'Archived':'Active'}</td><td><RemoveGroupMemberButton org={org} listId={id} contactId={member.contact_id}/></td></tr>;})}
    </tbody></table></div>}
   {totalPages>1&&<nav className="pagination" aria-label="Group member pages"><span>Page {page} of {totalPages}</span><div>
    {page>1&&<Link className="btn secondary" href={page===2?'/dashboard/lists/'+id:'/dashboard/lists/'+id+'?page='+(page-1)}>Previous</Link>}

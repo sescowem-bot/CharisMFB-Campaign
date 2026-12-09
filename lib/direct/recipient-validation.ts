@@ -50,9 +50,13 @@ export async function validateDirectAudience(db:Db,org:string,audience:Audience,
  const addresses=[...new Set(normalized.map(x=>x.email).filter(Boolean))];
  const checks=await validateEmailAddresses(addresses);
  const checkMap=new Map(checks.map(x=>[x.email,x]));
- const duplicateSet=new Set<string>();
+ const duplicateIds=new Set<string>();
  const seen=new Set<string>();
- for(const row of normalized){if(!row.email)continue;if(seen.has(row.email))duplicateSet.add(row.email);seen.add(row.email);}
+ for(const row of normalized){
+  if(!row.email)continue;
+  if(seen.has(row.email))duplicateIds.add(row.id);
+  else seen.add(row.email);
+ }
  const {data:suppressionRows,error:suppressionError}=addresses.length
   ?await emailServiceDb().from('email_suppressions').select('email,reason').eq('organization_id',org).in('email',addresses)
   :{data:[],error:null};
@@ -60,7 +64,7 @@ export async function validateDirectAudience(db:Db,org:string,audience:Audience,
  const suppressedSet=new Set((suppressionRows||[]).map(x=>String(x.email).toLowerCase()));
  const recipients:RecipientCheck[]=normalized.map(row=>{
   if(!row.email)return {...row,status:'missing',reason:'No email address is saved for this customer.'};
-  if(duplicateSet.has(row.email))return {...row,status:'duplicate',reason:'This email address appears more than once in the selected audience.'};
+  if(duplicateIds.has(row.id))return {...row,status:'duplicate',reason:'Another selected customer record already uses this email address; only the first record will receive the message.'};
   if(suppressedSet.has(row.email))return {...row,status:'suppressed',reason:'This address is suppressed because of a previous bounce, complaint, block or opt-out.'};
   const check=checkMap.get(row.email);
   if(!check)return {...row,status:'unknown',reason:'The address could not be checked. Please validate it again.'};

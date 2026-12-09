@@ -1,6 +1,6 @@
 'use client';
 import {useActionState, useEffect, useState} from 'react';
-import {saveContact,createList,changeListMembership,createSegment} from '@/app/dashboard/contacts/actions';
+import {saveContact,createList,changeListMembership,createSegment,deleteContactList} from '@/app/dashboard/contacts/actions';
 function Feedback({state}:{state:{error?:string;success?:string}}){return <p aria-live="polite" role="status" className={state.error?'feedback-error':'feedback-success'}>{state.error||state.success}</p>}
 export type ExistingContact={id:string;first_name:string;last_name:string;email:string|null;phone:string|null;consent_status:'unknown'|'granted'|'denied';consent_evidence:string|null;attributes?:Record<string,string>};
 export function ContactForm({org,initial}:{org:string;initial?:ExistingContact}){
@@ -40,4 +40,23 @@ export function ListMembershipForm({org,lists,contacts}:{org:string;lists:{id:st
 export function SegmentForm({org}:{org:string}){
  const [state,action,pending]=useActionState(createSegment,{});
  return <form action={action} className="admin-form"><h2>Create smart group</h2><input name="organization_id" type="hidden" value={org}/><label>Group name<input name="name" required minLength={2} maxLength={100} placeholder="Consented newsletter recipients"/></label><label>Description<input name="description" maxLength={500}/></label><label>Marketing consent<select name="consent_status"><option value="">Any</option><option value="granted">Explicit opt-in</option><option value="unknown">Unknown</option><option value="denied">Declined</option></select></label><label>Contact source<select name="source"><option value="">Any</option><option value="manual">Added manually</option><option value="import">Imported from file</option></select></label><label>Email availability<select name="has_email"><option value="">Any</option><option value="yes">Has email address</option><option value="no">No email address</option></select></label><p className="muted">Choose at least one rule. Customers appear in this group whenever they match all your rules.</p><button className="btn" disabled={pending}>{pending?'Saving…':'Save smart group'}</button><Feedback state={state}/></form>
+}
+
+export function DeleteContactListButton({org,listId,listName}:{org:string;listId:string;listName:string}){
+ const [state,action,pending]=useActionState(deleteContactList,{});
+ return <form action={action} className="inline-form" onSubmit={e=>{if(!window.confirm('Delete the group '+listName+'? Its customers will remain in the main Contacts directory, but this group membership will be removed.'))e.preventDefault();}}>
+  <input type="hidden" name="organization_id" value={org}/><input type="hidden" name="list_id" value={listId}/>
+  <button className="btn secondary" type="submit" disabled={pending}>{pending?'Deleting…':'Delete group'}</button>
+  {state.error&&<span role="alert" className="feedback-error">{state.error}</span>}
+  {state.success&&<span role="status" className="feedback-success">{state.success}</span>}
+ </form>;
+}
+export function RemoveGroupMemberButton({org,listId,contactId}:{org:string;listId:string;contactId:string}){
+ const [state,action,pending]=useActionState(changeListMembership,{});
+ return <form action={action} className="inline-form">
+  <input type="hidden" name="organization_id" value={org}/><input type="hidden" name="list_id" value={listId}/>
+  <input type="hidden" name="contact_id" value={contactId}/><input type="hidden" name="add" value="false"/>
+  <button className="btn secondary" type="submit" disabled={pending}>{pending?'Removing…':'Remove from group'}</button>
+  {state.error&&<span role="alert" className="feedback-error">{state.error}</span>}
+ </form>;
 }
