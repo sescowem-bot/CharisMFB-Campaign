@@ -221,7 +221,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    setChannel(saved.channel==='sms'&&smsEnabled?'sms':emailEnabled?'email':'sms');
    const savedAudience=String(saved.audience||'selected') as 'selected'|'list'|'all';
    setAudience(savedAudience!=='selected'&&!canBulk?'selected':savedAudience);
-   setGroupId(groups.some(g=>g.id===saved.list_id)?String(saved.list_id):'');
+   setGroupId(String(saved.list_id||''));
    setChosen(Array.isArray(saved.contact_ids)?(saved.contact_ids as string[]).slice(0,maxRecipients):[]);
    setCcEmails(Array.isArray(saved.cc_emails)?(saved.cc_emails as string[]).join(', '):'');
    setBccEmails(Array.isArray(saved.bcc_emails)?(saved.bcc_emails as string[]).join(', '):'');
