@@ -40,6 +40,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [sharedSaveStatus,setSharedSaveStatus]=useState('');
  const [loadingSharedDraft,setLoadingSharedDraft]=useState(false);
  const sharedSaveInFlight=useRef(false);
+ const sharedSaveQueued=useRef(false);
+ const [sharedSaveRevision,setSharedSaveRevision]=useState(0);
  const stepNavRef=useRef<HTMLElement|null>(null);
  useEffect(()=>{if(step>0)stepNavRef.current?.scrollIntoView({behavior:'smooth',block:'start'});},[step]);
  const [confirmed,setConfirmed]=useState(false);
@@ -184,7 +186,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
  },[state.id,draftKey,sharedDraftId,refreshSharedDrafts]);
  const saveSharedDraft=useCallback(async()=>{
-  if(sharedSaveInFlight.current)return;
+  if(sharedSaveInFlight.current){sharedSaveQueued.current=true;return;}
   const current=lastSessionDraft.current;
   if(!current||(!current.subject.trim()&&!current.body.trim()&&!current.design)){setSharedSaveStatus('Add a subject or message before saving.');return;}
   sharedSaveInFlight.current=true;setSharedSaveStatus('Saving to shared workspace…');
@@ -202,7 +204,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    setSharedDraftId(data.id);setSharedSaveStatus('Saved for the whole Charis team');
    await refreshSharedDrafts();
   }catch(error){setSharedSaveStatus(error instanceof Error?error.message:'Shared draft could not be saved.');}
-  finally{sharedSaveInFlight.current=false;}
+  finally{sharedSaveInFlight.current=false;if(sharedSaveQueued.current){sharedSaveQueued.current=false;setSharedSaveRevision(value=>value+1);}}
  },[sharedDraftId,ccEmails,bccEmails,refreshSharedDrafts]);
  const loadSharedDraft=useCallback(async(id:string)=>{
   if(!id)return;setLoadingSharedDraft(true);setDraftWarning('');
@@ -247,7 +249,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(!subject.trim()&&!body.trim()&&!design)return;
   const timer=setTimeout(()=>{void saveSharedDraft();},650);
   return ()=>clearTimeout(timer);
- },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id,saveSharedDraft]);
+ },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id,saveSharedDraft,sharedSaveRevision]);
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
   if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
