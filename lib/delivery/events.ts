@@ -10,7 +10,7 @@ export function resendEvent(raw:string,headers:Headers,secret:string):DeliveryEv
  new Webhook(secret).verify(raw,{'svix-id':headers.get('svix-id')||'','svix-timestamp':headers.get('svix-timestamp')||'','svix-signature':headers.get('svix-signature')||''});
  const payload=JSON.parse(raw);
  const parsed=z.object({type:z.string(),created_at:z.string().datetime(),data:z.object({email_id:z.string().min(1).max(300)})}).parse(payload);
- const map:Record<string,string>={'email.sent':'accepted','email.delivered':'delivered','email.complained':'complaint','email.failed':'failed','email.delivery_delayed':'delayed','email.opened':'opened','email.clicked':'clicked','email.click':'clicked','email.link.clicked':'clicked','link.clicked':'clicked','opened':'opened','clicked':'clicked','click':'clicked','email.unsubscribed':'unsubscribe','email.suppressed':'blocked'};
+ const map:Record<string,string>={'email.sent':'accepted','email.delivered':'delivered','email.complained':'complaint','email.failed':'failed','email.delivery_delayed':'delayed','email.opened':'opened','email.clicked':'clicked','email.click':'clicked','email.link.clicked':'clicked','link.clicked':'clicked','opened':'opened','clicked':'clicked','click':'clicked','email.unsubscribed':'unsubscribe','email.suppressed':'blocked','email.bounced':'bounce','bounced':'bounce','bounce':'bounce','hard_bounce':'bounce','hardBounce':'bounce','soft_bounce':'soft_bounce','softBounce':'soft_bounce'};
  if(!map[parsed.type])return null;
  return {key:headers.get('svix-id')!,message:parsed.data.email_id,type:map[parsed.type],time:parsed.created_at};
 }
