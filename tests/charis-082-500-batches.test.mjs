@@ -11,16 +11,21 @@ test('Release 082 reserves at most 500, groups 50, and sequences phases',()=>{
   'charis_direct_create_zepto_081','charis_direct_settings_save_082'])
   assert.ok(s.includes(term),term);
 });
-test('Sending settings and server action enforce 500 recipients',()=>{
+test('Current campaign audience limit is administrator-configurable; 50 is only the internal batch size',()=>{
  const a=read('app/admin/communications/actions.ts');
  const form=read('components/direct-admin-forms.tsx');
  const send=read('app/dashboard/communications/actions.ts');
  const ui=read('components/direct-compose.tsx');
- assert.match(a,/min\(1\).max\(500\)/);
- assert.match(form,/max=\{500\}/);
- assert.match(send,/recipients.length>500/);
+ const validation=read('lib/direct/recipient-validation.ts');
+ const migration=read('supabase/migrations/101_charis_configurable_campaign_recipient_limit.sql');
+ assert.match(a,/min\(1\).max\(10000\)/);
+ assert.match(form,/max=\{10000\}/);
+ assert.match(send,/email_preflight_required/);
  assert.match(ui,/Math.ceil\(chosen.length\/50\)/);
- assert.match(ui,/chosen.length<=500/);
+ assert.match(validation,/settings\.max_recipients/);
+ assert.match(migration,/max_recipients BETWEEN 1 AND 10000/);
+ assert.match(migration,/recipient_count BETWEEN 1 AND 10000/);
+ assert.match(migration,/delivery_batch BETWEEN 1 AND 200/);
 });
 test('ZeptoMail sending privileges follow verified roles, not operator email domain',()=>{
  const a=read('app/dashboard/zeptomail/actions.ts');

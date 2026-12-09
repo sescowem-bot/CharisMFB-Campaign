@@ -8,7 +8,7 @@ import {sendDirectBatch} from '@/lib/direct/dispatch';
 
 export const runtime='nodejs';
 export const maxDuration=120;
-const requestSchema=z.object({messageId:z.string().uuid(),batchNumber:z.number().int().min(1).max(10).optional()});
+const requestSchema=z.object({messageId:z.string().uuid(),batchNumber:z.number().int().min(1).max(200).optional()});
 
 export async function POST(request:Request){
   if(!sameOrigin(request))return NextResponse.json({error:'Cross-origin requests are not allowed'},{status:403});

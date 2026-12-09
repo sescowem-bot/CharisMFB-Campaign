@@ -19,7 +19,7 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
  const copyId=z.uuid().safeParse(params.copy);
  const [allowed,{data:settings,error:settingsError},{data:bankWide},{data:contacts,error:contactError},{data:fieldRows},{data:groups},{data:branding},{data:allTemplates},{data:media},schedulingReady,providerReadiness]=await Promise.all([
   canSendDirect(org),
-  db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients').eq('organization_id',org).maybeSingle(),
+  db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients,daily_recipient_limit,email_preflight_required').eq('organization_id',org).maybeSingle(),
   db.rpc('charis_is_bankwide',{p_org:org}),
   db.from('contacts').select('id,first_name,last_name,email,phone').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(35),
   db.from('contacts').select('attributes').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(300),
@@ -61,7 +61,7 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
   {contactError&&<p role="alert" className="feedback-error">Customer directory is temporarily unavailable.</p>}
   {settings.approval_required&&<p className="notice">Campaign approval is enabled.</p>}
   {!settings.email_enabled&&!settings.sms_enabled?<p role="alert" className="feedback-error">Email and SMS are currently disabled.</p>:
-   <DirectCompose initialCampaign={initialCampaign} token={randomUUID()} userId={account.id} organizationId={org} contacts={contacts||[]} groups={bankWide===true?groups||[]:[]} canBulk={bankWide===true} emailEnabled={settings.email_enabled} smsEnabled={settings.sms_enabled} maxRecipients={settings.max_recipients}
+   <DirectCompose initialCampaign={initialCampaign} token={randomUUID()} userId={account.id} organizationId={org} contacts={contacts||[]} groups={bankWide===true?groups||[]:[]} canBulk={bankWide===true} emailEnabled={settings.email_enabled} smsEnabled={settings.sms_enabled} maxRecipients={settings.max_recipients} emailPreflightRequired={settings.email_preflight_required===true}
     templates={[...templates.map(t=>({...t,source:'bank' as const})),...starters]} assets={media||[]} templateStudioUrl={`/dashboard/templates?org=${org}`} brand={{name:branding?.display_name||'Charis Microfinance Bank',color:branding?.primary_color||'#40239a',address:branding?.postal_address||'',website:branding?.website_url||'',social:branding?.social_links||{}}}
     schedulingEnabled={schedulingReady} approvalRequired={settings.approval_required} customFields={customFields} readyEmailProviders={['sendbyte','resend','brevo'].filter(provider=>providerReadiness.providers.some(p=>p.provider===provider))}/>}
  </WorkspaceShell>;

@@ -84,14 +84,22 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
   let finalAudience=parsed.audience,finalRecipients=recipients,finalGroup=group;
   let excludedRecipients=0;
   if(parsed.channel==='email'){
-   if(form.get('email_preflight_confirmed')!=='yes')throw Error('Validate and review recipient email addresses before sending.');
-   const validation=await validateDirectAudience(db,org,parsed.audience,recipients,group);
-   if(validation.overLimit)throw Error(`This audience exceeds the ${validation.limit}-customer campaign limit. Choose a smaller group.`);
-   if(!validation.validIds.length)throw Error('No eligible email addresses remain. Correct the invalid addresses or choose another audience.');
-   // Store only recipients that passed the fresh server-side check. The delivery worker
-   // performs another DNS and suppression check immediately before provider submission.
-   finalAudience='selected';finalRecipients=validation.validIds;finalGroup=null;
-   excludedRecipients=validation.total-validation.validIds.length;
+   const {data:communicationSettings,error:settingsError}=await db.from('charis_direct_settings')
+    .select('email_preflight_required').eq('organization_id',org).maybeSingle();
+   if(settingsError||!communicationSettings)throw Error('Communication sending settings are unavailable. Contact your administrator.');
+   if(communicationSettings.email_preflight_required){
+    if(form.get('email_preflight_confirmed')!=='yes')throw Error('Complete the required preliminary email validation before sending.');
+    const validation=await validateDirectAudience(db,org,parsed.audience,recipients,group);
+    if(validation.overLimit)throw Error(`This audience exceeds the ${validation.limit}-customer campaign limit. Choose a smaller group.`);
+    if(!validation.validIds.length)throw Error('No eligible email addresses remain. Correct the invalid addresses or choose another audience.');
+    // Required preflight excludes addresses that fail the review. Delivery still
+    // repeats syntax/domain and suppression checks immediately before provider submission.
+    finalAudience='selected';finalRecipients=validation.validIds;finalGroup=null;
+    excludedRecipients=validation.total-validation.validIds.length;
+   }
+   // When preliminary validation is optional, the database still snapshots only
+   // authorised, unique, syntactically valid, non-suppressed recipients; the worker
+   // performs DNS/domain and suppression checks immediately before each provider call.
   }
   const params={
    p_org:org,p_key:parsed.token,p_title:parsed.subject.slice(0,120),p_subject:parsed.subject,p_body:finalBody,
