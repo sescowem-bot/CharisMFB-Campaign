@@ -235,7 +235,7 @@ INSERT INTO public.email_suppressions(organization_id,email,reason)
 SELECT DISTINCT r.organization_id,lower(btrim(r.recipient_email)),'bounce'
 FROM public.charis_direct_recipients r
 JOIN public.charis_direct_delivery_events_060 e ON e.recipient_id=r.id
-WHERE e.event_type IN ('bounce','soft_bounce')
+WHERE e.provider='sendbyte' AND e.event_type IN ('bounce','soft_bounce')
  AND nullif(btrim(r.recipient_email),'') IS NOT NULL
 ON CONFLICT(organization_id,email) DO UPDATE SET reason='bounce';
 
