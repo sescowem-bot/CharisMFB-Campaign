@@ -34,8 +34,7 @@ const config={
  poweredByHeader:false,
  experimental:{serverActions:{bodySizeLimit:'3mb'}},
  outputFileTracingExcludes:{
-  '/*':traceExcludes,
-  'next-server':traceExcludes
+  '/*':traceExcludes
  },
  async headers(){return [{source:'/:path*',headers}];}
 };
