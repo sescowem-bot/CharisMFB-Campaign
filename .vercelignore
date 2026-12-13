@@ -1,23 +1,23 @@
 # Project documentation and implementation notes
-MD/
-docs/
-README.md
+/MD/
+/docs/
+/README.md
 
 # Test suites and CI configuration
-tests/
-.github/
+/tests/
+/.github/
 
-# Database migrations and maintenance scripts are not runtime assets
-supabase/
-scripts/
+# Root-level database migrations and maintenance scripts only
+/supabase/
+/scripts/
 
-# Local-only generated data and backups
-uploads/
-backup/
-backups/
-tmp/
-temp/
-coverage/
+# Root-level local-only generated data and backups
+/uploads/
+/backup/
+/backups/
+/tmp/
+/temp/
+/coverage/
 *.log
 *.bak
 *.tmp
