@@ -4,3 +4,13 @@ node_modules/
 !.env.example
 *.tsbuildinfo
 coverage/
+
+# Local-only uploads, temporary files and backups
+/uploads/
+/backup/
+/backups/
+/tmp/
+/temp/
+*.log
+*.bak
+*.tmp
