@@ -2,6 +2,17 @@ import {validateDocument,type PigeonDocument} from '@lit-pigeon/core';
 
 const allowedMergeTag=/^(first_name|last_name|email|company_name|unsubscribe_url|view_in_browser_url|attributes\.[a-z][a-z0-9_]{0,39})$/;
 function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
+function assertSafeRichText(content:string):void{
+ const allowedTags=new Set(['p','span','strong','b','em','i','u','s','br','h1','h2','h3','h4','h5','h6','ul','ol','li','a','blockquote','div','sub','sup','code','table','thead','tbody','tr','td','th']);
+ for(const match of content.matchAll(/<\\/?([a-zA-Z0-9-]+)/g)){
+  if(!allowedTags.has(match[1].toLowerCase()))throw new Error('The email text contains an unsupported HTML element.');
+ }
+ if(/<!--|\\son[a-z]+\\s*=|\\bsrc\\s*=|javascript:|vbscript:|data:text\\/html|expression\\s*\\(|url\\s*\\(|@import|behavior\\s*:/i.test(content))
+  throw new Error('The email text contains unsafe markup or styling.');
+ for(const match of content.matchAll(/style\\s*=\\s*["']([^"']*)["']/gi)){
+  if(/url\\s*\\(|expression\\s*\\(|javascript:|@import|behavior\\s*:/i.test(match[1]))throw new Error('The email text contains unsafe styling.');
+ }
+}
 function assertHttps(value:unknown,label:string):void{
  if(typeof value==='string'&&/^\{\{(?:unsubscribe_url|view_in_browser_url)\}\}$/.test(value))return;
  if(typeof value!=='string'||value.length>1800)throw new Error(label+' must be a valid HTTPS link.');
