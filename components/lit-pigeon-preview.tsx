@@ -36,7 +36,9 @@ function starterDocument():PigeonDocument{
 }
 
 export function LitPigeonPreview(){
- const [emailDocument,setEmailDocument]=useState<PigeonDocument>(()=>starterDocument());
+ const [initialDocument,setInitialDocument]=useState<PigeonDocument>(()=>starterDocument());
+ const [emailDocument,setEmailDocument]=useState<PigeonDocument>(initialDocument);
+ const [editorKey,setEditorKey]=useState(0);
  const [focus,setFocus]=useState(false);
  const [preview,setPreview]=useState('');
  const [previewError,setPreviewError]=useState('');
@@ -61,7 +63,7 @@ export function LitPigeonPreview(){
   }catch(error){setPreviewError(error instanceof Error?error.message:'The email preview could not be rendered.');}
   finally{setPreviewBusy(false);}
  }
- function reset(){if(window.confirm('Reset this preview to the Charis sample design?')){setEmailDocument(starterDocument());setDirty(false);setPreview('');}}
+ function reset(){if(window.confirm('Reset this preview to the Charis sample design?')){const fresh=starterDocument();setInitialDocument(fresh);setEmailDocument(fresh);setEditorKey(v=>v+1);setDirty(false);setPreview('');}}
  return <section className="lit-pigeon-workspace">
   <div className="lit-pigeon-toolbar">
    <div><span className="charis-eyebrow">CHARIS EMAIL DESIGNER</span><h2>Lit Pigeon preview</h2><p>Try the editor with a sample Charis email. No campaign is sent or saved.</p></div>
@@ -73,7 +75,7 @@ export function LitPigeonPreview(){
   </div>
   <div className="lit-pigeon-note"><strong>Shared Charis data:</strong> the production editor will use the same customer records, merge fields, approved media library, brand settings and campaign details as the campaign composer. This page is a safe design preview only.</div>
   <div className="lit-pigeon-canvas">
-   <PigeonEditor document={emailDocument} config={config} theme="light" themeOverrides={{'--pigeon-primary':'#40239a','--pigeon-ring':'#9b85db'}} onChange={(event)=>{setEmailDocument(event.detail.document);setDirty(true);}} style={{display:'block',width:'100%',height:'min(76vh,900px)',minHeight:'620px'}}/>
+   <PigeonEditor key={editorKey} document={initialDocument} config={config} theme="light" themeOverrides={{'--pigeon-primary':'#40239a','--pigeon-ring':'#9b85db'}} onChange={(event)=>{setEmailDocument(event.detail.document);if(event.detail.document!==initialDocument)setDirty(true);}} style={{display:'block',width:'100%',height:'min(76vh,900px)',minHeight:'620px'}}/>
   </div>
   <div className="lit-pigeon-footer"><span>{dirty?'Unsaved preview changes':'Sample design loaded'} · Changes on this page are not stored.</span><span><Save size={14}/> Save and campaign integration will be enabled in the main editor.</span></div>
   {previewError&&<p className="feedback-error" role="alert">{previewError}</p>}
