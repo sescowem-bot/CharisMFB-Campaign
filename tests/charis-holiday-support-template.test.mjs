@@ -24,3 +24,17 @@ test('Holiday Service & Support Advisory is a reusable, responsive-safe Charis t
  assert.match(html,/HOLIDAY SERVICE ADVISORY/);
  assert.match(html,/width:100%/);
 });
+
+test('both holiday advisory designs render and keep bold headings and emphasis',()=>{
+ for(const id of ['holiday-support-2026','holiday-support-editorial-2026']){
+  const preset=charisTemplatePresets.find(item=>item.id===id);
+  assert.ok(preset,`preset ${id} exists`);
+  const html=renderCampaign({
+   design:preset.design,subject:preset.subject,company:'Charis Microfinance Bank',
+   address:'Charis Microfinance Bank',color:'#40239A',
+   contact:{first_name:'Ada',last_name:'Customer',email:'ada@example.com'},testPreview:true
+  }).html;
+  assert.match(html,/font-weight:700/,`${id} preserves bold styling`);
+  assert.ok(html.includes('Hello Ada,'),`${id} personalises greeting`);
+ }
+});
