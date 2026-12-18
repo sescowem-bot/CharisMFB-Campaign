@@ -10,7 +10,7 @@ const PigeonEditor=dynamic(()=>import('@lit-pigeon/react').then(module=>module.P
  loading:()=> <div className="lit-pigeon-loading" role="status">Loading the email designer…</div>
 });
 
-export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=[],onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];onChange:(document:PigeonDocument)=>void}){
+export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=[],fallbackAssets=[],onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];onChange:(document:PigeonDocument)=>void}){
  const assetStorage=useMemo<AssetStorage>(()=>({
   async list(filter:AssetListFilter={}):Promise<Asset[]>{
    const params=new URLSearchParams();
