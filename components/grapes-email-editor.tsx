@@ -25,7 +25,8 @@ function extractInlineRuns(element:Element):InlineRun[]{
  };
  const baseStyle=(element as HTMLElement).style;
  const base={bold:baseStyle.fontWeight==='bold'||Number(baseStyle.fontWeight)>=600,italic:baseStyle.fontStyle==='italic',underline:baseStyle.textDecoration.includes('underline')};
- element.childNodes.forEach(child=>walk(child,base));
+ const visitChildren=(parent:Node,marks:typeof base)=>{parent.childNodes.forEach((child,index)=>{if(child.nodeType===Node.ELEMENT_NODE&&(child as HTMLElement).tagName==='BR'){runs.push({text:'\\n',...marks});return;}const isBlock=child.nodeType===Node.ELEMENT_NODE&&/^(DIV|P)$/.test((child as HTMLElement).tagName);if(isBlock&&index>0&&runs.length&& !runs[runs.length-1].text.endsWith('\\n'))runs.push({text:'\\n',...marks});walk(child,marks);});};
+ visitChildren(element,base);
  const merged:InlineRun[]=[];
  for(const run of runs){const last=merged[merged.length-1];if(last&&last.bold===run.bold&&last.italic===run.italic&&last.underline===run.underline)last.text+=run.text;else merged.push({...run});}
  return merged;
@@ -68,7 +69,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
  const current=useRef(design);
  const sent=useRef('');
  const pendingSync=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
- const savedTextRange=useRef<Range|null>(null);
+ const savedTextSelection=useRef<{start:number;end:number;blockIndex:number}|null>(null);
  const applyingExternal=useRef(false);
  const onChangeRef=useRef(onChange);
  const assetsRef=useRef(assets);
@@ -159,7 +160,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
       const section=parsedDocument.body.querySelector('[data-charis-type]');
       const textElement=section?.querySelector('h2,p');
        const inlineRuns=textElement?extractInlineRuns(textElement):[];
-       const contents=(textElement?inlineRuns.map(run=>run.text).join(''):section?.textContent||'').trim();
+       const contents=(textElement?inlineRuns.map(run=>run.text).join(''):section?.textContent||'');
       if(base.type==='divider'||base.type==='image')next.push(base);
       else if(base.type==='shape'){
        const styles=model.getStyle() as Record<string,string>;
@@ -212,43 +213,56 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
   if(!active||(active.type!=='heading'&&active.type!=='paragraph'))return false;
   return mark==='bold'&&active.type==='heading'?active.format?.bold!==false:!!active.format?.[mark];
  };
- const toggleTextMark=(mark:'bold'|'italic'|'underline')=>{
-  if(!active||(active.type!=='heading'&&active.type!=='paragraph'))return;
+ const rememberTextSelection=()=>{
   const doc=instance.current?.Canvas.getDocument(),selection=doc?.getSelection();
   const selectedNode=instance.current?.getSelected()?.getEl();
-  const selectedElement=selectedNode?.matches('h2,p')?selectedNode:selectedNode?.closest('section[data-charis-type]')?.querySelector('h2,p')||selectedNode?.querySelector('h2,p');
-  if(!doc||!selection||!selectedElement||!selection.rangeCount){update({format:{...active.format,[mark]:!isTextMarkActive(mark)}});return;}
-  const remembered=savedTextRange.current;
-  const range=remembered&&selectedElement.contains(remembered.commonAncestorContainer)
-   ?remembered.cloneRange():selection.getRangeAt(0);
-  if(range.collapsed||!range.toString().trim()||!selectedElement.contains(range.commonAncestorContainer)){update({format:{...active.format,[mark]:!isTextMarkActive(mark)}});return;}
-  try{
-   // Restore the exact iframe text selection after the toolbar receives the
-   // mouse event. Browsers can otherwise collapse the selection before click.
-   selection.removeAllRanges();
-   selection.addRange(range);
-   // Flush no stale GrapesJS snapshot after inline formatting. The formatted
-   // richText state below is authoritative and is re-rendered into the canvas.
-   if(pendingSync.current){clearTimeout(pendingSync.current);pendingSync.current=undefined;}
-   const wrapper=doc.createElement('span');
-   const anchor=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer as HTMLElement:range.startContainer.parentElement;
-   const computed=anchor?doc.defaultView?.getComputedStyle(anchor):null;
-   const isActive=mark==='bold'?Number(computed?.fontWeight||0)>=600:mark==='italic'?computed?.fontStyle==='italic':(computed?.textDecorationLine||computed?.textDecoration||'').includes('underline');
-   if(mark==='bold')wrapper.style.fontWeight=isActive?'400':'700';
-   if(mark==='italic')wrapper.style.fontStyle=isActive?'normal':'italic';
-   if(mark==='underline')wrapper.style.textDecoration=isActive?'none':'underline';
-   wrapper.appendChild(range.extractContents());range.insertNode(wrapper);
-   const nextRange=doc.createRange();nextRange.selectNodeContents(wrapper);selection.removeAllRanges();selection.addRange(nextRange);savedTextRange.current=nextRange.cloneRange();
-   const runs=extractInlineRuns(selectedElement);
-   const nextDesign={...current.current,blocks:current.current.blocks.map((block,index)=>index===selectedIndex&&(block.type==='heading'||block.type==='paragraph')?{...block,text:runs.map(run=>run.text).join(''),richText:runs.some(run=>run.bold||run.italic||run.underline)?runs:undefined}:block)};
-   current.current=nextDesign;
-   // Do not mark this version as already rendered: the design effect must
-   // rebuild the GrapesJS component model from richText, not just the iframe DOM.
-   onChangeRef.current(nextDesign);setError('');
-  }catch{setError('The selected text could not be formatted. Please select the text again and retry.');}
+  const element=selectedNode?.matches('h2,p')?selectedNode:selectedNode?.closest('section[data-charis-type]')?.querySelector('h2,p')||selectedNode?.querySelector('h2,p');
+  if(!doc||!selection||!element||!selection.rangeCount||selection.isCollapsed)return;
+  const range=selection.getRangeAt(0);
+  if(!element.contains(range.startContainer)||!element.contains(range.endContainer))return;
+  const offset=(node:Node,position:number)=>{const prefix=doc.createRange();prefix.selectNodeContents(element);prefix.setEnd(node,position);return prefix.toString().length;};
+  const start=offset(range.startContainer,range.startOffset),end=offset(range.endContainer,range.endOffset);
+  if(end>start)savedTextSelection.current={start,end,blockIndex:selectedIndex};
+ };
+ const toggleTextMark=(mark:'bold'|'italic'|'underline')=>{
+  const block=current.current.blocks[selectedIndex];
+  if(!block||(block.type!=='heading'&&block.type!=='paragraph'))return;
+  const saved=savedTextSelection.current;
+  if(!saved||saved.blockIndex!==selectedIndex||saved.end<=saved.start){
+   const next={...current.current,blocks:current.current.blocks.map((item,index)=>index===selectedIndex&&(item.type==='heading'||item.type==='paragraph')?{...item,format:{...item.format,[mark]:!(mark==='bold'&&item.type==='heading'?item.format?.bold!==false:!!item.format?.[mark])}}:item)};
+   current.current=next;onChangeRef.current(next);return;
+  }
+  const source=block.richText?.length?block.richText:[{text:block.text,bold:block.format?.bold,italic:block.format?.italic,underline:block.format?.underline}];
+  const flattened=source.map(run=>run.text).join('');
+  const start=Math.min(saved.start,flattened.length),end=Math.min(saved.end,flattened.length);
+  if(end<=start){savedTextSelection.current=null;return;}
+  const selected=source.flatMap(run=>[{...run}]).filter((run)=>run.text.length>0);
+  let cursor=0;const selectedMarks:{bold?:boolean;italic?:boolean;underline?:boolean}[]=[];
+  for(const run of selected){const a=cursor,b=cursor+run.text.length;if(b>start&&a<end)selectedMarks.push(run);cursor=b;}
+  const alreadyOn=selectedMarks.length>0&&selectedMarks.every(run=>!!run[mark]);
+  const nextRuns:InlineRun[]=[];cursor=0;
+  for(const run of selected){
+   const runStart=cursor,runEnd=cursor+run.text.length;cursor=runEnd;
+   const cuts=[runStart,Math.max(runStart,Math.min(runEnd,start)),Math.max(runStart,Math.min(runEnd,end)),runEnd].sort((a,b)=>a-b).filter((value,index,array)=>index===0||value!==array[index-1]);
+   for(let i=0;i<cuts.length-1;i++){
+    const a=cuts[i],b=cuts[i+1];if(b<=a)continue;
+    const piece={...run,text:run.text.slice(a-runStart,b-runStart)};
+    if(a<end&&b>start)piece[mark]=!alreadyOn;
+    nextRuns.push(piece);
+   }
+  }
+  const compact:InlineRun[]=[];
+  for(const run of nextRuns){const previous=compact[compact.length-1];if(previous&&previous.bold===run.bold&&previous.italic===run.italic&&previous.underline===run.underline)previous.text+=run.text;else compact.push(run);}
+  const nextBlock={...block,text:compact.map(run=>run.text).join(''),richText:compact.some(run=>run.bold||run.italic||run.underline)?compact:undefined};
+  const next={...current.current,blocks:current.current.blocks.map((item,index)=>index===selectedIndex?nextBlock:item)};
+  current.current=next;savedTextSelection.current=null;
+  if(pendingSync.current){clearTimeout(pendingSync.current);pendingSync.current=undefined;}
+  onChangeRef.current(next);setError('');
  };
  const update=(changes:Partial<EmailBlock>)=>{
-  onChange({...design,blocks:design.blocks.map((block,i)=>i===selectedIndex?{...block,...changes} as EmailBlock:block)});
+  const base=current.current;
+  const next={...base,blocks:base.blocks.map((block,i)=>i===selectedIndex?{...block,...changes} as EmailBlock:block)};
+  current.current=next;onChangeRef.current(next);
  };
  const removeSelected=()=>{
   if(design.blocks.length<=1)return;
@@ -299,9 +313,9 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
   <div className="charis-gjs-formatbar" role="toolbar" aria-label="Text formatting">
    <strong>Text</strong>
    <div className="charis-gjs-formatbar-marks">
-    <button type="button" aria-label="Bold" title="Bold" aria-pressed={isTextMarkActive('bold')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('bold')}><b>B</b></button>
-    <button type="button" aria-label="Italic" title="Italic" aria-pressed={isTextMarkActive('italic')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('italic')}><i>I</i></button>
-    <button type="button" aria-label="Underline" title="Underline" aria-pressed={isTextMarkActive('underline')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('underline')}><u>U</u></button>
+    <button type="button" aria-label="Bold" title="Bold" aria-pressed={isTextMarkActive('bold')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){rememberTextSelection();}}} onClick={()=>toggleTextMark('bold')}><b>B</b></button>
+    <button type="button" aria-label="Italic" title="Italic" aria-pressed={isTextMarkActive('italic')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){rememberTextSelection();}}} onClick={()=>toggleTextMark('italic')}><i>I</i></button>
+    <button type="button" aria-label="Underline" title="Underline" aria-pressed={isTextMarkActive('underline')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){rememberTextSelection();}}} onClick={()=>toggleTextMark('underline')}><u>U</u></button>
    </div>
    <label>Size<select aria-label="Font size" disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} value={active&&'format' in active?(active.format?.fontSize||(active.type==='heading'?25:16)):16} onChange={e=>active&&'format' in active&&update({format:{...active.format,fontSize:Number(e.target.value)}})}>{[12,14,16,18,20,22,24,25,28,32,36,40].map(n=><option key={n} value={n}>{n}px</option>)}</select></label>
    <label>Font<select aria-label="Font family" disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} value={active&&'format' in active?(active.format?.fontFamily||'Arial'):'Arial'} onChange={e=>active&&'format' in active&&update({format:{...active.format,fontFamily:e.target.value as 'Arial'|'Georgia'|'Verdana'|'Tahoma'|'Trebuchet MS'}})}>{['Arial','Georgia','Verdana','Tahoma','Trebuchet MS'].map(font=><option key={font}>{font}</option>)}</select></label>
