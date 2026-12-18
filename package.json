@@ -30,7 +30,8 @@
     "zod": "^4.6.7",
     "@lit-pigeon/core": "^0.4.0",
     "@lit-pigeon/react": "^0.1.8",
-    "@lit-pigeon/ssr": "^0.2.2"
+    "@lit-pigeon/ssr": "^0.2.2",
+    "@lit-pigeon/editor": "^0.5.1"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.14",
