@@ -1,5 +1,4 @@
-import type {PigeonDocument} from '@lit-pigeon/core';
-import {validateDocumentSafe,extractMergeTags} from '@lit-pigeon/ssr';
+import {validateDocument,type PigeonDocument} from '@lit-pigeon/core';
 
 const allowedMergeTag=/^(first_name|last_name|email|company_name|unsubscribe_url|view_in_browser_url|attributes\.[a-z][a-z0-9_]{0,39})$/;
 function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
@@ -13,8 +12,8 @@ function assertHttps(value:unknown,label:string):void{
 export function parseSafePigeonDocument(value:unknown):PigeonDocument{
  const json=JSON.stringify(value);
  if(!json||json.length>150000)throw new Error('The email design is too large. Reduce its content or images.');
- const validation=validateDocumentSafe(value);
- if(!validation.valid)throw new Error('The Lit Pigeon design is invalid. Review the email blocks and try again.');
+ const validation=validateDocument(value);
+ if(validation.length)throw new Error('The Lit Pigeon design is invalid. Review the email blocks and try again.');
  if(!isRecord(value)||value.version!=='1.0'||!isRecord(value.body)||!Array.isArray(value.body.rows)||value.body.rows.length<1||value.body.rows.length>40)
   throw new Error('The Lit Pigeon design must contain between 1 and 40 email rows.');
  for(const row of value.body.rows){
@@ -40,7 +39,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
    }
   }
  }
- const tags=extractMergeTags(json);
+ const tags=[...json.matchAll(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g)].map(match=>match[1]);
  if(tags.some(tag=>!allowedMergeTag.test(tag)))throw new Error('The design contains a customer field that Charis does not support.');
  return value as PigeonDocument;
 }
