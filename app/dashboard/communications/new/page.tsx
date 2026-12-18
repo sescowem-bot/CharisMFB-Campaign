@@ -13,10 +13,11 @@ import {charisTemplatePresets} from '@/lib/campaign/template-presets';
 import {z} from 'zod';
 export const dynamic='force-dynamic';
 export const maxDuration=120;
-export default async function NewCommunication({searchParams}:{searchParams:Promise<{copy?:string}>}){
+export default async function NewCommunication({searchParams}:{searchParams:Promise<{copy?:string;mode?:string;draft?:string}>}){
  const account=await currentAccount();if(!account)redirect('/login');
  const org=account.workspace.id,db=await supabaseServer(),params=await searchParams;
- const copyId=z.uuid().safeParse(params.copy);
+ const copyId=z.uuid().safeParse(params.copy);const draftId=z.uuid().safeParse(params.draft);
+ if(params.mode!=='new'&&!copyId.success&&!draftId.success)return <WorkspaceShell title="Create Campaign" subtitle="Start a new message or continue saved work"><section className="charis-campaign-entry-grid"><Link className="charis-campaign-entry-card" href="/dashboard/communications/new?mode=new"><span className="charis-campaign-entry-kicker">NEW CAMPAIGN</span><h2>Start a New Campaign</h2><p>Open a clean editor and create a separate campaign without changing existing drafts.</p><strong>Start new <span aria-hidden="true">→</span></strong></Link><Link className="charis-campaign-entry-card" href="/dashboard/communications/drafts"><span className="charis-campaign-entry-kicker">SAVED WORK</span><h2>Continue an Existing Draft</h2><p>Find a saved campaign, review its details and continue where the team left off.</p><strong>View drafts <span aria-hidden="true">→</span></strong></Link></section></WorkspaceShell>;
  const [allowed,{data:settings,error:settingsError},{data:bankWide},{data:contacts,error:contactError},{data:fieldRows},{data:groups},{data:branding},{data:allTemplates},{data:media},schedulingReady,providerReadiness]=await Promise.all([
   canSendDirect(org),
   db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients,daily_recipient_limit,email_preflight_required').eq('organization_id',org).maybeSingle(),
@@ -61,7 +62,7 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
   {contactError&&<p role="alert" className="feedback-error">Customer directory is temporarily unavailable.</p>}
   {settings.approval_required&&<p className="notice">Campaign approval is enabled.</p>}
   {!settings.email_enabled&&!settings.sms_enabled?<p role="alert" className="feedback-error">Email and SMS are currently disabled.</p>:
-   <DirectCompose initialCampaign={initialCampaign} token={randomUUID()} userId={account.id} organizationId={org} contacts={contacts||[]} groups={bankWide===true?groups||[]:[]} canBulk={bankWide===true} emailEnabled={settings.email_enabled} smsEnabled={settings.sms_enabled} maxRecipients={settings.max_recipients} emailPreflightRequired={settings.email_preflight_required===true}
+   <DirectCompose initialCampaign={initialCampaign} fresh={params.mode==='new'||copyId.success} resumeDraftId={draftId.success?draftId.data:undefined} token={randomUUID()} userId={account.id} organizationId={org} contacts={contacts||[]} groups={bankWide===true?groups||[]:[]} canBulk={bankWide===true} emailEnabled={settings.email_enabled} smsEnabled={settings.sms_enabled} maxRecipients={settings.max_recipients} emailPreflightRequired={settings.email_preflight_required===true}
     templates={[...templates.map(t=>({...t,source:'bank' as const})),...starters]} assets={media||[]} templateStudioUrl={`/dashboard/templates?org=${org}`} brand={{name:branding?.display_name||'Charis Microfinance Bank',color:branding?.primary_color||'#40239a',address:branding?.postal_address||'',website:branding?.website_url||'',social:branding?.social_links||{},showHeader:branding?.email_header_enabled===true}}
     schedulingEnabled={schedulingReady} approvalRequired={settings.approval_required} customFields={customFields} readyEmailProviders={['sendbyte','resend','brevo'].filter(provider=>providerReadiness.providers.some(p=>p.provider===provider))}/>}
  </WorkspaceShell>;
