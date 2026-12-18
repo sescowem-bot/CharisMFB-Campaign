@@ -337,13 +337,13 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(channel!=='email')return;
   const token='{{'+variable+'}}';
   if(target==='subject'){setSubject(old=>(old+' '+token).trim().slice(0,180));return;}
-  if(!design){setBody(old=>(old+' '+token).trim().slice(0,2000));return;}
+  if(!design){setBody(old=>(old+' '+token).trim().slice(0,20000));return;}
   const index=design.blocks.findIndex(b=>b.type==='paragraph');
   if(index<0){
    if(design.blocks.length>=30)return;
    setDesign(d=>d?{...d,blocks:[...d.blocks,{type:'paragraph',text:token}]}:d);
   }else setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index&&b.type==='paragraph'
-   ?{...b,text:(b.text+' '+token).trim().slice(0,2000)}:b)}:d);
+   ?{...b,text:(b.text+' '+token).trim().slice(0,20000)}:b)}:d);
  }
  function updateBlock(index:number,update:Partial<EmailBlock>){
   setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index?{...b,...update} as EmailBlock:b)}:d);
