@@ -37,7 +37,7 @@ export function SharedCampaignDrafts({initialDrafts}:{initialDrafts:Draft[]}){
    <label className="charis-drafts-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search drafts" aria-label="Search drafts"/></label>
    <select aria-label="Filter by channel" value={channel} onChange={e=>setChannel(e.target.value as typeof channel)}><option value="all">All channels</option><option value="email">Email</option><option value="sms">SMS</option></select>
   </div>
-  <p className="muted" role="status" aria-live="polite">{notice||\`${filtered.length} saved campaign${filtered.length===1?'':'s'}\`}</p>
+  <p className="muted" role="status" aria-live="polite">{notice||filtered.length+' saved campaign'+(filtered.length===1?'':'s')}</p>
   {!filtered.length?<div className="charis-drafts-empty"><FileText size={28}/><h2>{drafts.length?'No matching drafts':'No saved drafts yet'}</h2><p>{drafts.length?'Try another search or channel filter.':'Your saved campaigns will appear here. Saving a draft never sends it.'}</p><Link className="btn" href="/dashboard/communications/new">Create Campaign</Link></div>:
    <div className="charis-drafts-list">{filtered.map(d=>{
     const label=d.draft_name||d.subject||'Untitled campaign';
