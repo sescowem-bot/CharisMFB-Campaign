@@ -2,28 +2,38 @@ import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
 import {companyAccess} from '@/lib/campaign/access';
-import type {PigeonDocument} from '@lit-pigeon/core';
-import {validateDocumentSafe,renderDocument,applyMergeTags} from '@lit-pigeon/ssr';
+import {renderPigeonCampaign} from '@/lib/campaigns/render-pigeon';
 
 export const dynamic='force-dynamic';
 export const runtime='nodejs';
-const requestSchema=z.object({document:z.unknown()}).strict();
+const requestSchema=z.object({
+ document:z.unknown(),
+ subject:z.string().max(200).optional(),
+ company:z.string().trim().min(1).max(120).default('Charis Microfinance Bank'),
+ address:z.string().max(500).default(''),
+ color:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#40239a'),
+ showCompanyHeader:z.boolean().default(false)
+}).strict();
 
 export async function POST(request:NextRequest){
  const account=await currentAccount();
- if(!account)return NextResponse.json({error:'Sign in to preview email designs.'},{status:401,headers:{'Cache-Control':'no-store'}});
+ const noStore={'Cache-Control':'no-store, max-age=0'};
+ if(!account)return NextResponse.json({error:'Sign in to preview email designs.'},{status:401,headers:noStore});
  const access=await companyAccess(account.workspace.id);
- if(!access.user||!access.canView)return NextResponse.json({error:'You do not have access to the email designer.'},{status:403,headers:{'Cache-Control':'no-store'}});
+ if(!access.user||!access.canView)return NextResponse.json({error:'You do not have access to the email designer.'},{status:403,headers:noStore});
  const size=Number(request.headers.get('content-length')||0);
- if(size>1024*1024)return NextResponse.json({error:'The design is too large to preview.'},{status:413});
+ if(size>1024*1024)return NextResponse.json({error:'The design is too large to preview.'},{status:413,headers:noStore});
  const parsed=requestSchema.safeParse(await request.json().catch(()=>null));
- if(!parsed.success)return NextResponse.json({error:'The email design is invalid.'},{status:400});
- const validation=validateDocumentSafe(parsed.data.document);
- if(!validation.valid)return NextResponse.json({error:'The email design contains unsupported or invalid blocks.'},{status:400});
+ if(!parsed.success)return NextResponse.json({error:'The email design is invalid.'},{status:400,headers:noStore});
  try{
-  const result=await renderDocument(parsed.data.document as PigeonDocument,{outlookWorkarounds:true});
-  if(result.errors.length||!result.html)return NextResponse.json({error:'The email could not be rendered. Review the design and try again.'},{status:422});
-  const html=applyMergeTags(result.html,{first_name:'Ada',last_name:'Lovelace',email:'ada@example.com',company_name:'Charis Microfinance Bank'});
-  return NextResponse.json({html},{headers:{'Cache-Control':'no-store'}});
- }catch{return NextResponse.json({error:'The email preview is temporarily unavailable.'},{status:500});}
+  const rendered=await renderPigeonCampaign({
+   document:parsed.data.document,subject:parsed.data.subject||'A message from {{company_name}}',
+   company:parsed.data.company,address:parsed.data.address,color:parsed.data.color,
+   contact:{first_name:'Ada',last_name:'Lovelace',email:'ada@example.com'},
+   testPreview:true,showCompanyHeader:parsed.data.showCompanyHeader
+  });
+  return NextResponse.json(rendered,{headers:noStore});
+ }catch(error){
+  return NextResponse.json({error:error instanceof Error?error.message:'The email preview is temporarily unavailable.'},{status:422,headers:noStore});
+ }
 }
