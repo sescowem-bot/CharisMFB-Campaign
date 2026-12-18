@@ -329,7 +329,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    if(effectiveDesign?.pigeonDocument!==undefined){
     setPreview({html:'',subject,error:'',sampleName});
     try{
-     const attributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
+     const rawAttributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
+     const attributes=Object.fromEntries(Object.entries(rawAttributes).map(([key,value])=>[key,String(value??'')]));
      const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,
       contact:{first_name:sampleContact?.first_name||'Ada',last_name:sampleContact?.last_name||'Lovelace',email:sampleContact?.email||'ada@example.com',attributes}
