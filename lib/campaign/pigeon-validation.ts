@@ -26,6 +26,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
    for(const block of column.blocks){
     if(!isRecord(block)||!isRecord(block.values))throw new Error('An email block is invalid.');
     const values=block.values;
+    if(values.condition)throw new Error('Conditional email blocks are not enabled for Charis campaigns.');
     if(block.type==='html')throw new Error('Raw HTML blocks are not enabled for Charis campaign emails.');
     if(block.type==='image'){assertHttps(values.src,'Email image');if(values.href)assertHttps(values.href,'Image destination');}
     if(block.type==='hero'&&values.backgroundUrl)assertHttps(values.backgroundUrl,'Hero background image');
