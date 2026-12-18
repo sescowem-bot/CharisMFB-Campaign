@@ -1,5 +1,5 @@
 'use client';
-import {useActionState,useEffect,useMemo,useRef,useState} from 'react';
+import {useActionState,useEffect,useRef,useState} from 'react';
 import {Undo2,Redo2,Eye,Save,Images,Maximize2,Minimize2} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
@@ -178,7 +178,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
    </div></details>
    <details className="visual-template-options"><summary>More settings · description and starter design</summary><div className="visual-template-details"><label>Description<input name="description" maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Starting design<select value={presetId} onChange={e=>setPresetId(e.target.value)}><option value="">Choose a design</option>{charisTemplatePresets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" disabled={!presetId} onClick={applyPreset}>Apply design</button></div></details>
    <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Add text, images, buttons, dividers, hero sections, navigation and social links. The editor uses the same approved Charis media library and customer fields.</p>
-   <p className="charis-editor-undo-tip" role="status">{blockCount} design blocks · Use the editor's own controls plus Undo / Redo above. Draft recovery stays enabled.</p>
+   <p className="charis-editor-undo-tip" role="status">{blockCount} design blocks · Use the editor&apos;s own controls plus Undo / Redo above. Draft recovery stays enabled.</p>
    <div className="lit-pigeon-canvas template-lit-pigeon-canvas">
     <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} onChange={handlePigeonChange}/>
    </div>
