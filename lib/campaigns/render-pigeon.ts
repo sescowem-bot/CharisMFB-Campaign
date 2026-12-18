@@ -8,7 +8,7 @@ import type {EmailFooter} from '@/lib/campaign/design';
 export async function renderPigeonCampaign(input:{
  document:unknown;subject:string;company:string;address:string;color?:string;
  contact?:PreviewContact;unsubscribeUrl?:string;testPreview?:boolean;
- preferenceLabel?:string;showCompanyHeader?:boolean;
+ preferenceLabel?:string;showCompanyHeader?:boolean;footer?:EmailFooter;
 }):Promise<{subject:string;html:string}>{
  const document=parseSafePigeonDocument(input.document);
  const contact=input.contact||{};
