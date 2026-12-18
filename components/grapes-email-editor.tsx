@@ -68,6 +68,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
  const current=useRef(design);
  const sent=useRef('');
  const pendingSync=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
+ const savedTextRange=useRef<Range|null>(null);
  const applyingExternal=useRef(false);
  const onChangeRef=useRef(onChange);
  const assetsRef=useRef(assets);
@@ -217,9 +218,15 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
   const selectedNode=instance.current?.getSelected()?.getEl();
   const selectedElement=selectedNode?.matches('h2,p')?selectedNode:selectedNode?.closest('section[data-charis-type]')?.querySelector('h2,p')||selectedNode?.querySelector('h2,p');
   if(!doc||!selection||!selectedElement||!selection.rangeCount){update({format:{...active.format,[mark]:!isTextMarkActive(mark)}});return;}
-  const range=selection.getRangeAt(0);
+  const remembered=savedTextRange.current;
+  const range=remembered&&selectedElement.contains(remembered.commonAncestorContainer)
+   ?remembered.cloneRange():selection.getRangeAt(0);
   if(range.collapsed||!range.toString().trim()||!selectedElement.contains(range.commonAncestorContainer)){update({format:{...active.format,[mark]:!isTextMarkActive(mark)}});return;}
   try{
+   // Restore the exact iframe text selection after the toolbar receives the
+   // mouse event. Browsers can otherwise collapse the selection before click.
+   selection.removeAllRanges();
+   selection.addRange(range);
    // Flush no stale GrapesJS snapshot after inline formatting. The formatted
    // richText state below is authoritative and is re-rendered into the canvas.
    if(pendingSync.current){clearTimeout(pendingSync.current);pendingSync.current=undefined;}
@@ -231,7 +238,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
    if(mark==='italic')wrapper.style.fontStyle=isActive?'normal':'italic';
    if(mark==='underline')wrapper.style.textDecoration=isActive?'none':'underline';
    wrapper.appendChild(range.extractContents());range.insertNode(wrapper);
-   const nextRange=doc.createRange();nextRange.selectNodeContents(wrapper);selection.removeAllRanges();selection.addRange(nextRange);
+   const nextRange=doc.createRange();nextRange.selectNodeContents(wrapper);selection.removeAllRanges();selection.addRange(nextRange);savedTextRange.current=nextRange.cloneRange();
    const runs=extractInlineRuns(selectedElement);
    const nextDesign={...current.current,blocks:current.current.blocks.map((block,index)=>index===selectedIndex&&(block.type==='heading'||block.type==='paragraph')?{...block,text:runs.map(run=>run.text).join(''),richText:runs.some(run=>run.bold||run.italic||run.underline)?runs:undefined}:block)};
    current.current=nextDesign;
@@ -292,9 +299,9 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
   <div className="charis-gjs-formatbar" role="toolbar" aria-label="Text formatting">
    <strong>Text</strong>
    <div className="charis-gjs-formatbar-marks">
-    <button type="button" aria-label="Bold" title="Bold" aria-pressed={isTextMarkActive('bold')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>event.preventDefault()} onClick={()=>toggleTextMark('bold')}><b>B</b></button>
-    <button type="button" aria-label="Italic" title="Italic" aria-pressed={isTextMarkActive('italic')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>event.preventDefault()} onClick={()=>toggleTextMark('italic')}><i>I</i></button>
-    <button type="button" aria-label="Underline" title="Underline" aria-pressed={isTextMarkActive('underline')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>event.preventDefault()} onClick={()=>toggleTextMark('underline')}><u>U</u></button>
+    <button type="button" aria-label="Bold" title="Bold" aria-pressed={isTextMarkActive('bold')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('bold')}><b>B</b></button>
+    <button type="button" aria-label="Italic" title="Italic" aria-pressed={isTextMarkActive('italic')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('italic')}><i>I</i></button>
+    <button type="button" aria-label="Underline" title="Underline" aria-pressed={isTextMarkActive('underline')} disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} onMouseDown={event=>{event.preventDefault();const doc=instance.current?.Canvas.getDocument();const selection=doc?.getSelection();if(selection?.rangeCount&&!selection.isCollapsed){savedTextRange.current=selection.getRangeAt(0).cloneRange();}}} onClick={()=>toggleTextMark('underline')}><u>U</u></button>
    </div>
    <label>Size<select aria-label="Font size" disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} value={active&&'format' in active?(active.format?.fontSize||(active.type==='heading'?25:16)):16} onChange={e=>active&&'format' in active&&update({format:{...active.format,fontSize:Number(e.target.value)}})}>{[12,14,16,18,20,22,24,25,28,32,36,40].map(n=><option key={n} value={n}>{n}px</option>)}</select></label>
    <label>Font<select aria-label="Font family" disabled={!active||(active.type!=='heading'&&active.type!=='paragraph')} value={active&&'format' in active?(active.format?.fontFamily||'Arial'):'Arial'} onChange={e=>active&&'format' in active&&update({format:{...active.format,fontFamily:e.target.value as 'Arial'|'Georgia'|'Verdana'|'Tahoma'|'Trebuchet MS'}})}>{['Arial','Georgia','Verdana','Tahoma','Trebuchet MS'].map(font=><option key={font}>{font}</option>)}</select></label>
