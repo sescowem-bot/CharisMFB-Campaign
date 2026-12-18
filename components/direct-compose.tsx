@@ -163,10 +163,11 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  lastSessionDraft.current=snapshot;
  useEffect(()=>{
   const flush=()=>{if(draftReady&&!submissionFinished.current&&lastSessionDraft.current)
-   storeCampaignDraft(draftKey,{...lastSessionDraft.current,savedAt:Date.now()});};
+   storeCampaignDraft(draftKey,{...lastSessionDraft.current,savedAt:Date.now()});
+   if(resumeLoaded&&!submissionFinished.current)void saveSharedDraftRef.current?.();};
   window.addEventListener('pagehide',flush);
   return ()=>window.removeEventListener('pagehide',flush);
- },[draftReady,draftKey]);
+ },[draftReady,draftKey,resumeLoaded]);
  useEffect(()=>{
   if(!state.id)return;
   submissionFinished.current=true;discardCampaignDraft(draftKey);
@@ -188,7 +189,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     bcc_emails:current.bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
     send_at:current.sendAt,template_id:current.templateId,simple_style:current.simpleStyle,
     simple_greeting:current.simpleGreeting,show_product:current.showProduct,email_provider:current.emailProvider
-   })});
+   }),keepalive:true});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.id)throw new Error(data.error||'Save failed');
    sharedDraftIdRef.current=data.id;
