@@ -35,12 +35,33 @@ export const charisTemplatePresets:TemplatePreset[]=[
   {"type":"paragraph","text":"Thank you for your trust and partnership throughout the year. We wish you a restful holiday season and a fantastic New Year ahead!","format":{"fontSize":16,"color":"#243047","lineHeight":1.75,"marginTop":16,"marginBottom":18}},
   {"type":"paragraph","text":"Warm regards,\nEtieno Udoh-Joseph\nTeam Lead, Customer Experience\nCharis Microfinance Bank","format":{"fontSize":15,"color":"#243047","lineHeight":1.65,"marginBottom":8}}
  ]}},
+ {"id":"holiday-support-editorial-2026","name":"Holiday Service Advisory – Editorial Edition","category":"announcement","description":"A second, lighter editorial layout with clear service cards, calm spacing and a strong customer-support callout.","subject":"Important Notice: Holiday Support Hours & End of Year Service Update","design":{"version":"1","style":"modern","blocks":[
+  {"type":"shape","shape":"rule","color":"#D9C9F4","widthPercent":100},
+  {"type":"heading","text":"A Holiday Service Update","format":{"fontSize":29,"color":"#24134D","bold":true,"lineHeight":1.25,"marginBottom":14}},
+  {"type":"paragraph","text":"Hello {{first_name}},","format":{"fontSize":16,"color":"#253047","marginBottom":12}},
+  {"type":"paragraph","text":"Thank you for choosing Charis MFB and for being part of our year. As we approach the holiday season, here is a helpful guide to our adjusted support arrangements.","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"marginBottom":20}},
+  {"type":"shape","shape":"panel","color":"#F2EEFA","textColor":"#39206F","padding":22,"text":"OUR HOLIDAY SUPPORT PERIOD\n24 DECEMBER 2026 – 4 JANUARY 2027","align":"left","fontSize":17},
+  {"type":"heading","text":"Support at a glance","format":{"fontSize":21,"color":"#24134D","bold":true,"marginTop":20,"marginBottom":10}},
+  {"type":"paragraph","text":"EMAIL & SOCIAL MEDIA\nDaily · 8:00 AM–5:00 PM (WAT)\n\nLIVE CHAT\nDaily · 8:00 AM–5:00 PM (WAT)\n\nPHONE SUPPORT\nMonday–Friday · 8:00 AM–5:00 PM (WAT)","format":{"fontSize":15,"color":"#26334A","lineHeight":1.8,"backgroundColor":"#F8F7FB","marginBottom":18}},
+  {"type":"paragraph","text":"Need help? Email support@charismfb.com or WhatsApp +2349060003062. Phone lines resume on Monday, January 4, 2027.","format":{"fontSize":15,"color":"#39206F","bold":true,"lineHeight":1.7,"marginBottom":22}},
+  {"type":"heading","text":"Banking services and transactions","format":{"fontSize":20,"color":"#24134D","bold":true,"marginBottom":10}},
+  {"type":"paragraph","text":"Our mobile app and regular banking services remain available. Interbank and intrabank transfers, as well as scheduled settlements, will run every day.","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"marginBottom":18}},
+  {"type":"heading","text":"Public holidays and service exceptions","format":{"fontSize":20,"color":"#24134D","bold":true,"marginBottom":10}},
+  {"type":"paragraph","text":"December 25 – Christmas Day\nDecember 28 – Boxing Day (date supplied; please confirm)\nJanuary 1 – New Year’s Day\nWeekends – WhatsApp and Live Chat availability as advised","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"backgroundColor":"#F8F7FB","marginBottom":18}},
+  {"type":"heading","text":"Disputes and transaction support","format":{"fontSize":20,"color":"#24134D","bold":true,"marginBottom":10}},
+  {"type":"paragraph","text":"The bank recognises December 25 and January 1 as public holidays. Dispute and review windows remain active on other days. Please report failed transactions or unauthorised debits promptly, including the relevant transaction reference.","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"marginBottom":18}},
+  {"type":"heading","text":"Weekend enquiries","format":{"fontSize":20,"color":"#24134D","bold":true,"marginBottom":10}},
+  {"type":"paragraph","text":"Our support team is unavailable during weekends. You may still submit an enquiry or complaint with your full name, account number and relevant transaction reference. An agent will be assigned and your request reviewed within 24 hours of resumption.","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"marginBottom":20}},
+  {"type":"divider","text":""},
+  {"type":"paragraph","text":"Thank you for your trust and partnership. We wish you a restful holiday season and a wonderful New Year.","format":{"fontSize":16,"color":"#253047","lineHeight":1.8,"marginTop":16,"marginBottom":18}},
+  {"type":"paragraph","text":"Warm regards,\nEtieno Udoh-Joseph\nTeam Lead, Customer Experience\nCharis Microfinance Bank","format":{"fontSize":15,"color":"#253047","lineHeight":1.7}}
+ ]}},
 ];
 
 // Each editable preset begins with an email-compatible branded accent.
 const presetAccentColors=['#40239A','#2A1670','#375BA8','#0F7B4A','#563B99','#294B74','#40239A','#2A1670','#6A3FA3','#375BA8','#40239A'];
 for(const [i,preset] of charisTemplatePresets.entries()){
- if(preset.id==='holiday-support-2026')continue;
+ if(preset.id.startsWith('holiday-support-'))continue;
  preset.design.blocks.unshift({type:'shape',shape:i%3===0?'banner':i%3===1?'pill':'panel',
   color:presetAccentColors[i],text:i%2===0?'CHARIS CUSTOMER COMMUNICATION':'A MESSAGE FROM CHARIS'});
 }
