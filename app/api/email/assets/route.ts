@@ -26,7 +26,7 @@ export async function PUT(request:NextRequest){
  if(!account)return NextResponse.json({error:'Sign in to update Charis media.'},{status:401,headers:noStore});
  const access=await companyAccess(account.workspace.id);
  if(!access.user||!access.canEdit)return NextResponse.json({error:'You do not have permission to rename Charis media.'},{status:403,headers:noStore});
- const parsed=z.object({id:z.uuid(),name:z.string().trim().min(1).max(160)}).safeParse(await request.json().catch(()=>null));
+ const parsed=z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(160)}).safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:'Enter a valid media name.'},{status:400,headers:noStore});
  const db=await supabaseServer();
  const {data,error}=await db.from('charis_media_assets').update({file_name:parsed.data.name}).eq('organization_id',account.workspace.id).eq('id',parsed.data.id).select('id').maybeSingle();
