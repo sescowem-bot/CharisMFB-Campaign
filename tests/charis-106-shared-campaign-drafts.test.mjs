@@ -18,21 +18,27 @@ test('campaign drafts are stored in a shared organisation table with authenticat
  assert.doesNotMatch(sql,/recipient_email|recipient_phone/);
 });
 
-test('composer autosaves shared drafts and lets authorised staff reopen them from another account',()=>{
+test('composer saves shared drafts on a ten-minute interval and resumes stable draft IDs',()=>{
  const composer=read('components/direct-compose.tsx');
+ const draftsPage=read('app/dashboard/communications/drafts/page.tsx');
+ const entry=read('app/dashboard/communications/new/page.tsx');
  assert.match(composer,/fetch\('\/api\/direct\/drafts'/);
  assert.match(composer,/saveSharedDraft/);
- assert.match(composer,/Open saved message/);
+ assert.match(composer,/600000/);
+ assert.match(composer,/sharedDraftIdRef/);
  assert.match(composer,/loadSharedDraft/);
  assert.match(composer,/setStep\(Number\(saved\.step\)\|\|0\)/);
- assert.match(composer,/Saved for the whole Charis team/);
- assert.match(composer,/setSharedSaveStatus\('Campaign submitted'\)/);
+ assert.match(composer,/Automatic saving every 10 minutes/);
+ assert.doesNotMatch(composer,/Open saved message/);
+ assert.match(draftsPage,/SharedCampaignDrafts/);
+ assert.match(entry,/Start a New Campaign/);
+ assert.match(entry,/Continue an Existing Draft/);
 });
 
 test('saving a draft never invokes campaign delivery or sets send confirmation',()=>{
  const composer=read('components/direct-compose.tsx');
  const api=read('app/api/direct/drafts/route.ts');
- assert.match(composer,/Save now/);
- assert.match(composer,/type="button" onClick=\{\(\)=>void saveSharedDraft\(\)\}/);
+ assert.match(composer,/Save Draft/);
+ assert.match(composer,/saveSharedDraft\(true\)/);
  assert.doesNotMatch(api,/sendDirectBatch|commit_send|confirmed/);
 });
