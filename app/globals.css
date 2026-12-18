@@ -762,3 +762,12 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .charis-drafts-empty h2{margin:0;color:#2b2142;font-size:18px}
 .charis-drafts-empty p{margin:0 0 8px;max-width:420px;font-size:13px;line-height:1.6}
 @media(max-width:620px){.charis-draft-card{align-items:stretch}.charis-draft-card-actions{width:100%}.charis-draft-card-actions .btn{flex:1;justify-content:center}.charis-drafts-toolbar select{flex:1}}
+
+.charis-campaign-entry-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:900px}
+.charis-campaign-entry-card{display:flex;flex-direction:column;gap:10px;min-height:205px;padding:24px;border:1px solid #e7e2ef;border-radius:15px;background:#fff;color:inherit;text-decoration:none;box-shadow:0 6px 24px #28175a08;transition:border-color .15s,transform .15s}
+.charis-campaign-entry-card:hover{border-color:#a28bda;transform:translateY(-2px)}
+.charis-campaign-entry-kicker{font-size:10px;letter-spacing:.12em;font-weight:800;color:#6241a8}
+.charis-campaign-entry-card h2{font-size:19px;color:#2b2142;margin:0}
+.charis-campaign-entry-card p{font-size:13px;line-height:1.65;color:#716981;margin:0;max-width:340px}
+.charis-campaign-entry-card strong{display:flex;align-items:center;justify-content:space-between;color:#40239a;font-size:13px;margin-top:auto}
+@media(max-width:650px){.charis-campaign-entry-grid{grid-template-columns:1fr}.charis-campaign-entry-card{min-height:175px}}
