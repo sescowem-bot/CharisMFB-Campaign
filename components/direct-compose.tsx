@@ -382,13 +382,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(channel!=='email')return;
   const token='{{'+variable+'}}';
   if(target==='subject'){setSubject(old=>(old+' '+token).trim().slice(0,180));return;}
-  if(!design){setBody(old=>(old+' '+token).trim().slice(0,20000));return;}
-  const index=design.blocks.findIndex(b=>b.type==='paragraph');
-  if(index<0){
-   if(design.blocks.length>=30)return;
-   setDesign(d=>d?{...d,blocks:[...d.blocks,{type:'paragraph',text:token}]}:d);
-  }else setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index&&b.type==='paragraph'
-   ?{...b,text:(b.text+' '+token).trim().slice(0,20000)}:b)}:d);
+  if(!design)setBody(old=>(old+' '+token).trim().slice(0,20000));
  }
  function updateBlock(index:number,update:Partial<EmailBlock>){
   setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index?{...b,...update} as EmailBlock:b)}:d);
@@ -477,7 +471,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
       {fieldChoices.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}
      </select></label>
      <button type="button" className="btn secondary" onClick={()=>insertDetail('subject')}>Insert in subject</button>
-     <button type="button" className="btn secondary" onClick={()=>insertDetail('message')}>Insert in message</button>
+     {design?<span className="muted">Use the Tag tool inside the Lit Pigeon editor to insert this detail in the message.</span>:<button type="button" className="btn secondary" onClick={()=>insertDetail('message')}>Insert in message</button>}
     </div>
    </div>}
    {channel==='email'&&!design&&<section className="charis-simple-email-options" aria-label="Simple email appearance">
@@ -490,26 +484,19 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    </section>}
    {!design||channel==='sms'?<label>Message<textarea rows={6} maxLength={channel==='sms'?480:20000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a clear message. Never request a PIN, password or OTP."/><small className="muted charis-message-counter">{channel==='sms'?`${body.length}/480 characters`:`${body.length.toLocaleString()}/20,000 characters used`}</small></label>:
     <div className="direct-editor">
-     <div className="charis-editor-commandbar" role="toolbar" aria-label="Email editor actions">
+     <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
       <div className="charis-editor-history-tools">
-       <button type="button" className="btn secondary" onClick={undoDraft} disabled={!historyCounts.undo} title="Undo last message or design change"><Undo2 size={16}/> Undo</button>
-       <button type="button" className="btn secondary" onClick={redoDraft} disabled={!historyCounts.redo} title="Redo message or design change"><Redo2 size={16}/> Redo</button>
+       <button type="button" className="btn secondary" onClick={undoDraft} disabled={!historyCounts.undo} title="Undo last campaign change"><Undo2 size={16}/> Undo</button>
+       <button type="button" className="btn secondary" onClick={redoDraft} disabled={!historyCounts.redo} title="Redo campaign change"><Redo2 size={16}/> Redo</button>
       </div>
-      <span className="charis-editor-commandbar-hint">Editing email design · changes save to this draft</span>
-      <div className="charis-editor-mode-actions" role="group" aria-label="Email editing mode">
-       <button type="button" className="btn secondary" aria-pressed={editorMode==='visual'} onClick={()=>setEditorMode('visual')}>Visual editor</button>
-       <button type="button" className="btn secondary" aria-pressed={editorMode==='sections'} onClick={()=>setEditorMode('sections')}>Detailed sections</button>
-      </div>
+      <span className="charis-editor-commandbar-hint">Lit Pigeon · campaign design is saved with this draft</span>
+      <button type="button" className="btn secondary" onClick={()=>setFocusMode(v=>!v)}>{focusMode?'Exit focus mode':'Focus mode'}</button>
      </div>
-     {editorMode==='visual'?<GrapesEmailEditor design={design} onChange={setDesign} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/>:
-     <><h3>Email sections</h3>{design.blocks.map((block,index)=><div key={index} className="direct-block-editor"><div className="direct-block-top"><strong>{block.type==='shape'?'Accent':block.type}</strong><span><button type="button" onClick={()=>moveBlock(index,-1)} disabled={index===0} aria-label="Move section up">↑</button><button type="button" onClick={()=>moveBlock(index,1)} disabled={index===design.blocks.length-1} aria-label="Move section down">↓</button><button type="button" disabled={design.blocks.length===1} onClick={()=>setDesign(d=>d?{...d,blocks:d.blocks.filter((_,i)=>i!==index)}:d)} aria-label="Remove section">×</button></span></div>
-     {['heading','paragraph','shape'].includes(block.type)&&<textarea aria-label={`Section ${index+1} text`} rows={block.type==='paragraph'?4:2} value={block.text} onChange={e=>updateBlock(index,{text:e.target.value})} maxLength={block.type==='shape'?200:undefined}/>}
-     {block.type==='button'&&<><label>Button label<input value={block.text} maxLength={200} onChange={e=>updateBlock(index,{text:e.target.value})}/></label><label>Button destination<input type="url" value={block.url} onChange={e=>updateBlock(index,{url:e.target.value} as Partial<EmailBlock>)}/></label></>}
-     {block.type==='image'&&<small className="muted">Bank-approved image · {block.text}</small>}
-    </div>)}
-     <div className="actions"><button type="button" className="btn secondary" onClick={()=>addBlock('paragraph')}>+ Paragraph</button><button type="button" className="btn secondary" onClick={()=>addBlock('heading')}>+ Heading</button>{Boolean(brand.website)&&<button type="button" className="btn secondary" onClick={()=>addBlock('button')}>+ Button</button>}<button type="button" className="btn secondary" onClick={()=>addBlock('divider')}>+ Divider</button></div>
-     </>}
-     {designError&&<p role="alert" className="feedback-error">{designError}</p>}<p className="muted">Full email preview is available in step 3. No email is sent while editing.</p>
+     <div className="lit-pigeon-canvas direct-lit-pigeon-canvas">
+      <LitPigeonCanvas org={organizationId} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={customFields} onChange={handlePigeonChange}/>
+     </div>
+     {designError&&<p role="alert" className="feedback-error">{designError}</p>}
+     <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
     </div>}
    {channel==='email'&&<section className="charis-campaign-footer-editor" aria-label="Campaign footer and social links">
     <h3>Email footer & social links</h3><p>These details apply to this campaign only. They will not change the bank’s saved brand settings.</p>
