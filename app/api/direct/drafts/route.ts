@@ -18,7 +18,7 @@ const payloadSchema=z.object({
  bcc_emails:z.array(z.string().max(254)).max(10),step:z.number().int().min(0).max(3),
  mode:z.enum(['now','later']),send_at:z.string().max(24),template_id:z.string().max(120),
  simple_style:z.enum(['classic','modern','minimal','announcement']),
- simple_greeting:z.string().max(200),show_product:z.boolean()
+ simple_greeting:z.string().max(200),show_product:z.boolean(),email_provider:z.enum(['sendbyte','resend','brevo'])
 }).strict();
 
 async function context(){
@@ -46,7 +46,7 @@ export async function POST(request:NextRequest){
   p_channel:d.channel,p_purpose:d.purpose,p_product:d.product,p_audience:d.audience,
   p_contact_ids:d.contact_ids,p_list:d.list_id,p_cc:d.cc_emails,p_bcc:d.bcc_emails,
   p_step:d.step,p_mode:d.mode,p_send_at:d.send_at,p_template_id:d.template_id,
-  p_simple_style:d.simple_style,p_simple_greeting:d.simple_greeting,p_show_product:d.show_product
+  p_simple_style:d.simple_style,p_simple_greeting:d.simple_greeting,p_show_product:d.show_product,p_email_provider:d.email_provider
  });
  if(error||!data)return NextResponse.json({error:'The shared draft could not be saved. Please try again.'},{status:503,headers:noStore});
  return NextResponse.json({id:data,saved:true},{headers:noStore});
