@@ -27,7 +27,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    return await response.json().catch(()=>null) as Asset|null;
   },
   async save(asset:Asset):Promise<void>{
-   const response=await fetch('/api/email/assets',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:asset.id,name:asset.name})});
+   const response=await fetch('/api/email/assets',{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:asset.id,src:asset.src,name:asset.name})});
    if(!response.ok){const result=await response.json().catch(()=>({}));throw new Error(result.error||'The media details could not be saved.');}
   },
   async delete():Promise<void>{throw new Error('Remove media from Charis Brand & Media so existing templates are not affected.');},
