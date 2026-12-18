@@ -180,7 +180,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
    <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Add text, images, buttons, dividers, hero sections, navigation and social links. The editor uses the same approved Charis media library and customer fields.</p>
    <p className="charis-editor-undo-tip" role="status">{blockCount} design blocks · Use the editor's own controls plus Undo / Redo above. Draft recovery stays enabled.</p>
    <div className="lit-pigeon-canvas template-lit-pigeon-canvas">
-    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} onChange={handlePigeonChange}/>
+    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} onChange={handlePigeonChange}/>
    </div>
    {showRenderedPreview&&<div className="charis-preview-overlay" onMouseDown={event=>{if(event.target===event.currentTarget)setShowRenderedPreview(false);}}><section role="dialog" aria-modal="true" aria-label="Actual rendered email preview" className="charis-preview-modal">
     <div className="charis-preview-header"><div><h3>Final email preview</h3><p className="muted">Preview uses illustrative customer information. No email is sent.</p></div>
