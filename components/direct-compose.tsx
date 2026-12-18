@@ -115,7 +115,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   let mounted=true;
   const saved=readCampaignDraft(draftKey);
   if(saved){
-   setDraftToken(saved.token);setStep(saved.step);setSubject(saved.subject);
+   setDraftToken(saved.token);setStep(saved.step);setCcEmails(saved.ccEmails||'');setBccEmails(saved.bccEmails||'');setSubject(saved.subject);
    setBody(saved.body);setDesign(saved.design);setTemplateId(saved.templateId);
    setSimpleStyle(saved.simpleStyle);setSimpleGreeting(saved.simpleGreeting);
    setPurpose(saved.purpose);setProduct(saved.product);setShowProduct(saved.showProduct);
@@ -156,7 +156,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setStep(0);
   setDraftStatus('New campaign copied from sent message');
  },[draftReady,initialCampaign]);
- const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,design,
+ const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,
   templateId,simpleStyle,simpleGreeting,purpose:purpose as CampaignDraft['purpose'],product:product as CampaignDraft['product'],showProduct,channel,audience,
   chosen:chosen.slice(0,maxRecipients),groupId,mode,sendAt,emailProvider:emailProvider as CampaignDraft['emailProvider']};
  lastSessionDraft.current=snapshot;
@@ -188,7 +188,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const saveSharedDraft=useCallback(async()=>{
   if(sharedSaveInFlight.current){sharedSaveQueued.current=true;return;}
   const current=lastSessionDraft.current;
-  if(!current||(!current.subject.trim()&&!current.body.trim()&&!current.design)){setSharedSaveStatus('Add a subject or message before saving.');return;}
+  if(!current){setSharedSaveStatus('Draft is not ready to save yet.');return;}
   sharedSaveInFlight.current=true;setSharedSaveStatus('Saving to shared workspace…');
   try{
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
@@ -197,7 +197,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     list_id:current.audience==='list'?(current.groupId||null):null,cc_emails:ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
     bcc_emails:bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
     send_at:current.sendAt,template_id:current.templateId,simple_style:current.simpleStyle,
-    simple_greeting:current.simpleGreeting,show_product:current.showProduct
+    simple_greeting:current.simpleGreeting,show_product:current.showProduct,email_provider:current.emailProvider
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.id)throw new Error(data.error||'Save failed');
@@ -226,6 +226,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    setCcEmails(Array.isArray(saved.cc_emails)?(saved.cc_emails as string[]).join(', '):'');
    setBccEmails(Array.isArray(saved.bcc_emails)?(saved.bcc_emails as string[]).join(', '):'');
    setMode(saved.mode==='later'&&schedulingEnabled?'later':'now');setSendAt(String(saved.send_at||''));
+   setEmailProvider(readyEmailProviders.includes(String(saved.email_provider||''))?String(saved.email_provider) as typeof emailProvider:defaultEmailProvider);
    setConfirmed(false);setEmailPreflight(null);setPreflightError('');setDraftToken(crypto.randomUUID());
    lastDraft.current={subject:String(saved.subject||''),body:String(saved.body||''),design:savedDesign.success?savedDesign.data:null,templateId:String(saved.template_id||''),simpleStyle:(saved.simple_style||'classic') as SimpleEmailStyle,simpleGreeting:String(saved.simple_greeting||'Hello {{first_name}},')};
    draftHistory.current={past:[],future:[]};setHistoryCounts({undo:0,redo:0});
@@ -246,10 +247,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  useEffect(()=>{if(draftReady)void refreshSharedDrafts();},[draftReady,refreshSharedDrafts]);
  useEffect(()=>{
   if(!draftReady||submissionFinished.current||state.id)return;
-  if(!subject.trim()&&!body.trim()&&!design)return;
   const timer=setTimeout(()=>{void saveSharedDraft();},650);
   return ()=>clearTimeout(timer);
- },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,ccEmails,bccEmails,state.id,saveSharedDraft,sharedSaveRevision]);
+ },[draftReady,sharedDraftId,step,subject,body,design,templateId,simpleStyle,simpleGreeting,purpose,product,showProduct,channel,audience,chosen,groupId,mode,sendAt,emailProvider,ccEmails,bccEmails,state.id,saveSharedDraft,sharedSaveRevision]);
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
   if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
