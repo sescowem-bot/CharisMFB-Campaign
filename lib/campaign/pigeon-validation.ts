@@ -4,7 +4,7 @@ import {validateDocumentSafe,extractMergeTags} from '@lit-pigeon/ssr';
 const allowedMergeTag=/^(first_name|last_name|email|company_name|attributes\.[a-z][a-z0-9_]{0,39})$/;
 function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
 function assertHttps(value:unknown,label:string):void{
- if(typeof value!=='string'||value.length>1800)throw new Error(label+' must be a valid HTTPS link.');
+ if(typeof value==='string'&&/^\\{\\{(?:unsubscribe_url|view_in_browser_url)\\}\\}$/.test(value))return;\n if(typeof value!=='string'||value.length>1800)throw new Error(label+' must be a valid HTTPS link.');
  try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{throw new Error(label+' must be a valid HTTPS link.');}
 }
 
