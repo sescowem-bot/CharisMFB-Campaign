@@ -2,6 +2,7 @@ import {NextRequest,NextResponse} from 'next/server';
 import {currentAccount} from '@/lib/auth/account';
 import {companyAccess} from '@/lib/campaign/access';
 import {supabaseServer} from '@/lib/supabase/server';
+import {z} from 'zod';
 
 export const dynamic='force-dynamic';
 const noStore={'Cache-Control':'no-store, max-age=0'};
@@ -18,4 +19,18 @@ export async function GET(request:NextRequest){
  if(error)return NextResponse.json({error:'Charis media library is unavailable.'},{status:503,headers:noStore});
  const assets=(data||[]).map(row=>({id:row.id,name:row.file_name,src:row.public_url,alt:row.file_name,mimeType:row.mime_type,sizeBytes:row.bytes,createdAt:row.created_at,updatedAt:row.created_at}));
  return NextResponse.json(id?assets[0]||null:{assets},{headers:noStore});
+}
+
+export async function PUT(request:NextRequest){
+ const account=await currentAccount();
+ if(!account)return NextResponse.json({error:'Sign in to update Charis media.'},{status:401,headers:noStore});
+ const access=await companyAccess(account.workspace.id);
+ if(!access.user||!access.canEdit)return NextResponse.json({error:'You do not have permission to rename Charis media.'},{status:403,headers:noStore});
+ const parsed=z.object({id:z.uuid(),name:z.string().trim().min(1).max(160)}).safeParse(await request.json().catch(()=>null));
+ if(!parsed.success)return NextResponse.json({error:'Enter a valid media name.'},{status:400,headers:noStore});
+ const db=await supabaseServer();
+ const {data,error}=await db.from('charis_media_assets').update({file_name:parsed.data.name}).eq('organization_id',account.workspace.id).eq('id',parsed.data.id).select('id').maybeSingle();
+ if(error||!data)return NextResponse.json({error:'The media item could not be updated.'},{status:404,headers:noStore});
+ await db.from('audit_logs').insert({organization_id:account.workspace.id,actor_id:account.id,action:'brand.media.renamed',entity_type:'charis_media_asset',entity_id:parsed.data.id});
+ return NextResponse.json({success:true},{headers:noStore});
 }
