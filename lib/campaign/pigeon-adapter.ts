@@ -48,10 +48,6 @@ function convertBlock(block:EmailBlock):ContentBlock{
   }
  }
 }
-function socialIcons(design:EmailDesign):SocialIcon[]{
- return (design.footer?.social||[]).map(item=>({type:(item.platform==='x'?'twitter':item.platform) as SocialIcon['type'],href:item.url,label:item.platform}));
-}
-
 /** Converts existing Charis block designs into the Lit Pigeon document model. */
 export function legacyDesignToPigeon(design:EmailDesign,name='Charis email template'):PigeonDocument{
  if(design.pigeonDocument&&typeof design.pigeonDocument==='object'){
@@ -62,13 +58,6 @@ export function legacyDesignToPigeon(design:EmailDesign,name='Charis email templ
  const style=design.style||'classic';
  doc.body.attributes.backgroundColor=style==='minimal'?'#ffffff':style==='modern'?'#f7f6fc':style==='announcement'?'#f5f2fe':'#f1f5f9';
  const blocks:ContentBlock[]=design.blocks.map(convertBlock);
- const footer=design.footer;
- if(footer){
-  const lines=[footer.showCompany===false?'':'<strong>Charis Microfinance Bank</strong>',footer.address||'',footer.website?'<a href="'+esc(footer.website)+'">'+esc(footer.website.replace(/^https:\/\//,''))+'</a>':''].filter(Boolean).join('<br/>');
-  if(lines)blocks.push(createBlock('text',{content:'<p style="font-size:12px;line-height:1.7;color:'+safeColor(footer.textColor,'#64748b')+';text-align:'+(footer.alignment||'left')+'">'+lines+'</p>',padding:spacing(20,24,12,24),lineHeight:'1.6',textAlign:footer.alignment==='right'?'right':footer.alignment==='center'?'center':'left'}) as ContentBlock);
-  const icons=socialIcons(design);
-  if(icons.length)blocks.push(createBlock('social',{icons,iconSize:28,spacing:8,alignment:footer.alignment||'left',padding:spacing(4,24,16,24)}) as ContentBlock);
- }
  doc.body.rows.push(createRow([createColumn(blocks)]));
  return doc;
 }
