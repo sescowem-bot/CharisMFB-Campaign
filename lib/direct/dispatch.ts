@@ -124,7 +124,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
      }else{
       const rendered=renderCampaign({
        design:m.design,subject:m.subject,company:companyName,
-       address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand?.email_header_enabled===true,
+       address:brand?.postal_address||'',color:brand?.primary_color||'#40239a',showCompanyHeader:brand?.email_header_enabled===true,
        contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
        unsubscribeUrl:preference,
        preferenceLabel:'Unsubscribe from customer updates'
