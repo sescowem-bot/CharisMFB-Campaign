@@ -34,7 +34,7 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
  let initialCampaign:{subject:string;body:string;design:import('@/lib/campaign/design').EmailDesign|null}|undefined;
  if(copyId.success){
   const {data:source}=await db.from('charis_direct_messages').select('subject,body,design,channel,status').eq('organization_id',org).eq('id',copyId.data).maybeSingle();
-  if(source&&source.channel==='email'&&source.status==='completed'){
+  if(source&&source.channel==='email'&&['completed','cancelled'].includes(source.status)){
    const parsed=designSchema.safeParse(source.design);
    initialCampaign={subject:source.subject||'',body:source.body||'',design:parsed.success?parsed.data:null};
   }
