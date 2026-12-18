@@ -6,9 +6,11 @@ export function CompanyBrandEditor({org,brand}:{org:string;brand:Brand|null}){
  const [state,action,pending]=useActionState(saveBrand,{});
  const [primary,setPrimary]=useState(brand?.primary_color||'#40239a');
  const [accent,setAccent]=useState(brand?.secondary_color||'#38ef92');
+ const [displayName,setDisplayName]=useState(brand?.display_name||'');
+ const [tagline,setTagline]=useState(brand?.tagline||'');
  return <form className="admin-form charis-brand-settings-form" action={action}><input type="hidden" name="organization_id" value={org}/><section className="charis-brand-settings-section"><h2>Company identity</h2><p className="muted">Business details used in official bank communications and customer contact information.</p>
- <label>Display name<input name="display_name" required minLength={2} maxLength={160} defaultValue={brand?.display_name||''}/></label>
- <label>Tagline<input name="tagline" maxLength={240} defaultValue={brand?.tagline||''}/></label>
+ <label>Display name<input name="display_name" required minLength={2} maxLength={160} value={displayName} onChange={e=>setDisplayName(e.target.value)}/></label>
+ <label>Tagline<input name="tagline" maxLength={240} value={tagline} onChange={e=>setTagline(e.target.value)}/></label><div className="charis-brand-identity-preview"><small>LIVE IDENTITY PREVIEW</small><strong>{displayName||'Charis Microfinance Bank'}</strong><span>{tagline||'Official bank communications'}</span></div>
  </section><section className="charis-brand-settings-section"><h2>Campaign appearance</h2><p className="muted">These settings affect customer-facing campaign emails only. They do not change the dashboard or staff navigation.</p><label className="charis-brand-header-toggle"><input type="checkbox" name="email_header_enabled" defaultChecked={brand?.email_header_enabled===true}/> Show bank name heading at the top of campaign emails</label>
  <p className="muted">The heading is off by default. The display name above controls the wording whenever you enable it.</p>
  <p className="muted">Choose the colours used by new campaign email layouts. Existing saved campaign designs retain their own settings.</p>
