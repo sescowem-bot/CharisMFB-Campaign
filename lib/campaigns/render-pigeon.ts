@@ -3,6 +3,7 @@ import {escapeHtml} from '@/lib/email/validation';
 import {safeCustomerAttribute,safeCustomerAttributeValue} from '@/lib/campaign/customer-fields';
 import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
 import {personalize,type PreviewContact} from '@/lib/campaigns/render';
+import type {EmailFooter} from '@/lib/campaign/design';
 
 export async function renderPigeonCampaign(input:{
  document:unknown;subject:string;company:string;address:string;color?:string;
@@ -21,11 +22,17 @@ export async function renderPigeonCampaign(input:{
  if(!subject.trim()||subject.length>200||/[\r\n]/.test(subject))throw new Error('Rendered subject must be 1 to 200 characters without line breaks.');
  const color=/^#[a-f0-9]{6}$/i.test(input.color||'')?input.color:'#40239a';
  const header=input.showCompanyHeader?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:18px 24px;background:'+color+';color:#ffffff;font-weight:700;font-family:Arial,sans-serif">'+escapeHtml(input.company)+'</td></tr></table>':'';
- const address=escapeHtml(input.address||'');
+ const footerSettings=input.footer||{};
+ const address=escapeHtml(footerSettings.address??input.address??'');
+ const footerBg=footerSettings.backgroundColor||'#f8fafc';
+ const footerColor=footerSettings.textColor||'#64748b';
+ const footerAlign=footerSettings.alignment||'center';
  const preference=input.unsubscribeUrl||'';
  if(preference&&!/^https:\/\//.test(preference))throw new Error('Unsubscribe link must use HTTPS.');
- const unsubscribe=input.testPreview?'Unsubscribe is inactive in this test preview.':preference?'<a href="'+escapeHtml(preference)+'" style="color:#64748b"> '+escapeHtml(input.preferenceLabel||'Unsubscribe')+'</a>':'';
- const footer='<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:22px 24px;background:#f8fafc;color:#64748b;font:12px/1.7 Arial,sans-serif;text-align:center"><strong>'+escapeHtml(input.company)+'</strong><br>'+address+(unsubscribe?'<br>'+unsubscribe:'')+'</td></tr></table>';
+ const unsubscribe=input.testPreview?'Unsubscribe is inactive in this test preview.':preference?'<a href="'+escapeHtml(preference)+'" style="color:'+footerColor+'">'+escapeHtml(input.preferenceLabel||'Unsubscribe')+'</a>':'';
+ const website=footerSettings.website||'';
+ const socials=(footerSettings.social||[]).map(item=>'<a href="'+escapeHtml(item.url)+'" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:18px;background:#ffffff;border:1px solid #e2e8f0;color:'+footerColor+';text-decoration:none;font-weight:700;font-size:12px">'+escapeHtml(item.platform.toUpperCase())+'</a>').join('');
+ const footer='<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:22px 24px;background:'+footerBg+';color:'+footerColor+';font:12px/1.7 Arial,sans-serif;text-align:'+footerAlign+'">'+(footerSettings.showCompany===false?'':'<strong>'+escapeHtml(input.company)+'</strong><br>')+address+(website?'<br><a href="'+escapeHtml(website)+'" style="color:'+footerColor+'">'+escapeHtml(website.replace('https://',''))+'</a>':'')+(socials?'<div style="padding-top:12px">'+socials+'</div>':'')+(unsubscribe?'<div style="padding-top:12px">'+unsubscribe+'</div>':'')+'</td></tr></table>';
  let html=applyMergeTags(rendered.html,{unsubscribe_url:input.unsubscribeUrl||'',view_in_browser_url:''},{fallback:''});
  html=html.replace(/<body([^>]*)>/i,'<body$1>'+header);
  html=html.replace(/<\/body>/i,footer+'</body>');
