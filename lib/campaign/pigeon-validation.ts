@@ -19,7 +19,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
   throw new Error('The Lit Pigeon design must contain between 1 and 40 email rows.');
  for(const row of value.body.rows){
   if(!isRecord(row)||!Array.isArray(row.columns)||row.columns.length<1||row.columns.length>6)throw new Error('An email row has an invalid column layout.');
-  if(isRecord(row.attributes)&&row.attributes.condition)throw new Error('Conditional email rows are not enabled for Charis campaigns.');
+  if(isRecord(row.attributes)&&(row.attributes.condition||row.attributes.repeat))throw new Error('Conditional and repeating email rows are not enabled for Charis campaigns.');
   if(isRecord(row.attributes)&&row.attributes.backgroundImage)assertHttps(row.attributes.backgroundImage,'Row background image');
   for(const column of row.columns){
    if(!isRecord(column)||!Array.isArray(column.blocks))throw new Error('An email column contains invalid content.');
