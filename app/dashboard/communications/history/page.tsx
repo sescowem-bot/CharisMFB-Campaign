@@ -11,6 +11,7 @@ import {renderCampaign} from '@/lib/campaigns/render';
 import {messageStatusLabel,deliverySummaryText} from '@/lib/direct/delivery-view';
 import {DirectRecipientOutcomes} from '@/components/direct-recipient-outcomes';
 import {DirectDeliveryRecoveryActions} from '@/components/direct-delivery-recovery-actions';
+import {DirectStopControls} from '@/components/direct-stop-controls';
 import {Clock3,Mail,UsersRound,RefreshCcw,Copy} from 'lucide-react';
 export const dynamic='force-dynamic';
 export default async function DirectHistory({searchParams}:{searchParams:Promise<{id?:string}>}){
@@ -50,6 +51,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
    <p className="muted">Message type: {message.purpose.replaceAll('_',' ')} · Product: {message.product.replaceAll('_',' ')}</p>
    {message.scheduled_at&&<p className="muted">Scheduled for {new Date(message.scheduled_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})} WAT</p>}
    {message.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now()&&['queued','pending_approval'].includes(message.status)&&(message.created_by===account.id||isAdmin===true)&&<CancelScheduledCampaign id={message.id}/>}
+   {canManage===true&&['queued','sending'].includes(message.status)&&<DirectStopControls messageId={message.id}/>}
    <div className="actions">{message.status==='completed'&&message.channel==='email'&&<Link className="btn secondary" href={"/dashboard/communications/new?copy="+message.id}><Copy size={15}/> Edit as new</Link>}{canManage===true&&<DirectHistoryActions id={message.id} status={message.status} archived={Boolean(message.archived_at)}/>}</div>
   </div>
   <details className="charis-delivery-preview"><summary>View message content and email preview</summary>
@@ -93,6 +95,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
      </div>
      <p className="charis-batch-footnote">{completed} of {items.length} recipients have a recorded outcome. Accepted is not the same as delivered.{lastUpdate?' Last recipient update: '+new Date(lastUpdate).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT.':''}</p>
      {pending>0&&<div className="charis-batch-action">
+      {canManage===true&&message.channel==='email'&&<DirectStopControls messageId={message.id} batchNumber={phase}/>}
       {sending>0?<p className="muted">This group has a recipient recorded as sending. Wait for its outcome or reconcile with the provider before starting another retry.</p>:
        canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} batchNumber={phase} pendingCount={pending} showReconcile={false}/>}
      </div>}
