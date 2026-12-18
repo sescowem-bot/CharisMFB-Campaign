@@ -27,6 +27,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
  if(validation.length)throw new Error('The Lit Pigeon design is invalid. Review the email blocks and try again.');
  if(!isRecord(value)||value.version!=='1.0'||!isRecord(value.body)||!Array.isArray(value.body.rows)||value.body.rows.length<1||value.body.rows.length>40)
   throw new Error('The Lit Pigeon design must contain between 1 and 40 email rows.');
+ let blockCount=0;
  for(const row of value.body.rows){
   if(!isRecord(row)||!Array.isArray(row.columns)||row.columns.length<1||row.columns.length>6)throw new Error('An email row has an invalid column layout.');
   if(isRecord(row.attributes)&&(row.attributes.condition||row.attributes.repeat))throw new Error('Conditional and repeating email rows are not enabled for Charis campaigns.');
@@ -34,6 +35,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
   for(const column of row.columns){
    if(!isRecord(column)||!Array.isArray(column.blocks))throw new Error('An email column contains invalid content.');
    for(const block of column.blocks){
+    if(++blockCount>250)throw new Error('The email design contains too many content blocks.');
     if(!isRecord(block)||!isRecord(block.values))throw new Error('An email block is invalid.');
     const values=block.values;
     if(values.condition)throw new Error('Conditional email blocks are not enabled for Charis campaigns.');
