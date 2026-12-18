@@ -47,6 +47,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   mergeTags:{tags},
   assetStorage,
   assetManager:{
+   enabled:true,
    acceptedTypes:['image/png','image/jpeg','image/webp'],
    maxFileSize:2*1024*1024,
    uploadHandler:async(file:File)=>{
@@ -70,7 +71,8 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.document=initialDocument;
    element.config=config as EditorConfig;
    element.theme='light';
-   const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';\n   element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
+   const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';
+   element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
    element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
    const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document)onChangeRef.current(detail.document);};
    element.addEventListener('pigeon:change',handleChange);
