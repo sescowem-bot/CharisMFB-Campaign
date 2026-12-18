@@ -16,10 +16,10 @@ export const maxDuration=120;
 export default async function NewCommunication({searchParams}:{searchParams:Promise<{copy?:string;mode?:string;draft?:string}>}){
  const account=await currentAccount();if(!account)redirect('/login');
  const org=account.workspace.id,db=await supabaseServer(),params=await searchParams;
+ if(!(await canSendDirect(org)))redirect('/dashboard');
  const copyId=z.uuid().safeParse(params.copy);const draftId=z.uuid().safeParse(params.draft);
  if(params.mode!=='new'&&!copyId.success&&!draftId.success)return <WorkspaceShell title="Create Campaign" subtitle="Start a new message or continue saved work"><section className="charis-campaign-entry-grid"><Link className="charis-campaign-entry-card" href="/dashboard/communications/new?mode=new"><span className="charis-campaign-entry-kicker">NEW CAMPAIGN</span><h2>Start a New Campaign</h2><p>Open a clean editor and create a separate campaign without changing existing drafts.</p><strong>Start new <span aria-hidden="true">→</span></strong></Link><Link className="charis-campaign-entry-card" href="/dashboard/communications/drafts"><span className="charis-campaign-entry-kicker">SAVED WORK</span><h2>Continue an Existing Draft</h2><p>Find a saved campaign, review its details and continue where the team left off.</p><strong>View drafts <span aria-hidden="true">→</span></strong></Link></section></WorkspaceShell>;
  const [allowed,{data:settings,error:settingsError},{data:bankWide},{data:contacts,error:contactError},{data:fieldRows},{data:groups},{data:branding},{data:allTemplates},{data:media},schedulingReady,providerReadiness]=await Promise.all([
-  canSendDirect(org),
   db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients,daily_recipient_limit,email_preflight_required').eq('organization_id',org).maybeSingle(),
   db.rpc('charis_is_bankwide',{p_org:org}),
   db.from('contacts').select('id,first_name,last_name,email,phone').eq('organization_id',org).is('archived_at',null).order('created_at',{ascending:false}).limit(35),
@@ -31,7 +31,6 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
   process.env.CHARIS_SCHEDULING_ENABLED==='true'?directWorkerIsHealthy():Promise.resolve(false),
   directEmailReadiness(org),
  ]);
- if(!allowed)redirect('/dashboard');
  let initialCampaign:{subject:string;body:string;design:import('@/lib/campaign/design').EmailDesign|null}|undefined;
  if(copyId.success){
   const {data:source}=await db.from('charis_direct_messages').select('subject,body,design,channel,status').eq('organization_id',org).eq('id',copyId.data).maybeSingle();
