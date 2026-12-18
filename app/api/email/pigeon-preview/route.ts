@@ -12,7 +12,7 @@ const requestSchema=z.object({
  company:z.string().trim().min(1).max(120).default('Charis Microfinance Bank'),
  address:z.string().max(500).default(''),
  color:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#40239a'),
- showCompanyHeader:z.boolean().default(false)
+ showCompanyHeader:z.boolean().default(false),\n footer:z.object({address:z.string().max(500).optional(),website:z.union([z.literal(''),z.string().url().startsWith('https://').max(1800)]).optional(),alignment:z.enum(['left','center','right']).optional(),backgroundColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),textColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),showCompany:z.boolean().optional(),social:z.array(z.object({platform:z.enum(['facebook','instagram','x','linkedin','youtube','tiktok']),url:z.string().url().startsWith('https://').max(1800)}).strict()).max(8).optional()}).strict().optional()
 }).strict();
 
 export async function POST(request:NextRequest){
@@ -30,7 +30,7 @@ export async function POST(request:NextRequest){
    document:parsed.data.document,subject:parsed.data.subject||'A message from {{company_name}}',
    company:parsed.data.company,address:parsed.data.address,color:parsed.data.color,
    contact:{first_name:'Ada',last_name:'Lovelace',email:'ada@example.com'},
-   testPreview:true,showCompanyHeader:parsed.data.showCompanyHeader
+   testPreview:true,showCompanyHeader:parsed.data.showCompanyHeader,footer:parsed.data.footer
   });
   return NextResponse.json(rendered,{headers:noStore});
  }catch(error){
