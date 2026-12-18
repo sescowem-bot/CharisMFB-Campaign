@@ -36,7 +36,7 @@ export const charisTemplatePresets:TemplatePreset[]=[
   {"type":"paragraph","text":"Warm regards,\nEtieno Udoh-Joseph\nTeam Lead, Customer Experience\nCharis Microfinance Bank","format":{"fontSize":15,"color":"#243047","lineHeight":1.65,"marginBottom":8}}
  ]}},
  {"id":"holiday-support-editorial-2026","name":"Holiday Service Advisory – Editorial Edition","category":"announcement","description":"A second, lighter editorial layout with clear service cards, calm spacing and a strong customer-support callout.","subject":"Important Notice: Holiday Support Hours & End of Year Service Update","design":{"version":"1","style":"modern","blocks":[
-  {"type":"shape","shape":"rule","color":"#D9C9F4","widthPercent":100},
+  {"type":"shape","shape":"rule","text":"","color":"#D9C9F4","widthPercent":100},
   {"type":"heading","text":"A Holiday Service Update","format":{"fontSize":29,"color":"#24134D","bold":true,"lineHeight":1.25,"marginBottom":14}},
   {"type":"paragraph","text":"Hello {{first_name}},","format":{"fontSize":16,"color":"#253047","marginBottom":12}},
   {"type":"paragraph","text":"Thank you for choosing Charis MFB and for being part of our year. As we approach the holiday season, here is a helpful guide to our adjusted support arrangements.","format":{"fontSize":15,"color":"#46536A","lineHeight":1.8,"marginBottom":20}},
