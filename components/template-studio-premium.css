@@ -282,3 +282,65 @@
 
 .charis-gjs-workspace.charis-gjs-no-palette>.charis-gjs-palette{display:none!important}
 .charis-gjs-workspace.charis-gjs-no-inspector>.charis-gjs-inspector{display:none!important}
+
+
+/* Lit Pigeon preview workspace */
+.lit-pigeon-workspace{margin:14px 0 30px;color:#261d40}
+.lit-pigeon-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 18px;background:#fff;border:1px solid #e6e1ee;border-radius:14px;margin-bottom:12px}
+.lit-pigeon-toolbar h2{font-size:20px;letter-spacing:-.03em;color:#28164f;margin:3px 0}
+.lit-pigeon-toolbar p{font-size:12px;color:#746d82;margin:0}
+.lit-pigeon-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lit-pigeon-toolbar-actions button{display:inline-flex;align-items:center;gap:7px}
+.lit-pigeon-note{border:1px solid #e4dcf5;background:#faf8ff;border-radius:10px;padding:11px 14px;color:#5e5572;font-size:12px;line-height:1.6;margin-bottom:12px}
+.lit-pigeon-note strong{color:#35216d}
+.lit-pigeon-canvas{height:min(78vh,960px);min-height:640px;border:1px solid #ded9e9;border-radius:14px;overflow:hidden;background:#f5f4f8;resize:vertical}
+.lit-pigeon-canvas pigeon-editor{display:block;width:100%;height:100%;min-height:620px;--pigeon-primary:#40239a;--pigeon-ring:#9b85db;--pigeon-radius:10px}
+.lit-pigeon-loading{height:620px;display:grid;place-items:center;color:#746d82;background:#f7f5fa}
+.lit-pigeon-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 3px;color:#766f83;font-size:11px}
+.lit-pigeon-footer span:last-child{display:inline-flex;align-items:center;gap:6px}
+.charis-editor-focus .app{grid-template-columns:minmax(0,1fr)!important}
+.charis-editor-focus .app>.sidebar,.charis-editor-focus .app>.nav-scrim,.charis-editor-focus .app>.nav-toggle,.charis-editor-focus .app>.main>.topbar,.charis-editor-focus .app>.main>.page>.page-head{display:none!important}
+.charis-editor-focus .app>.main{width:100%!important;min-width:0!important}
+.charis-editor-focus .app>.main>.page{width:100%!important;max-width:none!important;margin:0!important;padding:12px!important}
+.charis-editor-focus .lit-pigeon-workspace{margin:0!important}
+.charis-editor-focus .lit-pigeon-toolbar{position:sticky;top:0;z-index:20;border-radius:0 0 12px 12px}
+.charis-editor-focus .lit-pigeon-canvas{height:calc(100vh - 150px);min-height:520px}
+@media(max-width:760px){.lit-pigeon-toolbar{align-items:flex-start}.lit-pigeon-toolbar-actions{width:100%}.lit-pigeon-toolbar-actions button{flex:1;justify-content:center}.lit-pigeon-canvas{min-height:560px}.lit-pigeon-footer{display:block}.lit-pigeon-footer span{display:flex;margin:4px 0}}
+
+/* Keep editor chrome at a usable size; scroll the workspace rather than shrinking every control. */
+.lit-pigeon-canvas{overflow:auto!important;overscroll-behavior:contain}
+.lit-pigeon-canvas pigeon-editor{min-width:900px}
+.template-lit-pigeon-canvas{height:min(78vh,960px);min-height:660px}
+.direct-lit-pigeon-canvas{height:min(76vh,900px);min-height:620px}
+.charis-editor-focus .charis-editor-details,
+.charis-editor-focus .charis-merge-picker,
+.charis-editor-focus .charis-workflow-hint,
+.charis-editor-focus .charis-editor-undo-tip,
+.charis-editor-focus .visual-template-options,
+.charis-editor-focus .charis-campaign-footer-editor,
+.charis-editor-focus .charis-template-choice,
+.charis-editor-focus .charis-personalise-tools,
+.charis-editor-focus .charis-message-setup,
+.charis-editor-focus .direct-wizard-actions,
+.charis-editor-focus .charis-flow-navigation-note,
+.charis-editor-focus .charis-flow-guidance{display:none!important}
+.charis-editor-focus .template-studio-workspace,
+.charis-editor-focus .direct-composer{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.charis-editor-focus .template-studio-workspace .charis-editor-heading,
+.charis-editor-focus .direct-editor .charis-editor-commandbar{position:sticky;top:0;z-index:30;background:#fff;border:1px solid #e6e1ee;border-radius:12px;padding:12px;margin:0 0 10px}
+.charis-editor-focus .template-lit-pigeon-canvas,
+.charis-editor-focus .direct-lit-pigeon-canvas{height:calc(100vh - 120px)!important;min-height:520px!important}
+@media(max-width:900px){.lit-pigeon-canvas pigeon-editor{min-width:900px}.lit-pigeon-canvas{overflow-x:auto!important}}
+
+/* Focus mode removes the whole dashboard frame and gives the designer the viewport. */
+body.charis-premium.charis-editor-focus .app{grid-template-columns:minmax(0,1fr)!important}
+body.charis-premium.charis-editor-focus .sidebar,
+body.charis-premium.charis-editor-focus .nav-scrim,
+body.charis-premium.charis-editor-focus .nav-toggle,
+body.charis-premium.charis-editor-focus .topbar,
+body.charis-premium.charis-editor-focus .page-head{display:none!important}
+body.charis-premium.charis-editor-focus .main{grid-column:1/-1;min-width:0;width:100%}
+body.charis-premium.charis-editor-focus .page{max-width:none;width:100%;padding:12px 14px 20px}
+
+.charis-editor-commandbar{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin:0 0 12px;padding:12px 14px;background:#fff;border:1px solid #e6e1ee;border-radius:12px}
+.charis-editor-commandbar-hint{font-size:12px;color:#716b84;font-weight:600}

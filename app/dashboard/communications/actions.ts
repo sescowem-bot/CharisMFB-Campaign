@@ -7,6 +7,9 @@ import {sendDirectBatch} from '@/lib/direct/dispatch';
 import {directEmailReadiness,directWorkerIsHealthy} from '@/lib/direct/readiness';
 import {readDirectDesign,checkDirectDesign,campaignParagraphs} from '@/lib/direct/campaign-design';
 import {renderCampaign} from '@/lib/campaigns/render';
+import {renderPigeonCampaign} from '@/lib/campaigns/render-pigeon';
+import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
+import {assertApprovedPigeonImages} from '@/lib/campaign/approved-media';
 import type {EmailDesign} from '@/lib/campaign/design';
 import {mailbox} from '@/lib/email/validation';
 import {validateDirectAudience} from '@/lib/direct/recipient-validation';
@@ -73,8 +76,14 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
     const approved=new Set((media||[]).map(x=>x.public_url));
     if(mediaError||images.some(u=>!approved.has(u)))throw Error('Use images from the bank media library only.');
    }
-   // Validate the sample rendering before any recipient records are reserved.
-   renderCampaign({design,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true});
+   // Validate the active editor document before reserving any recipient records.
+   if(design.pigeonDocument!==undefined){
+    const pigeon=parseSafePigeonDocument(design.pigeonDocument);
+    await assertApprovedPigeonImages(org,pigeon);
+    await renderPigeonCampaign({document:pigeon,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true,footer:design.footer});
+   }else{
+    renderCampaign({design,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true});
+   }
   }
   if(parsed.channel==='sms'&&designInput)throw Error('Email layouts cannot be used for SMS.');
   if(finalBody.length<10||(parsed.channel==='sms'&&finalBody.length>480))

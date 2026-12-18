@@ -5,6 +5,9 @@ import {sendQueuedEmail} from '@/lib/delivery/transport';
 import type {Provider} from '@/lib/email/validation';
 import {reservePreferenceLink} from '@/lib/preferences/tokens';
 import {renderCampaign} from '@/lib/campaigns/render';
+import {renderPigeonCampaign} from '@/lib/campaigns/render-pigeon';
+import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
+import {assertApprovedPigeonImages} from '@/lib/campaign/approved-media';
 import {directEmailReadiness} from '@/lib/direct/readiness';
 import {isCharisSenderDomain,isCharisSenderEmail} from '@/lib/email/charis-sender';
 import {validateEmailAddress} from '@/lib/email/address-check';
@@ -34,6 +37,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
  const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||5),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
+ const approvedPigeonMedia=new Map<string,Promise<void>>();
  const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
@@ -95,22 +99,39 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     const preference=await reservePreferenceLink({org:row.organization_id,contact:row.contact_id,email:row.recipient_email});
     const preferenceFooter=`<p style="font-size:12px;color:#64748b"><a href="${escapeHtml(preference)}" style="color:#40239a">Unsubscribe from customer updates</a></p>`;
     const textBody=escapeHtml(m.body).replace(/\r?\n/g,'<br/>');
-    const {data:brand,error:brandError}=await db.from('organization_branding').select('display_name,postal_address,primary_color,email_header_enabled').eq('organization_id',row.organization_id).maybeSingle();
+    const {data:brandRecord,error:brandError}=await db.from('organization_branding').select('display_name,postal_address,primary_color,email_header_enabled').eq('organization_id',row.organization_id).maybeSingle();
     if(brandError)throw Error('bank_branding_unavailable');
+    const brand=brandRecord||{display_name:null,postal_address:'',primary_color:'#40239a',email_header_enabled:false};
     const companyName=brand?.display_name||'Charis Microfinance Bank';
-    const header=brand?.email_header_enabled===true?`<h2 style="color:#41259a;margin-top:0">${escapeHtml(companyName)}</h2>`:'';
+    const header=brand.email_header_enabled===true?`<h2 style="color:#41259a;margin-top:0">${escapeHtml(companyName)}</h2>`:'';
     let html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;padding:28px;font-family:Arial,sans-serif"><main style="max-width:640px;margin:auto;background:white;border:1px solid #e4e8f2;padding:28px">${header}<div style="font-size:15px;line-height:1.7;color:#243047">${textBody}</div><hr style="border:0;border-top:1px solid #e5e7eb;margin-top:30px"><p style="font-size:12px;color:#64748b">This is an official bank service communication. Do not share your PIN, password or OTP by email.</p>${preferenceFooter}</main></body></html>`;
     let renderedSubject=m.subject;
     if(m.design){
-     if(!brand)throw Error('bank_branding_unavailable');
-     const rendered=renderCampaign({
-      design:m.design,subject:m.subject,company:companyName,
-      address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
-      contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
-      unsubscribeUrl:preference,
-      preferenceLabel:'Unsubscribe from customer updates'
-     });
-     html=rendered.html;renderedSubject=rendered.subject;
+     if(typeof m.design==='object'&&!Array.isArray(m.design)&&'pigeonDocument' in m.design&&(m.design as {pigeonDocument?:unknown}).pigeonDocument!==undefined){
+      const pigeon=parseSafePigeonDocument((m.design as {pigeonDocument:unknown}).pigeonDocument);
+      const mediaKey=row.organization_id+':'+m.id;
+      let mediaCheck=approvedPigeonMedia.get(mediaKey);
+      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}
+      await mediaCheck;
+      const rendered=await renderPigeonCampaign({
+       document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
+       color:brand.primary_color||'#40239a',
+       contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
+       unsubscribeUrl:preference,preferenceLabel:'Unsubscribe from customer updates',
+       showCompanyHeader:brand.email_header_enabled===true,
+       footer:(m.design as {footer?:import('@/lib/campaign/design').EmailFooter}).footer
+      });
+      html=rendered.html;renderedSubject=rendered.subject;
+     }else{
+      const rendered=renderCampaign({
+       design:m.design,subject:m.subject,company:companyName,
+       address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
+       contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
+       unsubscribeUrl:preference,
+       preferenceLabel:'Unsubscribe from customer updates'
+      });
+      html=rendered.html;renderedSubject=rendered.subject;
+     }
     }
     let routeFailureReason='email_sender_not_ready';
     for(const pref of prefs){

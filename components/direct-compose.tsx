@@ -1,11 +1,13 @@
 'use client';
 import {useActionState,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {Check,MessageSquareText,UsersRound,Eye,ArrowRight,ArrowLeft,Info,ClipboardCheck,Undo2,Redo2,Mail,Smartphone} from 'lucide-react';
 import './direct-campaign-wizard.css';
 import {createDirectMessage} from '@/app/dashboard/communications/actions';
-import {designSchema,resolveBrandLinks,type EmailBlock,type EmailDesign} from '@/lib/campaign/design';
+import {designSchema,resolveBrandLinks,type EmailDesign} from '@/lib/campaign/design';
+import {legacyDesignToPigeon} from '@/lib/campaign/pigeon-adapter';
+import {LitPigeonCanvas} from '@/components/lit-pigeon-editor';
+import {createDefaultDocument,type PigeonDocument} from '@lit-pigeon/core';
 import {renderDirectEmailPreview} from '@/lib/direct/preview';
 import {DirectEmailPreview} from '@/components/direct-email-preview';
 import {campaignParagraphs,checkDirectDesign} from '@/lib/direct/campaign-design';
@@ -14,7 +16,6 @@ import {makeSimpleEmailDesign,simpleEmailStyles,type SimpleEmailStyle} from '@/l
 import {DirectCampaignReceipt} from '@/components/direct-campaign-receipt';
 import {ContactImportWizard} from '@/components/contact-import-wizard';
 import {campaignDraftKey,readCampaignDraft,storeCampaignDraft,discardCampaignDraft,type CampaignDraft} from '@/lib/direct/browser-draft';
-const GrapesEmailEditor=dynamic(()=>import('@/components/grapes-email-editor').then(m=>m.GrapesEmailEditor),{ssr:false,loading:()=> <p className="muted" role="status">Opening visual email editor…</p>});
 
 type Contact={id:string;first_name:string|null;last_name:string|null;email:string|null;phone:string|null;attributes?:Record<string,string>|null};
 type Group={id:string;name:string};
@@ -61,6 +62,27 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [query,setQuery]=useState('');const [body,setBody]=useState('');const [subject,setSubject]=useState('');
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
+ const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
+ const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
+ const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
+ const lastPigeonDoc=useRef<PigeonDocument|null>(null);
+ const [focusMode,setFocusMode]=useState(false);
+ useEffect(()=>{document.body.classList.toggle('charis-editor-focus',focusMode);return()=>document.body.classList.remove('charis-editor-focus');},[focusMode]);
+ useEffect(()=>{
+  if(!design){lastPigeonDoc.current=null;return;}
+  const stored=design.pigeonDocument;
+  if(stored&&typeof stored==='object'&&stored===lastPigeonDoc.current)return;
+  const next=legacyDesignToPigeon(design,'Charis campaign email');
+  const storedIsValid=Boolean(stored&&typeof stored==='object'&&JSON.stringify(stored)===JSON.stringify(next));
+  lastPigeonDoc.current=(storedIsValid?stored:next) as PigeonDocument;
+  setPigeonInitialDoc(next);setPigeonDoc(next);setPigeonEditorKey(v=>v+1);
+  if(!storedIsValid)setDesign({...design,pigeonDocument:next});
+ },[design]);
+ function handlePigeonChange(next:PigeonDocument){
+  if(JSON.stringify(next)===JSON.stringify(pigeonDoc))return;
+  lastPigeonDoc.current=next;setPigeonDoc(next);
+  setDesign(current=>current?{...current,pigeonDocument:next}:current);
+ }
  const [templateId,setTemplateId]=useState('');
  const [simpleStyle,setSimpleStyle]=useState<SimpleEmailStyle>('classic');
  const [simpleGreeting,setSimpleGreeting]=useState('Hello {{first_name}},');
@@ -69,7 +91,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const lastDraft=useRef<DraftSnapshot>({subject:'',body:'',design:null,templateId:'',simpleStyle:'classic',simpleGreeting:'Hello {{first_name}},'});
  const [historyCounts,setHistoryCounts]=useState({undo:0,redo:0});
 
- const [editorMode,setEditorMode]=useState<'visual'|'sections'>('visual');
+ 
  // Changes in the subject, message and visual design share one reversible history.
  // Delivery, recipient selection and approval are deliberately never undone.
  useEffect(()=>{
@@ -297,10 +319,33 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   catch(e){return e instanceof Error?e.message:'Check the email design.';}
  },[effectiveDesign,design,body,brand.website,subject,channel]);
  const sampleContact=audience==='selected'?chosen.map(id=>selectedDetails[id]).find(Boolean):undefined;
- const preview=useMemo(()=>{
-  if(step<2||channel!=='email')return {html:'',subject,error:'',sampleName:'Sample customer'};
-  if(designError)return {html:'',subject,error:designError,sampleName:'Sample customer'};
-  return renderDirectEmailPreview({design:effectiveDesign,subject,body,brand,contact:sampleContact,customFields});
+ const [preview,setPreview]=useState<ReturnType<typeof renderDirectEmailPreview>>({html:'',subject:'',error:'',sampleName:'Sample customer'});
+ useEffect(()=>{
+  if(step<2||channel!=='email'){setPreview({html:'',subject,error:'',sampleName:'Sample customer'});return;}
+  if(designError){setPreview({html:'',subject,error:designError,sampleName:'Sample customer'});return;}
+  let active=true;
+  const sampleName=[sampleContact?.first_name,sampleContact?.last_name].filter(Boolean).join(' ')||'Sample customer';
+  async function buildPreview(){
+   if(effectiveDesign?.pigeonDocument!==undefined){
+    setPreview({html:'',subject,error:'',sampleName});
+    try{
+     const rawAttributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
+     const attributes=Object.fromEntries(Object.entries(rawAttributes).map(([key,value])=>[key,String(value??'')]));
+     const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,
+      contact:{first_name:sampleContact?.first_name||'Ada',last_name:sampleContact?.last_name||'Lovelace',email:sampleContact?.email||'ada@example.com',attributes}
+     })});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok||typeof result.html!=='string')throw new Error(result.error||'Unable to render the Lit Pigeon email.');
+     if(active)setPreview({html:result.html,subject:result.subject||subject,error:'',sampleName});
+    }catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render the Lit Pigeon email.',sampleName});}
+   }else if(effectiveDesign){
+    try{const result=renderDirectEmailPreview({design:effectiveDesign,subject,body,brand,contact:sampleContact,customFields});if(active)setPreview(result);}
+    catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render email preview.',sampleName});}
+   }
+  }
+  void buildPreview();
+  return ()=>{active=false;};
  },[step,channel,effectiveDesign,subject,body,brand,designError,sampleContact,customFields]);
  const messageReady=subject.trim().length>=3&&subject.trim().length<=180&&composedBody.trim().length>=10&&(channel!=='sms'||composedBody.trim().length<=480)&&!designError;
  const recipientsReady=audience==='selected'?chosen.length>0:audience==='list'?Boolean(groupId):canBulk;
@@ -339,32 +384,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(channel!=='email')return;
   const token='{{'+variable+'}}';
   if(target==='subject'){setSubject(old=>(old+' '+token).trim().slice(0,180));return;}
-  if(!design){setBody(old=>(old+' '+token).trim().slice(0,20000));return;}
-  const index=design.blocks.findIndex(b=>b.type==='paragraph');
-  if(index<0){
-   if(design.blocks.length>=30)return;
-   setDesign(d=>d?{...d,blocks:[...d.blocks,{type:'paragraph',text:token}]}:d);
-  }else setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index&&b.type==='paragraph'
-   ?{...b,text:(b.text+' '+token).trim().slice(0,20000)}:b)}:d);
+  if(!design)setBody(old=>(old+' '+token).trim().slice(0,20000));
  }
- function updateBlock(index:number,update:Partial<EmailBlock>){
-  setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index?{...b,...update} as EmailBlock:b)}:d);
- }
- function moveBlock(index:number,offset:number){
-  setDesign(d=>{if(!d)return d;const items=[...d.blocks],target=index+offset;
-   if(target<0||target>=items.length)return d;
-   [items[index],items[target]]=[items[target],items[index]];
-   return {...d,blocks:items};});
- }
- function updateFooter(patch:Partial<NonNullable<EmailDesign['footer']>>){setDesign(d=>{const base=d??effectiveDesign;if(!base)return d;return {...base,footer:{...base.footer,...patch}};});}
- function addBlock(type:'heading'|'paragraph'|'divider'|'button'){
-  setDesign(d=>{if(!d||d.blocks.length>=30)return d;
-   const newBlock:EmailBlock=type==='heading'?{type:'heading',text:'New heading'}:
-    type==='paragraph'?{type:'paragraph',text:'Write your message here.'}:
-    type==='divider'?{type:'divider',text:''}:
-    {type:'button',text:'Visit Charis',url:brand.website};
-   return {...d,blocks:[...d.blocks,newBlock]};});
- }
+ function updateFooter(update:Partial<NonNullable<EmailDesign['footer']>>){setDesign(current=>current?{...current,footer:{...current.footer,...update}}:current);}
  return <form action={submit} className="admin-form direct-composer direct-wizard charis-campaign-flow" style={{maxWidth:'none'}}
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
@@ -434,7 +456,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
       {fieldChoices.map(f=><option key={f.key} value={f.key}>{f.label}</option>)}
      </select></label>
      <button type="button" className="btn secondary" onClick={()=>insertDetail('subject')}>Insert in subject</button>
-     <button type="button" className="btn secondary" onClick={()=>insertDetail('message')}>Insert in message</button>
+     {design?<span className="muted">Use the Tag tool inside the Lit Pigeon editor to insert this detail in the message.</span>:<button type="button" className="btn secondary" onClick={()=>insertDetail('message')}>Insert in message</button>}
     </div>
    </div>}
    {channel==='email'&&!design&&<section className="charis-simple-email-options" aria-label="Simple email appearance">
@@ -447,26 +469,19 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    </section>}
    {!design||channel==='sms'?<label>Message<textarea rows={6} maxLength={channel==='sms'?480:20000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a clear message. Never request a PIN, password or OTP."/><small className="muted charis-message-counter">{channel==='sms'?`${body.length}/480 characters`:`${body.length.toLocaleString()}/20,000 characters used`}</small></label>:
     <div className="direct-editor">
-     <div className="charis-editor-commandbar" role="toolbar" aria-label="Email editor actions">
+     <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
       <div className="charis-editor-history-tools">
-       <button type="button" className="btn secondary" onClick={undoDraft} disabled={!historyCounts.undo} title="Undo last message or design change"><Undo2 size={16}/> Undo</button>
-       <button type="button" className="btn secondary" onClick={redoDraft} disabled={!historyCounts.redo} title="Redo message or design change"><Redo2 size={16}/> Redo</button>
+       <button type="button" className="btn secondary" onClick={undoDraft} disabled={!historyCounts.undo} title="Undo last campaign change"><Undo2 size={16}/> Undo</button>
+       <button type="button" className="btn secondary" onClick={redoDraft} disabled={!historyCounts.redo} title="Redo campaign change"><Redo2 size={16}/> Redo</button>
       </div>
-      <span className="charis-editor-commandbar-hint">Editing email design · changes save to this draft</span>
-      <div className="charis-editor-mode-actions" role="group" aria-label="Email editing mode">
-       <button type="button" className="btn secondary" aria-pressed={editorMode==='visual'} onClick={()=>setEditorMode('visual')}>Visual editor</button>
-       <button type="button" className="btn secondary" aria-pressed={editorMode==='sections'} onClick={()=>setEditorMode('sections')}>Detailed sections</button>
-      </div>
+      <span className="charis-editor-commandbar-hint">Lit Pigeon · campaign design is saved with this draft</span>
+      <button type="button" className="btn secondary" onClick={()=>setFocusMode(v=>!v)}>{focusMode?'Exit focus mode':'Focus mode'}</button>
      </div>
-     {editorMode==='visual'?<GrapesEmailEditor design={design} onChange={setDesign} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/>:
-     <><h3>Email sections</h3>{design.blocks.map((block,index)=><div key={index} className="direct-block-editor"><div className="direct-block-top"><strong>{block.type==='shape'?'Accent':block.type}</strong><span><button type="button" onClick={()=>moveBlock(index,-1)} disabled={index===0} aria-label="Move section up">↑</button><button type="button" onClick={()=>moveBlock(index,1)} disabled={index===design.blocks.length-1} aria-label="Move section down">↓</button><button type="button" disabled={design.blocks.length===1} onClick={()=>setDesign(d=>d?{...d,blocks:d.blocks.filter((_,i)=>i!==index)}:d)} aria-label="Remove section">×</button></span></div>
-     {['heading','paragraph','shape'].includes(block.type)&&<textarea aria-label={`Section ${index+1} text`} rows={block.type==='paragraph'?4:2} value={block.text} onChange={e=>updateBlock(index,{text:e.target.value})} maxLength={block.type==='shape'?200:undefined}/>}
-     {block.type==='button'&&<><label>Button label<input value={block.text} maxLength={200} onChange={e=>updateBlock(index,{text:e.target.value})}/></label><label>Button destination<input type="url" value={block.url} onChange={e=>updateBlock(index,{url:e.target.value} as Partial<EmailBlock>)}/></label></>}
-     {block.type==='image'&&<small className="muted">Bank-approved image · {block.text}</small>}
-    </div>)}
-     <div className="actions"><button type="button" className="btn secondary" onClick={()=>addBlock('paragraph')}>+ Paragraph</button><button type="button" className="btn secondary" onClick={()=>addBlock('heading')}>+ Heading</button>{Boolean(brand.website)&&<button type="button" className="btn secondary" onClick={()=>addBlock('button')}>+ Button</button>}<button type="button" className="btn secondary" onClick={()=>addBlock('divider')}>+ Divider</button></div>
-     </>}
-     {designError&&<p role="alert" className="feedback-error">{designError}</p>}<p className="muted">Full email preview is available in step 3. No email is sent while editing.</p>
+     <div className="lit-pigeon-canvas direct-lit-pigeon-canvas">
+      <LitPigeonCanvas org={organizationId} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={customFields} fallbackAssets={assets} primaryColor={brand.color} onChange={handlePigeonChange}/>
+     </div>
+     {designError&&<p role="alert" className="feedback-error">{designError}</p>}
+     <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
     </div>}
    {channel==='email'&&<section className="charis-campaign-footer-editor" aria-label="Campaign footer and social links">
     <h3>Email footer & social links</h3><p>These details apply to this campaign only. They will not change the bank’s saved brand settings.</p>

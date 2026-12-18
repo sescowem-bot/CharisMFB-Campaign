@@ -1,4 +1,5 @@
 import {redirect} from 'next/navigation';
+import Link from 'next/link';
 import {companyAccess} from '@/lib/campaign/access';
 import {WorkspaceShell} from '@/components/workspace-shell';
 import {TemplateGallery} from '@/components/template-gallery';
@@ -20,7 +21,7 @@ export default async function Templates({searchParams}:{searchParams:Promise<{or
   const parsed=designSchema.safeParse(t.design);
   return parsed.success?[{id:t.id,name:t.name,description:t.description||'',category:t.category,subject:t.subject,status:t.status,design:parsed.data,owned:t.organization_id===org,updatedAt:t.updated_at}]:[];
  });
- return <WorkspaceShell org={org} title="Email Template Library">
+ return <WorkspaceShell org={org} title="Email Template Library" actions={<Link className="btn secondary" href={`/dashboard/templates/lit-pigeon-preview?org=${org}`}>Preview Lit Pigeon editor</Link>}>
   {error&&<p role="alert" className="feedback-error">The template library could not be loaded. Please try again.</p>}
   <TemplateGallery saved={templates} presets={charisTemplatePresets} canEdit={canEdit}/>
  </WorkspaceShell>;
