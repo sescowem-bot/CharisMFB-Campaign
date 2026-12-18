@@ -4,6 +4,8 @@ import {currentAccount} from '@/lib/auth/account';
 import {canSendDirect} from '@/lib/auth/direct-send-access';
 import {supabaseServer} from '@/lib/supabase/server';
 import {designSchema} from '@/lib/campaign/design';
+import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
+import {assertApprovedPigeonImages} from '@/lib/campaign/approved-media';
 
 export const dynamic='force-dynamic';
 const noStore={'Cache-Control':'no-store, max-age=0'};
@@ -41,6 +43,10 @@ export async function POST(request:NextRequest){
  const parsed=payloadSchema.safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:'Check the saved message details and try again.'},{status:400,headers:noStore});
  const d=parsed.data,db=await supabaseServer();
+ if(d.design?.pigeonDocument!==undefined){
+  try{const pigeon=parseSafePigeonDocument(d.design.pigeonDocument);await assertApprovedPigeonImages(ctx.account.workspace.id,pigeon);}
+  catch(error){return NextResponse.json({error:error instanceof Error?error.message:'The Lit Pigeon design is invalid.'},{status:400,headers:noStore});}
+ }
  const {data,error}=await db.rpc('charis_shared_campaign_draft_save',{
   p_org:ctx.account.workspace.id,p_id:d.id||null,p_subject:d.subject,p_body:d.body,p_design:d.design,
   p_channel:d.channel,p_purpose:d.purpose,p_product:d.product,p_audience:d.audience,
