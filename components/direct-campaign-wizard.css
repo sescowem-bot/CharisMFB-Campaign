@@ -135,3 +135,20 @@
 .charis-brand-header-toggle{display:flex!important;align-items:center;gap:10px;font-weight:650}
 .charis-brand-header-toggle input{width:17px;height:17px;flex:0 0 auto}
 @media(max-width:520px){.charis-shared-draft-actions{flex-direction:column;align-items:stretch}.charis-shared-draft-actions select,.charis-shared-draft-actions button{width:100%;max-width:none}}
+
+/* Brand-aligned campaign composer finish. */
+.direct-wizard.charis-campaign-flow{border-color:#dfe7f2;border-radius:18px;box-shadow:0 14px 40px #102b4e0c}
+.charis-flow-intro h2,.charis-flow-panel-heading h3{color:#102b4e}
+.charis-flow-eyebrow{color:#2459cf}
+.direct-wizard .direct-simple-steps.charis-flow-steps span.current{border-color:#356df3;background:#edf3ff;color:#153f93;box-shadow:inset 0 0 0 1px #c8d9ff}
+.direct-wizard .direct-simple-steps.charis-flow-steps span.current .charis-flow-step-number{background:#356df3;color:#fff}
+.charis-wizard-progress li.current{background:#edf3ff;border-color:#7da2fa;color:#1748a4;box-shadow:inset 0 0 0 1px #d5e2ff}
+.charis-wizard-progress li.current .charis-wizard-progress-number{background:#356df3;color:#fff}
+.charis-flow-panel-icon{background:#edf3ff;border-color:#d9e5ff;color:#2459cf}
+.charis-flow-recipient-chip{color:#1748a4;background:#edf3ff;border-color:#d5e2ff}
+.charis-flow-guidance{border-color:#dce7f7;background:#f5f8fe;color:#4c607b}
+.charis-flow-guidance svg{color:#2459cf}
+.direct-wizard.charis-campaign-flow .direct-wizard-actions{border-color:#e4ebf4}
+.direct-wizard.charis-campaign-flow .btn{border-radius:10px;min-height:44px}
+.direct-wizard.charis-campaign-flow button:focus-visible,.direct-wizard.charis-campaign-flow a:focus-visible{outline:3px solid #356df355;outline-offset:3px}
+@media(prefers-reduced-motion:reduce){.direct-wizard.charis-campaign-flow *{scroll-behavior:auto!important}}
