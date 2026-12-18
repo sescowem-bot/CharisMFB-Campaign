@@ -476,7 +476,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
       <button type="button" className="btn secondary" onClick={()=>setFocusMode(v=>!v)}>{focusMode?'Exit focus mode':'Focus mode'}</button>
      </div>
      <div className="lit-pigeon-canvas direct-lit-pigeon-canvas">
-      <LitPigeonCanvas org={organizationId} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={customFields} fallbackAssets={assets} onChange={handlePigeonChange}/>
+      <LitPigeonCanvas org={organizationId} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={customFields} fallbackAssets={assets} primaryColor={brand.color} onChange={handlePigeonChange}/>
      </div>
      {designError&&<p role="alert" className="feedback-error">{designError}</p>}
      <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
