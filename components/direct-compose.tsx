@@ -253,7 +253,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
   if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
-  sharedDraftIdRef.current=null;setSharedDraftId(null);lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
+  sharedDraftIdRef.current=null;lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
   setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');setDesign(null);setTemplateId('');
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
