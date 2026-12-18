@@ -7,6 +7,7 @@ export function SharedCampaignDrafts({initialDrafts}:{initialDrafts:Draft[]}){
  const [drafts,setDrafts]=useState(initialDrafts);
  const [query,setQuery]=useState('');
  const [channel,setChannel]=useState<'all'|'email'|'sms'>('all');
+ const [sort,setSort]=useState<'newest'|'oldest'|'name'>('newest');
  const [editing,setEditing]=useState<string|null>(null);
  const [names,setNames]=useState<Record<string,string>>({});
  const [busy,setBusy]=useState<string|null>(null);
@@ -14,7 +15,7 @@ export function SharedCampaignDrafts({initialDrafts}:{initialDrafts:Draft[]}){
  const filtered=useMemo(()=>drafts.filter(d=>{
   const label=d.draft_name||d.subject||'Untitled campaign';
   return (channel==='all'||d.channel===channel)&&(!query.trim()||label.toLowerCase().includes(query.trim().toLowerCase())||(d.subject||'').toLowerCase().includes(query.trim().toLowerCase()));
- }),[drafts,query,channel]);
+ }).sort((a,b)=>sort==='name'?(a.draft_name||a.subject||'').localeCompare(b.draft_name||b.subject||''):sort==='oldest'?a.updated_at.localeCompare(b.updated_at):b.updated_at.localeCompare(a.updated_at)),[drafts,query,channel,sort]);
  async function rename(d:Draft){
   const name=(names[d.id]??d.draft_name??d.subject??'').trim();
   if(!name){setNotice('Enter a name for this draft.');return;}
@@ -36,6 +37,7 @@ export function SharedCampaignDrafts({initialDrafts}:{initialDrafts:Draft[]}){
   <div className="charis-drafts-toolbar">
    <label className="charis-drafts-search"><Search size={17}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder="Search drafts" aria-label="Search drafts"/></label>
    <select aria-label="Filter by channel" value={channel} onChange={e=>setChannel(e.target.value as typeof channel)}><option value="all">All channels</option><option value="email">Email</option><option value="sms">SMS</option></select>
+   <select aria-label="Sort drafts" value={sort} onChange={e=>setSort(e.target.value as typeof sort)}><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="name">Name A–Z</option></select>
   </div>
   <p className="muted" role="status" aria-live="polite">{notice||filtered.length+' saved campaign'+(filtered.length===1?'':'s')}</p>
   {!filtered.length?<div className="charis-drafts-empty"><FileText size={28}/><h2>{drafts.length?'No matching drafts':'No saved drafts yet'}</h2><p>{drafts.length?'Try another search or channel filter.':'Your saved campaigns will appear here. Saving a draft never sends it.'}</p><Link className="btn" href="/dashboard/communications/new">Create Campaign</Link></div>:
