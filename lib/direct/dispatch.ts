@@ -98,7 +98,8 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     // Bank-mandated account/security notifications belong to a separate event workflow.
     const preference=await reservePreferenceLink({org:row.organization_id,contact:row.contact_id,email:row.recipient_email});
     const preferenceFooter=`<p style="font-size:12px;color:#64748b"><a href="${escapeHtml(preference)}" style="color:#40239a">Unsubscribe from customer updates</a></p>`;
-    const textBody=escapeHtml(m.body).replace(/\r?\n/g,'<br/>');
+    const textBody=escapeHtml(m.body).replace(/\r?
+/g,'<br/>');
     const {data:brand,error:brandError}=await db.from('organization_branding').select('display_name,postal_address,primary_color,email_header_enabled').eq('organization_id',row.organization_id).maybeSingle();
     if(brandError)throw Error('bank_branding_unavailable');
     const companyName=brand?.display_name||'Charis Microfinance Bank';
@@ -110,7 +111,8 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
       const pigeon=parseSafePigeonDocument((m.design as {pigeonDocument:unknown}).pigeonDocument);
       const mediaKey=row.organization_id+':'+m.id;
       let mediaCheck=approvedPigeonMedia.get(mediaKey);
-      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}\n      await mediaCheck;
+      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}
+      await mediaCheck;
       const rendered=await renderPigeonCampaign({
        document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
        color:brand.primary_color||'#40239a',
