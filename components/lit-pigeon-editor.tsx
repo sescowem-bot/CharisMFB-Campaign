@@ -8,7 +8,7 @@ import './template-studio-premium.css';
 const EMPTY_FIELDS:string[]=[];
 const EMPTY_ASSETS:{id:string;file_name:string;public_url:string}[]=[];
 
-export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];onChange:(document:PigeonDocument)=>void}){
+export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,primaryColor='#40239a',onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];primaryColor?:string;onChange:(document:PigeonDocument)=>void}){
  const hostRef=useRef<HTMLDivElement>(null);
  const onChangeRef=useRef(onChange);
  useEffect(()=>{onChangeRef.current=onChange;},[onChange]);
@@ -70,7 +70,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.document=initialDocument;
    element.config=config as EditorConfig;
    element.theme='light';
-   element.themeOverrides={'--pigeon-primary':'#40239a','--pigeon-ring':'#9b85db'};
+   const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';\n   element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
    element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
    const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document)onChangeRef.current(detail.document);};
    element.addEventListener('pigeon:change',handleChange);
@@ -79,6 +79,6 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   }).catch(()=>{if(!disposed&&hostRef.current)hostRef.current.textContent='The email designer could not be loaded. Refresh the page and try again.';});
   let cleanup=()=>{};
   return ()=>{disposed=true;cleanup();};
- },[initialDocument,config,editorKey]);
+ },[initialDocument,config,editorKey,primaryColor]);
  return <div ref={hostRef} className="lit-pigeon-host" style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}} role="region" aria-label="Lit Pigeon email designer"/>;
 }
