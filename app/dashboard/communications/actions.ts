@@ -80,7 +80,7 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
    if(design.pigeonDocument!==undefined){
     const pigeon=parseSafePigeonDocument(design.pigeonDocument);
     await assertApprovedPigeonImages(org,pigeon);
-    await renderPigeonCampaign({document:pigeon,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true});
+    await renderPigeonCampaign({document:pigeon,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true,footer:design.footer});
    }else{
     renderCampaign({design,subject:parsed.subject,company:brand.display_name||'Charis Microfinance Bank',address:brand.postal_address||'',color:brand.primary_color||'#40239a',contact:{first_name:'Customer',last_name:'Example'},testPreview:true});
    }
