@@ -6,7 +6,10 @@ import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocu
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
 import './template-studio-premium.css';
 
-const EMPTY_FIELDS:string[]=[];\nconst EMPTY_ASSETS:{id:string;file_name:string;public_url:string}[]=[];\n\nconst PigeonEditor=dynamic(()=>import('@lit-pigeon/react').then(module=>module.PigeonEditor),{
+const EMPTY_FIELDS:string[]=[];
+const EMPTY_ASSETS:{id:string;file_name:string;public_url:string}[]=[];
+
+const PigeonEditor=dynamic(()=>import('@lit-pigeon/react').then(module=>module.PigeonEditor),{
  ssr:false,
  loading:()=> <div className="lit-pigeon-loading" role="status">Loading the email designer…</div>
 });
