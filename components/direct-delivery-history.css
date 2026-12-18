@@ -61,3 +61,27 @@
 .charis-batch-action .charis-delivery-recovery{margin:0}
 @media(max-width:850px){.charis-batch-counts{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:520px){.charis-batch-counts{grid-template-columns:repeat(2,minmax(0,1fr))}.charis-batch-card{padding:12px}}
+
+/* Charis brand refinement: crisp navy + electric blue, stronger hierarchy and touch targets. */
+.charis-history-metrics>div{border-color:#e3eaf4;border-radius:15px;box-shadow:0 5px 18px #102b4e08;transition:transform .16s ease,box-shadow .16s ease}
+.charis-history-metrics>div:hover{transform:translateY(-2px);box-shadow:0 10px 26px #102b4e12}
+.charis-history-metrics span{color:#536983}
+.charis-history-metrics strong,.charis-delivery-kpis strong,.charis-batch-counts strong{color:#102b4e}
+.charis-history-search:focus-within,.charis-history-filter select:focus-visible{outline:3px solid #356df333;border-color:#356df3}
+.charis-history-table tbody tr:hover{background:#f7faff}
+.charis-history-open{color:#2459cf}
+.charis-history-open:hover{text-decoration:underline}
+.charis-history-open:focus-visible,.charis-history-empty button:focus-visible{outline:3px solid #356df355;outline-offset:3px}
+.charis-delivery-top{border-color:#dce6f3;background:linear-gradient(110deg,#fff,#f6f9ff)}
+.charis-delivery-top h2,.charis-batch-list>h3,.charis-batch-heading h4{color:#102b4e}
+.charis-delivery-subject{border-color:#e4ebf5;color:#344b68}
+.charis-delivery-preview summary{color:#2459cf}
+.charis-delivery-explain{border-color:#dce7f7;background:#f5f8fe;color:#4c607b}
+.charis-batch-card{border-color:#e0e8f2;border-radius:15px;box-shadow:0 4px 16px #102b4e07}
+.charis-batch-counts>div{border-color:#e5ebf3;background:#fbfcfe}
+.charis-history-status{border:1px solid transparent}
+.charis-history-status-pending{background:#fff7e7;color:#8c5d13;border-color:#f3dfb6}
+.charis-history-status-done{background:#edf8f0;color:#286b43;border-color:#d6eadc}
+.charis-history-status-review{background:#fff1ef;color:#9a3d32;border-color:#f1d7d2}
+.charis-delivery-kpis>div{border-color:#e2eaf4;box-shadow:0 4px 14px #102b4e06}
+@media(prefers-reduced-motion:reduce){.charis-history-metrics>div{transition:none}.charis-history-metrics>div:hover{transform:none}}
