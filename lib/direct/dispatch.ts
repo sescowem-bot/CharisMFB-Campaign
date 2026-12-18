@@ -5,6 +5,9 @@ import {sendQueuedEmail} from '@/lib/delivery/transport';
 import type {Provider} from '@/lib/email/validation';
 import {reservePreferenceLink} from '@/lib/preferences/tokens';
 import {renderCampaign} from '@/lib/campaigns/render';
+import {renderPigeonCampaign} from '@/lib/campaigns/render-pigeon';
+import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
+import {assertApprovedPigeonImages} from '@/lib/campaign/approved-media';
 import {directEmailReadiness} from '@/lib/direct/readiness';
 import {isCharisSenderDomain,isCharisSenderEmail} from '@/lib/email/charis-sender';
 import {validateEmailAddress} from '@/lib/email/address-check';
@@ -102,15 +105,27 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     let html=`<!doctype html><html><body style="margin:0;background:#f5f6fa;padding:28px;font-family:Arial,sans-serif"><main style="max-width:640px;margin:auto;background:white;border:1px solid #e4e8f2;padding:28px">${header}<div style="font-size:15px;line-height:1.7;color:#243047">${textBody}</div><hr style="border:0;border-top:1px solid #e5e7eb;margin-top:30px"><p style="font-size:12px;color:#64748b">This is an official bank service communication. Do not share your PIN, password or OTP by email.</p>${preferenceFooter}</main></body></html>`;
     let renderedSubject=m.subject;
     if(m.design){
-     if(!brand)throw Error('bank_branding_unavailable');
-     const rendered=renderCampaign({
-      design:m.design,subject:m.subject,company:companyName,
-      address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
-      contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
-      unsubscribeUrl:preference,
-      preferenceLabel:'Unsubscribe from customer updates'
-     });
-     html=rendered.html;renderedSubject=rendered.subject;
+     if(typeof m.design==='object'&&!Array.isArray(m.design)&&'pigeonDocument' in m.design&&(m.design as {pigeonDocument?:unknown}).pigeonDocument!==undefined){
+      const pigeon=parseSafePigeonDocument((m.design as {pigeonDocument:unknown}).pigeonDocument);
+      await assertApprovedPigeonImages(row.organization_id,pigeon);
+      const rendered=await renderPigeonCampaign({
+       document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
+       color:brand.primary_color||'#40239a',
+       contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
+       unsubscribeUrl:preference,preferenceLabel:'Unsubscribe from customer updates',
+       showCompanyHeader:brand.email_header_enabled===true
+      });
+      html=rendered.html;renderedSubject=rendered.subject;
+     }else{
+      const rendered=renderCampaign({
+       design:m.design,subject:m.subject,company:companyName,
+       address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
+       contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
+       unsubscribeUrl:preference,
+       preferenceLabel:'Unsubscribe from customer updates'
+      });
+      html=rendered.html;renderedSubject=rendered.subject;
+     }
     }
     let routeFailureReason='email_sender_not_ready';
     for(const pref of prefs){
