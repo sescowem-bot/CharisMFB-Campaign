@@ -10,7 +10,7 @@ function assertSafeRichText(content:string):void{
  if(/<!--|\son[a-z]+\s*=|\bsrc\s*=|javascript:|vbscript:|data:text\/html|expression\s*\(|url\s*\(|@import|behavior\s*:/i.test(content))
   throw new Error('The email text contains unsafe markup or styling.');
  for(const match of content.matchAll(/style\s*=\s*["']([^"']*)["']/gi)){
-  if(/url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:/i.test(match[1]))throw new Error('The email text contains unsafe styling.');
+  if(/url\s*\(|expression\s*\(|javascript:|@import|behavior\s*:|position\s*:|z-index\s*:|display\s*:\s*none|visibility\s*:\s*hidden|pointer-events\s*:|filter\s*:|transform\s*:|-moz-binding/i.test(match[1]))throw new Error('The email text contains unsafe styling.');
  }
 }
 function assertHttps(value:unknown,label:string):void{
