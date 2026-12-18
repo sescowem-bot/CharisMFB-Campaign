@@ -1,7 +1,6 @@
 'use client';
 
-import dynamic from 'next/dynamic';
-import {useMemo} from 'react';
+import {useEffect,useMemo,useRef} from 'react';
 import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocument} from '@lit-pigeon/core';
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
 import './template-studio-premium.css';
@@ -9,12 +8,10 @@ import './template-studio-premium.css';
 const EMPTY_FIELDS:string[]=[];
 const EMPTY_ASSETS:{id:string;file_name:string;public_url:string}[]=[];
 
-const PigeonEditor=dynamic(()=>import('@lit-pigeon/react').then(module=>module.PigeonEditor),{
- ssr:false,
- loading:()=> <div className="lit-pigeon-loading" role="status">Loading the email designer…</div>
-});
-
 export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];onChange:(document:PigeonDocument)=>void}){
+ const hostRef=useRef<HTMLDivElement>(null);
+ const onChangeRef=useRef(onChange);
+ useEffect(()=>{onChangeRef.current=onChange;},[onChange]);
  const assetStorage=useMemo<AssetStorage>(()=>({
   async list(filter:AssetListFilter={}):Promise<Asset[]>{
    const params=new URLSearchParams();
@@ -61,8 +58,27 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    }
   }
  }),[org,tags,assetStorage]);
- return <PigeonEditor key={editorKey} document={initialDocument} config={config} theme="light"
-  themeOverrides={{'--pigeon-primary':'#40239a','--pigeon-ring':'#9b85db'}}
-  onChange={event=>onChange(event.detail.document)}
-  style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}}/>;
+ useEffect(()=>{
+  let disposed=false;
+  let element:(HTMLElement&{document:PigeonDocument;config:EditorConfig;theme:string;themeOverrides:Record<string,string>})|null=null;
+  const host=hostRef.current;
+  if(!host)return;
+  void import('@lit-pigeon/editor').then(()=>{
+   if(disposed||!hostRef.current)return;
+   element=document.createElement('pigeon-editor') as typeof element;
+   if(!element)return;
+   element.document=initialDocument;
+   element.config=config as EditorConfig;
+   element.theme='light';
+   element.themeOverrides={'--pigeon-primary':'#40239a','--pigeon-ring':'#9b85db'};
+   element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
+   const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document)onChangeRef.current(detail.document);};
+   element.addEventListener('pigeon:change',handleChange);
+   host.replaceChildren(element);
+   cleanup=()=>{element?.removeEventListener('pigeon:change',handleChange);element?.remove();};
+  }).catch(()=>{if(!disposed&&hostRef.current)hostRef.current.textContent='The email designer could not be loaded. Refresh the page and try again.';});
+  let cleanup=()=>{};
+  return ()=>{disposed=true;cleanup();};
+ },[initialDocument,config,editorKey]);
+ return <div ref={hostRef} className="lit-pigeon-host" style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}} role="region" aria-label="Lit Pigeon email designer"/>;
 }
