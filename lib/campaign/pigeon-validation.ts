@@ -1,0 +1,42 @@
+import type {PigeonDocument} from '@lit-pigeon/core';
+import {validateDocumentSafe,extractMergeTags} from '@lit-pigeon/ssr';
+
+const allowedMergeTag=/^(first_name|last_name|email|company_name|attributes\.[a-z][a-z0-9_]{0,39})$/;
+function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(value)&&typeof value==='object'&&!Array.isArray(value);}
+function assertHttps(value:unknown,label:string):void{
+ if(typeof value!=='string'||value.length>1800)throw new Error(label+' must be a valid HTTPS link.');
+ try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{throw new Error(label+' must be a valid HTTPS link.');}
+}
+
+/** Validates the Lit Pigeon model before it can be stored or sent. */
+export function parseSafePigeonDocument(value:unknown):PigeonDocument{
+ const json=JSON.stringify(value);
+ if(!json||json.length>150000)throw new Error('The email design is too large. Reduce its content or images.');
+ const validation=validateDocumentSafe(value);
+ if(!validation.valid)throw new Error('The Lit Pigeon design is invalid. Review the email blocks and try again.');
+ if(!isRecord(value)||value.version!=='1.0'||!isRecord(value.body)||!Array.isArray(value.body.rows)||value.body.rows.length<1||value.body.rows.length>40)
+  throw new Error('The Lit Pigeon design must contain between 1 and 40 email rows.');
+ for(const row of value.body.rows){
+  if(!isRecord(row)||!Array.isArray(row.columns)||row.columns.length<1||row.columns.length>6)throw new Error('An email row has an invalid column layout.');
+  for(const column of row.columns){
+   if(!isRecord(column)||!Array.isArray(column.blocks))throw new Error('An email column contains invalid content.');
+   for(const block of column.blocks){
+    if(!isRecord(block)||!isRecord(block.values))throw new Error('An email block is invalid.');
+    const values=block.values;
+    if(block.type==='html')throw new Error('Raw HTML blocks are not enabled for Charis campaign emails.');
+    if(block.type==='image')assertHttps(values.src,'Email image');
+    if(block.type==='hero'&&values.backgroundUrl)assertHttps(values.backgroundUrl,'Hero background image');
+    if(block.type==='button')assertHttps(values.href,'Button destination');
+    if(block.type==='navbar'&&Array.isArray(values.links))for(const link of values.links){if(isRecord(link))assertHttps(link.href,'Navigation destination');}
+    if(block.type==='social'&&Array.isArray(values.icons))for(const icon of values.icons){if(isRecord(icon))assertHttps(icon.href,'Social media destination');}
+    if(typeof values.content==='string'){
+     const hrefs=[...values.content.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)];
+     for(const match of hrefs)assertHttps(match[1],'Text link');
+    }
+   }
+  }
+ }
+ const tags=extractMergeTags(json);
+ if(tags.some(tag=>!allowedMergeTag.test(tag)))throw new Error('The design contains a customer field that Charis does not support.');
+ return value as PigeonDocument;
+}
