@@ -43,7 +43,7 @@ function convertBlock(block:EmailBlock):ContentBlock{
   case 'shape':{
    const radius=block.shape==='pill'?999:block.shape==='circle'?'50%':block.shape==='panel'?12:block.shape==='rectangle'?0:4;
    const width=block.widthPercent??100;
-   const style='display:block;width:'+width+'%;box-sizing:border-box;background:'+safeColor(block.color,'#40239a')+';color:'+safeColor(block.textColor,'#ffffff')+';padding:'+(block.padding??20)+'px;border-radius:'+radius+'px;text-align:'+(block.align||'left')+';font-size:'+(block.fontSize??16)+'px;min-height:'+(block.minHeight??0)+'px;border:'+(block.borderWidth??0)+'px solid '+safeColor(block.borderColor,block.color||'#40239a')+';font-weight:600;line-height:1.5';
+   const style='display:block;width:'+width+'%;box-sizing:border-box;background:'+safeColor(block.color,'#40239a')+';color:'+safeColor(block.textColor,'#ffffff')+';padding:'+(block.padding??20)+'px;border-radius:'+radius+(block.shape==='circle'?'':'px')+';text-align:'+(block.align||'left')+';font-size:'+(block.fontSize??16)+'px;min-height:'+(block.minHeight??0)+'px;border:'+(block.borderWidth??0)+'px solid '+safeColor(block.borderColor,block.color||'#40239a')+';font-weight:600;line-height:1.5';
    return createBlock('text',{content:'<p style="'+style+'">'+esc(block.text)+'</p>',padding:spacing(8,20,8,20),lineHeight:'1.5',textAlign:'left'}) as ContentBlock;
   }
  }
