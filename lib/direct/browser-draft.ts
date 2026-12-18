@@ -7,7 +7,7 @@ const uuid=z.string().uuid();
 const values=z.object({
  version:z.literal(1),savedAt:z.number().int().positive(),token:uuid,
  step:z.number().int().min(0).max(3),
- subject:z.string().max(180),body:z.string().max(2000),
+ subject:z.string().max(180),body:z.string().max(20000),
  design:designSchema.nullable(),templateId:z.string().max(120),
  simpleStyle:z.enum(['classic','modern','minimal','announcement']),
  simpleGreeting:z.string().max(200),
