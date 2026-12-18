@@ -44,6 +44,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
     if(block.type==='navbar'&&Array.isArray(values.links))for(const link of values.links){if(isRecord(link))assertHttps(link.href,'Navigation destination');}
     if(block.type==='social'&&Array.isArray(values.icons))for(const icon of values.icons){if(isRecord(icon))assertHttps(icon.href,'Social media destination');}
     if(typeof values.content==='string'){
+     assertSafeRichText(values.content);
      const hrefs=[...values.content.matchAll(/\bhref\s*=\s*["']([^"']+)["']/gi)];
      for(const match of hrefs)assertHttps(match[1],'Text link');
     }
