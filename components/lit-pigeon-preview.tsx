@@ -56,7 +56,7 @@ export function LitPigeonPreview({org,availableFields=[]}:{org:string;availableF
   </div>
   <div className="lit-pigeon-note"><strong>Shared Charis data:</strong> the main editor will use the same customer records, merge fields, approved media library, brand settings and campaign details as the campaign composer. This page is a safe design preview only.</div>
   <div className="lit-pigeon-canvas">
-   <LitPigeonCanvas org={org} initialDocument={initialDocument} editorKey={editorKey} availableFields={availableFields}
+   <LitPigeonCanvas org={org} initialDocument={initialDocument} editorKey={editorKey} availableFields={availableFields} primaryColor="#40239a"
     onChange={doc=>{setEmailDocument(doc);if(JSON.stringify(doc)!==JSON.stringify(initialDocument))setDirty(true);}}/>
   </div>
   <div className="lit-pigeon-footer"><span>{dirty?'Unsaved preview changes':'Sample design loaded'} · Changes on this page are not stored.</span><span><Save size={14}/> Save and campaign integration will be enabled in the main editor.</span></div>
