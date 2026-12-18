@@ -6,7 +6,7 @@ function isRecord(value:unknown):value is Record<string,unknown>{return Boolean(
 function assertHttps(value:unknown,label:string):void{
  if(typeof value==='string'&&/^\{\{(?:unsubscribe_url|view_in_browser_url)\}\}$/.test(value))return;
  if(typeof value!=='string'||value.length>1800)throw new Error(label+' must be a valid HTTPS link.');
- try{const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password)throw new Error();}catch{throw new Error(label+' must be a valid HTTPS link.');}
+ try{const url=new URL(value),host=url.hostname.toLowerCase();if(url.protocol!=='https:'||url.username||url.password||host==='example.com'||host.endsWith('.example.com')||host.endsWith('.example.net')||host.endsWith('.example.org')||host.endsWith('.invalid'))throw new Error();}catch{throw new Error(label+' must be a valid HTTPS link.');}
 }
 
 /** Validates the Lit Pigeon model before it can be stored or sent. */
@@ -25,7 +25,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
     if(!isRecord(block)||!isRecord(block.values))throw new Error('An email block is invalid.');
     const values=block.values;
     if(block.type==='html')throw new Error('Raw HTML blocks are not enabled for Charis campaign emails.');
-    if(block.type==='image')assertHttps(values.src,'Email image');
+    if(block.type==='image'){assertHttps(values.src,'Email image');if(values.href)assertHttps(values.href,'Image destination');}
     if(block.type==='hero'&&values.backgroundUrl)assertHttps(values.backgroundUrl,'Hero background image');
     if(block.type==='button')assertHttps(values.href,'Button destination');
     if(block.type==='navbar'&&Array.isArray(values.links))for(const link of values.links){if(isRecord(link))assertHttps(link.href,'Navigation destination');}
