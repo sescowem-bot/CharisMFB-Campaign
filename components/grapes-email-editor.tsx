@@ -159,8 +159,18 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
       const parsedDocument=new DOMParser().parseFromString(model.toHTML(),'text/html');
       const section=parsedDocument.body.querySelector('[data-charis-type]');
       const textElement=section?.querySelector('h2,p');
-       const inlineRuns=textElement?extractInlineRuns(textElement):[];
-       const contents=(textElement?inlineRuns.map(run=>run.text).join(''):section?.textContent||'');
+       const extractedRuns=textElement?extractInlineRuns(textElement):[];
+       const contents=(textElement?extractedRuns.map(run=>run.text).join(''):section?.textContent||'');
+       // GrapesJS can omit inherited font-weight when serialising a section.
+       // Restore the block's default weight rather than persisting false marks
+       // that would override bold headings in the final email.
+       const defaultBold=base.type==='heading'?(base.format?.bold!==false):!!base.format?.bold;
+       const runsWithDefaults=extractedRuns.length&&extractedRuns.every(run=>run.bold===false)&&defaultBold
+        ?extractedRuns.map(run=>({...run,bold:true})):extractedRuns;
+       const hasInlineMarks=runsWithDefaults.some(run=>
+        run.bold!==undefined&&run.bold!==defaultBold ||
+        run.italic===true || run.underline===true
+       );
       if(base.type==='divider'||base.type==='image')next.push(base);
       else if(base.type==='shape'){
        const styles=model.getStyle() as Record<string,string>;
@@ -169,7 +179,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
        next.push({...base,text:contents.slice(0,200),...(color&&validHex(color)?{color}:{}) ,...(textColor&&validHex(textColor)?{textColor}:{})});
       }
       else if(base.type==='button')next.push({...base,text:contents.slice(0,200)});
-      else next.push({...base,text:contents,richText:inlineRuns.length?inlineRuns:undefined});
+      else next.push({...base,text:contents,richText:hasInlineMarks?runsWithDefaults:undefined});
       if(next.length===30)break;
      }
      const result=designSchema.safeParse({...prior,blocks:next});
