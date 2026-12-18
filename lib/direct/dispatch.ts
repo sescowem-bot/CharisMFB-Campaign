@@ -37,6 +37,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
  const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||5),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
+ const approvedPigeonMedia=new Map<string,Promise<void>>();
  const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
@@ -107,7 +108,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     if(m.design){
      if(typeof m.design==='object'&&!Array.isArray(m.design)&&'pigeonDocument' in m.design&&(m.design as {pigeonDocument?:unknown}).pigeonDocument!==undefined){
       const pigeon=parseSafePigeonDocument((m.design as {pigeonDocument:unknown}).pigeonDocument);
-      await assertApprovedPigeonImages(row.organization_id,pigeon);
+      const mediaKey=row.organization_id+':'+m.id;\n      let mediaCheck=approvedPigeonMedia.get(mediaKey);\n      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}\n      await mediaCheck;
       const rendered=await renderPigeonCampaign({
        document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
        color:brand.primary_color||'#40239a',
