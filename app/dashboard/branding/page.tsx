@@ -14,7 +14,7 @@ export default async function Branding({searchParams}:{searchParams:Promise<{org
  return <WorkspaceShell org={org} title="Charis brand settings">
   <p className="muted">Manage customer-facing campaign branding and official company details separately from the staff application interface.</p>
   {canEdit?<CompanyBrandEditor org={org} brand={branding.data}/>:<p>You have view-only access to this workspace.</p>}
-  {<section className="panel charis-brand-settings-section"><h2>Application appearance</h2><p className="muted">The dashboard name, sidebar mark, navigation and application colours are fixed by the Charis design system. They are not changed by campaign settings. The browser favicon is configurable below.</p></section>}{media.error?<p className="notice" role="alert">Media library unavailable. Apply database migration 018 to enable approved image uploads and favicon settings.</p>:
+  <section className="panel charis-brand-settings-section"><h2>Application appearance</h2><p className="muted">The dashboard name, sidebar mark, navigation and application colours are fixed by the Charis design system. They are not changed by campaign settings. The browser favicon is configurable below.</p></section>{media.error?<p className="notice" role="alert">Media library unavailable. Apply database migration 018 to enable approved image uploads and favicon settings.</p>:
    <CharisMediaLibrary org={org} logo={String(branding.data?.logo_path||'')} favicon={String(branding.data?.favicon_url||'')} assets={media.data||[]} canEdit={canEdit}/>}
  </WorkspaceShell>;
 }
