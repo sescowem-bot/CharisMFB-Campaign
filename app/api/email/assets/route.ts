@@ -31,6 +31,6 @@ export async function PUT(request:NextRequest){
  const db=await supabaseServer();
  const {data,error}=await db.from('charis_media_assets').update({file_name:parsed.data.name}).eq('organization_id',account.workspace.id).eq('id',parsed.data.id).select('id').maybeSingle();
  if(error||!data)return NextResponse.json({error:'The media item could not be updated.'},{status:404,headers:noStore});
- await db.from('audit_logs').insert({organization_id:account.workspace.id,actor_id:account.id,action:'brand.media.renamed',entity_type:'charis_media_asset',entity_id:parsed.data.id});
+ await db.from('audit_logs').insert({organization_id:account.workspace.id,actor_id:access.user.id,action:'brand.media.renamed',entity_type:'charis_media_asset',entity_id:parsed.data.id});
  return NextResponse.json({success:true},{headers:noStore});
 }
