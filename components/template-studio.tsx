@@ -24,7 +24,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  const router=useRouter();
  const [uploadResult,uploadAction,uploadPending]=useActionState(uploadCharisMedia,{});
  useEffect(()=>{if(uploadResult.success)router.refresh();},[uploadResult.success,router]);
- const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>({past:[],present:resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website),future:[]});
+ const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>(()=>{const base=resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website);const document=legacyDesignToPigeon(base,initial?.name||'Charis email template');return {past:[],present:{...base,pigeonDocument:document},future:[]};});
  const design=history.present;
  const [name,setName]=useState(initial?.name||'Untitled email template');
  const [subject,setSubject]=useState(initial?.subject||'An update from Charis');
