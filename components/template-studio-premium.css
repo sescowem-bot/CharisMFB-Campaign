@@ -282,3 +282,27 @@
 
 .charis-gjs-workspace.charis-gjs-no-palette>.charis-gjs-palette{display:none!important}
 .charis-gjs-workspace.charis-gjs-no-inspector>.charis-gjs-inspector{display:none!important}
+
+
+/* Lit Pigeon preview workspace */
+.lit-pigeon-workspace{margin:14px 0 30px;color:#261d40}
+.lit-pigeon-toolbar{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:16px 18px;background:#fff;border:1px solid #e6e1ee;border-radius:14px;margin-bottom:12px}
+.lit-pigeon-toolbar h2{font-size:20px;letter-spacing:-.03em;color:#28164f;margin:3px 0}
+.lit-pigeon-toolbar p{font-size:12px;color:#746d82;margin:0}
+.lit-pigeon-toolbar-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.lit-pigeon-toolbar-actions button{display:inline-flex;align-items:center;gap:7px}
+.lit-pigeon-note{border:1px solid #e4dcf5;background:#faf8ff;border-radius:10px;padding:11px 14px;color:#5e5572;font-size:12px;line-height:1.6;margin-bottom:12px}
+.lit-pigeon-note strong{color:#35216d}
+.lit-pigeon-canvas{height:min(78vh,960px);min-height:640px;border:1px solid #ded9e9;border-radius:14px;overflow:hidden;background:#f5f4f8;resize:vertical}
+.lit-pigeon-canvas pigeon-editor{display:block;width:100%;height:100%;min-height:620px;--pigeon-primary:#40239a;--pigeon-ring:#9b85db;--pigeon-radius:10px}
+.lit-pigeon-loading{height:620px;display:grid;place-items:center;color:#746d82;background:#f7f5fa}
+.lit-pigeon-footer{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:10px 3px;color:#766f83;font-size:11px}
+.lit-pigeon-footer span:last-child{display:inline-flex;align-items:center;gap:6px}
+.charis-editor-focus .app{grid-template-columns:minmax(0,1fr)!important}
+.charis-editor-focus .app>.sidebar,.charis-editor-focus .app>.nav-scrim,.charis-editor-focus .app>.nav-toggle,.charis-editor-focus .app>.main>.topbar,.charis-editor-focus .app>.main>.page>.page-head{display:none!important}
+.charis-editor-focus .app>.main{width:100%!important;min-width:0!important}
+.charis-editor-focus .app>.main>.page{width:100%!important;max-width:none!important;margin:0!important;padding:12px!important}
+.charis-editor-focus .lit-pigeon-workspace{margin:0!important}
+.charis-editor-focus .lit-pigeon-toolbar{position:sticky;top:0;z-index:20;border-radius:0 0 12px 12px}
+.charis-editor-focus .lit-pigeon-canvas{height:calc(100vh - 150px);min-height:520px}
+@media(max-width:760px){.lit-pigeon-toolbar{align-items:flex-start}.lit-pigeon-toolbar-actions{width:100%}.lit-pigeon-toolbar-actions button{flex:1;justify-content:center}.lit-pigeon-canvas{min-height:560px}.lit-pigeon-footer{display:block}.lit-pigeon-footer span{display:flex;margin:4px 0}}
