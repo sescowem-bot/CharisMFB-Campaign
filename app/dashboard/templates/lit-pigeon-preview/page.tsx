@@ -10,6 +10,6 @@ export default async function LitPigeonPreviewPage({searchParams}:{searchParams:
  if(!user)redirect('/login');
  if(!canView)redirect('/dashboard');
  return <WorkspaceShell org={org} title="Lit Pigeon Editor Preview" subtitle="Explore the new email design workspace">
-  <LitPigeonPreview/>
+  <LitPigeonPreview org={org}/>
  </WorkspaceShell>;
 }
