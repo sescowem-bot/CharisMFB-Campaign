@@ -384,24 +384,6 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(target==='subject'){setSubject(old=>(old+' '+token).trim().slice(0,180));return;}
   if(!design)setBody(old=>(old+' '+token).trim().slice(0,20000));
  }
- function updateBlock(index:number,update:Partial<EmailBlock>){
-  setDesign(d=>d?{...d,blocks:d.blocks.map((b,i)=>i===index?{...b,...update} as EmailBlock:b)}:d);
- }
- function moveBlock(index:number,offset:number){
-  setDesign(d=>{if(!d)return d;const items=[...d.blocks],target=index+offset;
-   if(target<0||target>=items.length)return d;
-   [items[index],items[target]]=[items[target],items[index]];
-   return {...d,blocks:items};});
- }
- function updateFooter(patch:Partial<NonNullable<EmailDesign['footer']>>){setDesign(d=>{const base=d??effectiveDesign;if(!base)return d;return {...base,footer:{...base.footer,...patch}};});}
- function addBlock(type:'heading'|'paragraph'|'divider'|'button'){
-  setDesign(d=>{if(!d||d.blocks.length>=30)return d;
-   const newBlock:EmailBlock=type==='heading'?{type:'heading',text:'New heading'}:
-    type==='paragraph'?{type:'paragraph',text:'Write your message here.'}:
-    type==='divider'?{type:'divider',text:''}:
-    {type:'button',text:'Visit Charis',url:brand.website};
-   return {...d,blocks:[...d.blocks,newBlock]};});
- }
  return <form action={submit} className="admin-form direct-composer direct-wizard charis-campaign-flow" style={{maxWidth:'none'}}
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
