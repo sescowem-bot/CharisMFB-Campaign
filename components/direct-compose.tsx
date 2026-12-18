@@ -171,8 +171,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  useEffect(()=>{
   if(!state.id)return;
   submissionFinished.current=true;discardCampaignDraft(draftKey);
-  if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
-  setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
+  if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
+  sharedDraftIdRef.current=null;setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
  },[state.id,draftKey]);
  const saveSharedDraft=useCallback(async(force=false)=>{
   if(sharedSaveInFlight.current){sharedSaveQueued.current=true;return;}
@@ -253,8 +253,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  },[draftReady,resumeLoaded,draftKey,state.id]);
  function discardDraft(){
   if(!window.confirm('Discard this draft and its shared team copy, including recipient selections?'))return;
-  if(sharedDraftId)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftId})}).then(()=>refreshSharedDrafts()).catch(()=>{});
-  setSharedDraftId(null);setSharedSaveStatus('');
+  if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
+  sharedDraftIdRef.current=null;setSharedDraftId(null);lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
   setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');setDesign(null);setTemplateId('');
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
