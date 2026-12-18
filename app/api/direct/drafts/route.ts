@@ -9,7 +9,7 @@ export const dynamic='force-dynamic';
 const noStore={'Cache-Control':'no-store, max-age=0'};
 const payloadSchema=z.object({
  id:z.string().uuid().nullable().optional(),
- subject:z.string().max(180),body:z.string().max(2000),
+ subject:z.string().max(180),body:z.string().max(20000),
  design:designSchema.nullable(),channel:z.enum(['email','sms']),
  purpose:z.enum(['general_notice','service_notice','account_update']),
  product:z.enum(['general','savings','current','fixed_deposit','loans','mobile_app','other']),
