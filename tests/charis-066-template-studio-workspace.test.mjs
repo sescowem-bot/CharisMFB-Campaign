@@ -13,7 +13,8 @@ test('Template library has a distinct gallery with ten starter designs and saved
  assert.match(gallery,/\/dashboard\/templates\/new\?preset=/);
  assert.match(gallery,/\/dashboard\/templates\/new/);
  assert.match(presets,/charisTemplatePresets/);
- assert.match(presets,/holiday-support-2026/);\n assert.match(presets,/holiday-support-editorial-2026/);
+ assert.match(presets,/holiday-support-2026/);
+ assert.match(presets,/holiday-support-editorial-2026/);
 });
 test('New and edit templates have dedicated protected server routes',()=>{
  for(const p of ['app/dashboard/templates/new/page.tsx','app/dashboard/templates/[id]/edit/page.tsx'])assert.ok(existsSync(new URL('../'+p,import.meta.url)));
