@@ -771,3 +771,10 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .charis-campaign-entry-card p{font-size:13px;line-height:1.65;color:#716981;margin:0;max-width:340px}
 .charis-campaign-entry-card strong{display:flex;align-items:center;justify-content:space-between;color:#40239a;font-size:13px;margin-top:auto}
 @media(max-width:650px){.charis-campaign-entry-grid{grid-template-columns:1fr}.charis-campaign-entry-card{min-height:175px}}
+
+.charis-brand-settings-form{gap:18px}
+.charis-brand-settings-section{display:grid;gap:12px;padding:18px;border:1px solid #e9e4f0;border-radius:13px;background:#fff}
+.charis-brand-settings-section h2{margin:0;color:#2d2148;font-size:17px}
+.charis-brand-settings-section>p{margin:0;line-height:1.55}
+.charis-brand-settings-section .charis-brand-preview{margin:2px 0}
+.charis-brand-settings-section .form-two{max-width:520px}
