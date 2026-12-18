@@ -164,7 +164,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
        // GrapesJS can omit inherited font-weight when serialising a section.
        // Restore the block's default weight rather than persisting false marks
        // that would override bold headings in the final email.
-       const defaultBold=base.type==='heading'?(base.format?.bold!==false):!!base.format?.bold;
+       const defaultBold=base.type==='heading'?base.format?.bold!==false:base.type==='paragraph'?!!base.format?.bold:false;
        const runsWithDefaults=extractedRuns.length&&extractedRuns.every(run=>run.bold===false)&&defaultBold
         ?extractedRuns.map(run=>({...run,bold:true})):extractedRuns;
        const hasInlineMarks=runsWithDefaults.some(run=>
