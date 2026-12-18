@@ -24,7 +24,7 @@ function RemoveButton({org,id}:{org:string;id:string}){
 }
 export function CharisMediaLibrary({org,logo,favicon,assets,canEdit}:{org:string;logo:string;favicon:string;assets:Asset[];canEdit:boolean}){
  return <section className="panel charis-media-panel"><h2>Logo, favicon & media library</h2>
-  <p className="muted">Upload Charis-approved images here. The uploaded logo appears on the site and dashboard; the favicon appears in browser tabs. Files are public branding graphics only, never customer information.</p>
+  <p className="muted">Upload approved public branding assets here. The favicon appears in browser tabs; uploaded logos and images are available to supported brand and campaign-design surfaces. The dashboard sidebar mark and navigation remain fixed. Never upload customer information.</p>
   <div className="charis-asset-preview">
    <div><h3>Current logo</h3>{logo?<Image unoptimized src={logo} alt="Current Charis logo" width={100} height={100} className="charis-asset-image"/>:<span className="charis-asset-empty">C</span>}{canEdit&&<UploadForm org={org} kind="logo"/>}</div>
    <div><h3>Browser favicon</h3>{favicon?<Image unoptimized src={favicon} alt="Current browser favicon" width={64} height={64} className="charis-asset-image"/>:<span className="charis-asset-empty">C</span>}{canEdit&&<UploadForm org={org} kind="favicon"/>}</div>
