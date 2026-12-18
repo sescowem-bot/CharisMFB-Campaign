@@ -1,6 +1,7 @@
 import {NextRequest,NextResponse} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
+import {canSendDirect} from '@/lib/auth/direct-send-access';
 import {validateDocumentSafe,renderDocument,applyMergeTags} from '@lit-pigeon/ssr';
 
 export const dynamic='force-dynamic';
@@ -10,6 +11,7 @@ const requestSchema=z.object({document:z.unknown()}).strict();
 export async function POST(request:NextRequest){
  const account=await currentAccount();
  if(!account)return NextResponse.json({error:'Sign in to preview email designs.'},{status:401,headers:{'Cache-Control':'no-store'}});
+ if(!(await canSendDirect(account.workspace.id)))return NextResponse.json({error:'You do not have access to the email designer.'},{status:403,headers:{'Cache-Control':'no-store'}});
  const parsed=requestSchema.safeParse(await request.json().catch(()=>null));
  if(!parsed.success)return NextResponse.json({error:'The email design is invalid.'},{status:400});
  const validation=validateDocumentSafe(parsed.data.document);
