@@ -16,7 +16,8 @@ BEGIN
  IF length(coalesce(p_description,''))>500 OR length(coalesce(p_category,''))>40 THEN RAISE EXCEPTION 'Invalid template metadata';END IF;
  IF jsonb_typeof(p_design) IS DISTINCT FROM 'object' OR length(p_design::text)>250000
   OR p_design->>'version' IS DISTINCT FROM '1' OR jsonb_typeof(p_design->'blocks') IS DISTINCT FROM 'array'
-  OR CASE WHEN jsonb_typeof(p_design->'blocks')='array' THEN jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 ELSE true END THEN RAISE EXCEPTION 'Invalid email design';END IF;
+ THEN RAISE EXCEPTION 'Invalid email design';END IF;
+ IF jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 THEN RAISE EXCEPTION 'Invalid email design';END IF;
  IF p_design ? 'pigeonDocument' AND (
   jsonb_typeof(p_design->'pigeonDocument') IS DISTINCT FROM 'object'
   OR p_design->'pigeonDocument'->>'version' IS DISTINCT FROM '1.0'
@@ -80,8 +81,8 @@ BEGIN
  IF p_design IS NOT NULL AND (
   p_channel IS DISTINCT FROM 'email' OR jsonb_typeof(p_design) IS DISTINCT FROM 'object' OR p_design->>'version' IS DISTINCT FROM '1'
   OR jsonb_typeof(p_design->'blocks') IS DISTINCT FROM 'array' OR length(p_design::text)>250000
-  OR CASE WHEN jsonb_typeof(p_design->'blocks')='array' THEN jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 ELSE true END
  ) THEN RAISE EXCEPTION 'Invalid email design';END IF;
+ IF p_design IS NOT NULL AND jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 THEN RAISE EXCEPTION 'Invalid email design';END IF;
  IF p_design IS NOT NULL AND p_design ? 'pigeonDocument' AND (
   jsonb_typeof(p_design->'pigeonDocument') IS DISTINCT FROM 'object'
   OR p_design->'pigeonDocument'->>'version' IS DISTINCT FROM '1.0'
@@ -126,8 +127,8 @@ BEGIN
  IF p_design IS NOT NULL THEN
   IF jsonb_typeof(p_design) IS DISTINCT FROM 'object' OR p_design->>'version' IS DISTINCT FROM '1'
    OR jsonb_typeof(p_design->'blocks') IS DISTINCT FROM 'array' OR length(p_design::text)>250000
-   OR CASE WHEN jsonb_typeof(p_design->'blocks')='array' THEN jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 ELSE true END
   THEN RAISE EXCEPTION 'Invalid saved email design';END IF;
+  IF jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 THEN RAISE EXCEPTION 'Invalid saved email design';END IF;
   IF p_design ? 'pigeonDocument' AND (
    jsonb_typeof(p_design->'pigeonDocument') IS DISTINCT FROM 'object'
    OR p_design->'pigeonDocument'->>'version' IS DISTINCT FROM '1.0'
