@@ -180,6 +180,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(!current){setSharedSaveStatus('Draft is not ready to save yet.');return;}
   const meaningful=Boolean(current.subject.trim()||current.body.trim()||current.design||current.chosen.length||current.groupId);
   if(!force&&!sharedDraftIdRef.current&&!meaningful)return;
+  if(!sharedDraftIdRef.current)sharedDraftIdRef.current=crypto.randomUUID();
   sharedSaveInFlight.current=true;setSharedSaveStatus('Saving…');
   try{
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
