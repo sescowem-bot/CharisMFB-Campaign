@@ -447,7 +447,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     </fieldset>
     <label>Email greeting<input aria-label="Email greeting" maxLength={200} value={simpleGreeting} onChange={e=>setSimpleGreeting(e.target.value)} placeholder="Hello {{first_name}},"/></label>
    </section>}
-   {!design||channel==='sms'?<label>Message<textarea rows={6} maxLength={channel==='sms'?480:undefined} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a clear message. Never request a PIN, password or OTP."/><small className="muted">{channel==='sms'?`${body.length}/480 characters`:'Email message length is not capped.'}</small></label>:
+   {!design||channel==='sms'?<label>Message<textarea rows={6} maxLength={channel==='sms'?480:20000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a clear message. Never request a PIN, password or OTP."/><small className="muted charis-message-counter">{channel==='sms'?`${body.length}/480 characters`:`${body.length.toLocaleString()}/20,000 characters used`}</small></label>:
     <div className="direct-editor">
      <div className="charis-editor-commandbar" role="toolbar" aria-label="Email editor actions">
       <div className="charis-editor-history-tools">
