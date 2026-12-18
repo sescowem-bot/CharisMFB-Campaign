@@ -73,9 +73,10 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const stored=design.pigeonDocument;
   if(stored&&typeof stored==='object'&&stored===lastPigeonDoc.current)return;
   const next=legacyDesignToPigeon(design,'Charis campaign email');
-  lastPigeonDoc.current=(stored&&typeof stored==='object'?stored:next) as PigeonDocument;
+  const storedIsValid=Boolean(stored&&typeof stored==='object'&&JSON.stringify(stored)===JSON.stringify(next));
+  lastPigeonDoc.current=(storedIsValid?stored:next) as PigeonDocument;
   setPigeonInitialDoc(next);setPigeonDoc(next);setPigeonEditorKey(v=>v+1);
-  if(!stored)setDesign({...design,pigeonDocument:next});
+  if(!storedIsValid)setDesign({...design,pigeonDocument:next});
  },[design]);
  function handlePigeonChange(next:PigeonDocument){
   if(JSON.stringify(next)===JSON.stringify(pigeonDoc))return;
