@@ -1,16 +1,23 @@
 'use client';
 
 import {useEffect,useState} from 'react';
-import type {PigeonDocument} from '@lit-pigeon/core';
+import {createBlock,createColumn,createDefaultDocument,createRow,type PigeonDocument} from '@lit-pigeon/core';
 import {Eye,Maximize2,Minimize2,RotateCcw,Save} from 'lucide-react';
 import {LitPigeonCanvas} from '@/components/lit-pigeon-editor';
 
 function starterDocument():PigeonDocument{
- const doc={
-  version:'1.0' as const,
-  metadata:{name:'Charis campaign email',createdAt:new Date().toISOString(),updatedAt:new Date().toISOString(),previewText:'A sample Charis customer update'},
-  body:{attributes:{width:600,backgroundColor:'#f5f6fa',fontFamily:'Arial, Helvetica, sans-serif',contentAlignment:'center' as const},rows:[]}
- };
+ const doc=createDefaultDocument('Charis campaign email');
+ doc.body.attributes.width=600;
+ doc.body.attributes.backgroundColor='#f5f6fa';
+ doc.body.attributes.fontFamily='Arial, Helvetica, sans-serif';
+ doc.body.rows.push(createRow([createColumn([
+  createBlock('text',{content:'<p style="font-size:12px;letter-spacing:2px;color:#6b5aa5;text-align:center"><strong>CHARIS MICROFINANCE BANK</strong></p>'}),
+  createBlock('text',{content:'<h1 style="font-size:30px;line-height:1.2;color:#24164e;text-align:center">A clearer way to stay connected</h1>'}),
+  createBlock('text',{content:'<p style="font-size:16px;line-height:1.7;color:#4b5563;text-align:center">Hello {{first_name}},</p><p style="font-size:15px;line-height:1.7;color:#4b5563;text-align:center">Use this space to create a beautiful, responsive email for your customers. Add your message, images, buttons and customer details from the editor.</p>'}),
+  createBlock('button',{content:'<p>Learn more</p>',href:'https://charismfb.com',backgroundColor:'#40239a',textColor:'#ffffff',borderRadius:8,alignment:'center',fullWidth:false}),
+  createBlock('divider',{borderColor:'#e6e1ef',borderWidth:1,padding:{top:20,right:24,bottom:16,left:24}}),
+  createBlock('text',{content:'<p style="font-size:12px;line-height:1.6;color:#7b758d;text-align:center">Charis Microfinance Bank · Official customer communication</p>'})
+ ])]));
  return doc;
 }
 
