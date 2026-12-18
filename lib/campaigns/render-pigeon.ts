@@ -14,7 +14,7 @@ export async function renderPigeonCampaign(input:{
  const attributes=Object.fromEntries(Object.entries(contact.attributes||{}).filter(([key])=>safeCustomerAttribute(key)).map(([key,value])=>[key,safeCustomerAttributeValue(key,String(value||''))]));
  const rendered=await renderDocument(document,{outlookWorkarounds:true,mergeTags:{
   first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',
-  company_name:input.company,attributes
+  company_name:input.company,unsubscribe_url:input.unsubscribeUrl||'',view_in_browser_url:'',attributes
  }});
  if(rendered.errors.length||!rendered.html)throw new Error('The email design could not be rendered. Review the design blocks and links.');
  const subject=personalize(input.subject,contact,input.company);
