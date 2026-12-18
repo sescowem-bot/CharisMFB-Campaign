@@ -306,3 +306,28 @@
 .charis-editor-focus .lit-pigeon-toolbar{position:sticky;top:0;z-index:20;border-radius:0 0 12px 12px}
 .charis-editor-focus .lit-pigeon-canvas{height:calc(100vh - 150px);min-height:520px}
 @media(max-width:760px){.lit-pigeon-toolbar{align-items:flex-start}.lit-pigeon-toolbar-actions{width:100%}.lit-pigeon-toolbar-actions button{flex:1;justify-content:center}.lit-pigeon-canvas{min-height:560px}.lit-pigeon-footer{display:block}.lit-pigeon-footer span{display:flex;margin:4px 0}}
+
+/* Keep editor chrome at a usable size; scroll the workspace rather than shrinking every control. */
+.lit-pigeon-canvas{overflow:auto!important;overscroll-behavior:contain}
+.lit-pigeon-canvas pigeon-editor{min-width:900px}
+.template-lit-pigeon-canvas{height:min(78vh,960px);min-height:660px}
+.direct-lit-pigeon-canvas{height:min(76vh,900px);min-height:620px}
+.charis-editor-focus .charis-editor-details,
+.charis-editor-focus .charis-merge-picker,
+.charis-editor-focus .charis-workflow-hint,
+.charis-editor-focus .charis-editor-undo-tip,
+.charis-editor-focus .visual-template-options,
+.charis-editor-focus .charis-campaign-footer-editor,
+.charis-editor-focus .charis-template-choice,
+.charis-editor-focus .charis-personalise-tools,
+.charis-editor-focus .charis-message-setup,
+.charis-editor-focus .direct-wizard-actions,
+.charis-editor-focus .charis-flow-navigation-note,
+.charis-editor-focus .charis-flow-guidance{display:none!important}
+.charis-editor-focus .template-studio-workspace,
+.charis-editor-focus .direct-composer{width:100%!important;max-width:none!important;margin:0!important;padding:0!important}
+.charis-editor-focus .template-studio-workspace .charis-editor-heading,
+.charis-editor-focus .direct-editor .charis-editor-commandbar{position:sticky;top:0;z-index:30;background:#fff;border:1px solid #e6e1ee;border-radius:12px;padding:12px;margin:0 0 10px}
+.charis-editor-focus .template-lit-pigeon-canvas,
+.charis-editor-focus .direct-lit-pigeon-canvas{height:calc(100vh - 120px)!important;min-height:520px!important}
+@media(max-width:900px){.lit-pigeon-canvas pigeon-editor{min-width:900px}.lit-pigeon-canvas{overflow-x:auto!important}}
