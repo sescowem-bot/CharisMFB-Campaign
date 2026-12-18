@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic';
 import {useMemo} from 'react';
 import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocument} from '@lit-pigeon/core';
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
+import './template-studio-premium.css';
 
 const PigeonEditor=dynamic(()=>import('@lit-pigeon/react').then(module=>module.PigeonEditor),{
  ssr:false,
