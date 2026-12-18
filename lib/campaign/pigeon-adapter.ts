@@ -18,11 +18,12 @@ function richContent(block:Extract<EmailBlock,{type:'heading'|'paragraph'}>):str
 }
 function textStyle(block:Extract<EmailBlock,{type:'heading'|'paragraph'}>):string{
  const f=block.format||{};
+ const fontFamily=f.fontFamily&&/^[A-Za-z0-9 ,'()-]{1,80}$/.test(f.fontFamily)?f.fontFamily:'Arial';
  const parts=[
   'color:'+safeColor(f.color,'#243047'),
   f.backgroundColor?'background-color:'+safeColor(f.backgroundColor,'#ffffff'):'',
   f.fontSize?'font-size:'+f.fontSize+'px':'',
-  f.fontFamily?'font-family:'+f.fontFamily+',Arial,sans-serif':'',
+  'font-family:'+fontFamily+',Arial,sans-serif',
   f.align?'text-align:'+f.align:'',
   f.lineHeight?'line-height:'+f.lineHeight:'',
   f.bold?'font-weight:700':'',
