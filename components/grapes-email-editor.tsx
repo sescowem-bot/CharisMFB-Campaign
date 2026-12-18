@@ -67,6 +67,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
  const instance=useRef<Editor|null>(null);
  const current=useRef(design);
  const sent=useRef('');
+ const pendingSync=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const applyingExternal=useRef(false);
  const onChangeRef=useRef(onChange);
  const assetsRef=useRef(assets);
@@ -100,7 +101,6 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
  useEffect(()=>{
   if(!host.current)return;
   let cancelled=false;
-  let pending:ReturnType<typeof setTimeout>|undefined;
   const initialize=async()=>{
    try{
     const {default:grapesjs}=await import('grapesjs');
@@ -187,8 +187,8 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
     };
     const queue=()=>{
      if(applyingExternal.current)return;
-     if(pending)clearTimeout(pending);
-     pending=setTimeout(sync,300);
+     if(pendingSync.current)clearTimeout(pendingSync.current);
+     pendingSync.current=setTimeout(sync,300);
     };
     editor.on('component:add component:remove component:update component:drag:end',queue);
     editor.on('component:selected',model=>{
@@ -202,7 +202,7 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
    }catch(err){setError(err instanceof Error?err.message:'Visual editor could not load. Use the classic editor.');}
   };
   void initialize();
-  return ()=>{cancelled=true;if(pending)clearTimeout(pending);addBlockRef.current=null;instance.current?.destroy();instance.current=null;};
+  return ()=>{cancelled=true;if(pendingSync.current)clearTimeout(pendingSync.current);pendingSync.current=undefined;addBlockRef.current=null;instance.current?.destroy();instance.current=null;};
  // The editor stays mounted while a user edits; external design changes are synced above.
  // eslint-disable-next-line react-hooks/exhaustive-deps
  },[]);
@@ -220,6 +220,9 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
   const range=selection.getRangeAt(0);
   if(range.collapsed||!range.toString().trim()||!selectedElement.contains(range.commonAncestorContainer)){update({format:{...active.format,[mark]:!isTextMarkActive(mark)}});return;}
   try{
+   // Flush no stale GrapesJS snapshot after inline formatting. The formatted
+   // richText state below is authoritative and is re-rendered into the canvas.
+   if(pendingSync.current){clearTimeout(pendingSync.current);pendingSync.current=undefined;}
    const wrapper=doc.createElement('span');
    const anchor=range.startContainer.nodeType===Node.ELEMENT_NODE?range.startContainer as HTMLElement:range.startContainer.parentElement;
    const computed=anchor?doc.defaultView?.getComputedStyle(anchor):null;
@@ -231,7 +234,10 @@ export function GrapesEmailEditor({design,onChange,assets,brandName,brandColor,w
    const nextRange=doc.createRange();nextRange.selectNodeContents(wrapper);selection.removeAllRanges();selection.addRange(nextRange);
    const runs=extractInlineRuns(selectedElement);
    const nextDesign={...current.current,blocks:current.current.blocks.map((block,index)=>index===selectedIndex&&(block.type==='heading'||block.type==='paragraph')?{...block,text:runs.map(run=>run.text).join(''),richText:runs.some(run=>run.bold||run.italic||run.underline)?runs:undefined}:block)};
-   current.current=nextDesign;sent.current=JSON.stringify(nextDesign);onChangeRef.current(nextDesign);setError('');
+   current.current=nextDesign;
+   // Do not mark this version as already rendered: the design effect must
+   // rebuild the GrapesJS component model from richText, not just the iframe DOM.
+   onChangeRef.current(nextDesign);setError('');
   }catch{setError('The selected text could not be formatted. Please select the text again and retry.');}
  };
  const update=(changes:Partial<EmailBlock>)=>{
