@@ -12,7 +12,9 @@ const requestSchema=z.object({
  company:z.string().trim().min(1).max(120).default('Charis Microfinance Bank'),
  address:z.string().max(500).default(''),
  color:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#40239a'),
- showCompanyHeader:z.boolean().default(false),\n footer:z.object({address:z.string().max(500).optional(),website:z.union([z.literal(''),z.string().url().startsWith('https://').max(1800)]).optional(),alignment:z.enum(['left','center','right']).optional(),backgroundColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),textColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),showCompany:z.boolean().optional(),social:z.array(z.object({platform:z.enum(['facebook','instagram','x','linkedin','youtube','tiktok']),url:z.string().url().startsWith('https://').max(1800)}).strict()).max(8).optional()}).strict().optional(),\n contact:z.object({first_name:z.string().max(120).optional(),last_name:z.string().max(120).optional(),email:z.string().max(254).optional(),attributes:z.record(z.string(),z.string()).optional()}).strict().optional()
+ showCompanyHeader:z.boolean().default(false),
+ footer:z.object({address:z.string().max(500).optional(),website:z.union([z.literal(''),z.string().url().startsWith('https://').max(1800)]).optional(),alignment:z.enum(['left','center','right']).optional(),backgroundColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),textColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),showCompany:z.boolean().optional(),social:z.array(z.object({platform:z.enum(['facebook','instagram','x','linkedin','youtube','tiktok']),url:z.string().url().startsWith('https://').max(1800)}).strict()).max(8).optional()}).strict().optional(),
+ contact:z.object({first_name:z.string().max(120).optional(),last_name:z.string().max(120).optional(),email:z.string().max(254).optional(),attributes:z.record(z.string(),z.string()).optional()}).strict().optional()
 }).strict();
 
 export async function POST(request:NextRequest){
