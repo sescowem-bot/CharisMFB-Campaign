@@ -1,11 +1,13 @@
 'use client';
 import {useActionState,useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import {Check,MessageSquareText,UsersRound,Eye,ArrowRight,ArrowLeft,Info,ClipboardCheck,Undo2,Redo2,Mail,Smartphone} from 'lucide-react';
 import './direct-campaign-wizard.css';
 import {createDirectMessage} from '@/app/dashboard/communications/actions';
-import {designSchema,resolveBrandLinks,type EmailBlock,type EmailDesign} from '@/lib/campaign/design';
+import {designSchema,resolveBrandLinks,type EmailDesign} from '@/lib/campaign/design';
+import {legacyDesignToPigeon} from '@/lib/campaign/pigeon-adapter';
+import {LitPigeonCanvas} from '@/components/lit-pigeon-editor';
+import {createDefaultDocument,type PigeonDocument} from '@lit-pigeon/core';
 import {renderDirectEmailPreview} from '@/lib/direct/preview';
 import {DirectEmailPreview} from '@/components/direct-email-preview';
 import {campaignParagraphs,checkDirectDesign} from '@/lib/direct/campaign-design';
@@ -14,7 +16,6 @@ import {makeSimpleEmailDesign,simpleEmailStyles,type SimpleEmailStyle} from '@/l
 import {DirectCampaignReceipt} from '@/components/direct-campaign-receipt';
 import {ContactImportWizard} from '@/components/contact-import-wizard';
 import {campaignDraftKey,readCampaignDraft,storeCampaignDraft,discardCampaignDraft,type CampaignDraft} from '@/lib/direct/browser-draft';
-const GrapesEmailEditor=dynamic(()=>import('@/components/grapes-email-editor').then(m=>m.GrapesEmailEditor),{ssr:false,loading:()=> <p className="muted" role="status">Opening visual email editor…</p>});
 
 type Contact={id:string;first_name:string|null;last_name:string|null;email:string|null;phone:string|null;attributes?:Record<string,string>|null};
 type Group={id:string;name:string};
@@ -61,6 +62,26 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [query,setQuery]=useState('');const [body,setBody]=useState('');const [subject,setSubject]=useState('');
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
+ const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
+ const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
+ const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
+ const lastPigeonDoc=useRef<PigeonDocument|null>(null);
+ const [focusMode,setFocusMode]=useState(false);
+ useEffect(()=>{document.body.classList.toggle('charis-editor-focus',focusMode);return()=>document.body.classList.remove('charis-editor-focus');},[focusMode]);
+ useEffect(()=>{
+  if(!design){lastPigeonDoc.current=null;return;}
+  const stored=design.pigeonDocument;
+  if(stored&&typeof stored==='object'&&stored===lastPigeonDoc.current)return;
+  const next=legacyDesignToPigeon(design,'Charis campaign email');
+  lastPigeonDoc.current=(stored&&typeof stored==='object'?stored:next) as PigeonDocument;
+  setPigeonInitialDoc(next);setPigeonDoc(next);setPigeonEditorKey(v=>v+1);
+  if(!stored)setDesign({...design,pigeonDocument:next});
+ },[design]);
+ function handlePigeonChange(next:PigeonDocument){
+  if(JSON.stringify(next)===JSON.stringify(pigeonDoc))return;
+  lastPigeonDoc.current=next;setPigeonDoc(next);
+  setDesign(current=>current?{...current,pigeonDocument:next}:current);
+ }
  const [templateId,setTemplateId]=useState('');
  const [simpleStyle,setSimpleStyle]=useState<SimpleEmailStyle>('classic');
  const [simpleGreeting,setSimpleGreeting]=useState('Hello {{first_name}},');
@@ -69,7 +90,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const lastDraft=useRef<DraftSnapshot>({subject:'',body:'',design:null,templateId:'',simpleStyle:'classic',simpleGreeting:'Hello {{first_name}},'});
  const [historyCounts,setHistoryCounts]=useState({undo:0,redo:0});
 
- const [editorMode,setEditorMode]=useState<'visual'|'sections'>('visual');
+ 
  // Changes in the subject, message and visual design share one reversible history.
  // Delivery, recipient selection and approval are deliberately never undone.
  useEffect(()=>{
@@ -297,10 +318,32 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   catch(e){return e instanceof Error?e.message:'Check the email design.';}
  },[effectiveDesign,design,body,brand.website,subject,channel]);
  const sampleContact=audience==='selected'?chosen.map(id=>selectedDetails[id]).find(Boolean):undefined;
- const preview=useMemo(()=>{
-  if(step<2||channel!=='email')return {html:'',subject,error:'',sampleName:'Sample customer'};
-  if(designError)return {html:'',subject,error:designError,sampleName:'Sample customer'};
-  return renderDirectEmailPreview({design:effectiveDesign,subject,body,brand,contact:sampleContact,customFields});
+ const [preview,setPreview]=useState<ReturnType<typeof renderDirectEmailPreview>>({html:'',subject:'',error:'',sampleName:'Sample customer'});
+ useEffect(()=>{
+  if(step<2||channel!=='email'){setPreview({html:'',subject,error:'',sampleName:'Sample customer'});return;}
+  if(designError){setPreview({html:'',subject,error:designError,sampleName:'Sample customer'});return;}
+  let active=true;
+  const sampleName=[sampleContact?.first_name,sampleContact?.last_name].filter(Boolean).join(' ')||'Sample customer';
+  async function buildPreview(){
+   if(effectiveDesign?.pigeonDocument!==undefined){
+    setPreview({html:'',subject,error:'',sampleName});
+    try{
+     const attributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
+     const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,
+      contact:{first_name:sampleContact?.first_name||'Ada',last_name:sampleContact?.last_name||'Lovelace',email:sampleContact?.email||'ada@example.com',attributes}
+     })});
+     const result=await response.json().catch(()=>({}));
+     if(!response.ok||typeof result.html!=='string')throw new Error(result.error||'Unable to render the Lit Pigeon email.');
+     if(active)setPreview({html:result.html,subject:result.subject||subject,error:'',sampleName});
+    }catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render the Lit Pigeon email.',sampleName});}
+   }else if(effectiveDesign){
+    try{const result=renderDirectEmailPreview({design:effectiveDesign,subject,body,brand,contact:sampleContact,customFields});if(active)setPreview(result);}
+    catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render email preview.',sampleName});}
+   }
+  }
+  void buildPreview();
+  return ()=>{active=false;};
  },[step,channel,effectiveDesign,subject,body,brand,designError,sampleContact,customFields]);
  const messageReady=subject.trim().length>=3&&subject.trim().length<=180&&composedBody.trim().length>=10&&(channel!=='sms'||composedBody.trim().length<=480)&&!designError;
  const recipientsReady=audience==='selected'?chosen.length>0:audience==='list'?Boolean(groupId):canBulk;
