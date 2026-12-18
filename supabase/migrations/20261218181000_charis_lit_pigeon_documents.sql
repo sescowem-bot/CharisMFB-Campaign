@@ -78,9 +78,9 @@ BEGIN
   RAISE EXCEPTION 'Choose a sending time between 5 minutes and 30 days from now';
  END IF;
  IF p_design IS NOT NULL AND (
-  p_channel<>'email' OR jsonb_typeof(p_design)<>'object' OR p_design->>'version'<>'1'
-  OR jsonb_typeof(p_design->'blocks')<>'array' OR length(p_design::text)>250000
-  OR jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30
+  p_channel IS DISTINCT FROM 'email' OR jsonb_typeof(p_design) IS DISTINCT FROM 'object' OR p_design->>'version' IS DISTINCT FROM '1'
+  OR jsonb_typeof(p_design->'blocks') IS DISTINCT FROM 'array' OR length(p_design::text)>250000
+  OR CASE WHEN jsonb_typeof(p_design->'blocks')='array' THEN jsonb_array_length(p_design->'blocks') NOT BETWEEN 1 AND 30 ELSE true END
  ) THEN RAISE EXCEPTION 'Invalid email design';END IF;
  IF p_design IS NOT NULL AND p_design ? 'pigeonDocument' AND (
   jsonb_typeof(p_design->'pigeonDocument') IS DISTINCT FROM 'object'
