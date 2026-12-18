@@ -1,4 +1,4 @@
-import {renderDocument} from '@lit-pigeon/ssr';
+import {renderDocument,applyMergeTags} from '@lit-pigeon/ssr';
 import {escapeHtml} from '@/lib/email/validation';
 import {safeCustomerAttribute,safeCustomerAttributeValue} from '@/lib/campaign/customer-fields';
 import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
@@ -26,7 +26,7 @@ export async function renderPigeonCampaign(input:{
  if(preference&&!/^https:\/\//.test(preference))throw new Error('Unsubscribe link must use HTTPS.');
  const unsubscribe=input.testPreview?'Unsubscribe is inactive in this test preview.':preference?'<a href="'+escapeHtml(preference)+'" style="color:#64748b"> '+escapeHtml(input.preferenceLabel||'Unsubscribe')+'</a>':'';
  const footer='<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:22px 24px;background:#f8fafc;color:#64748b;font:12px/1.7 Arial,sans-serif;text-align:center"><strong>'+escapeHtml(input.company)+'</strong><br>'+address+(unsubscribe?'<br>'+unsubscribe:'')+'</td></tr></table>';
- let html=rendered.html;
+ let html=applyMergeTags(rendered.html,{unsubscribe_url:input.unsubscribeUrl||'',view_in_browser_url:''},{fallback:''});
  html=html.replace(/<body([^>]*)>/i,'<body$1>'+header);
  html=html.replace(/<\/body>/i,footer+'</body>');
  return {subject,html};
