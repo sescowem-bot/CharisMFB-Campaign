@@ -114,18 +114,18 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
       if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}
       await mediaCheck;
       const rendered=await renderPigeonCampaign({
-       document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'').replace('brand?.primary_color||'#40239a',
-       color:brand?.primary_color||'#40239a',
+       document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
+       color:brand.primary_color||'#40239a',
        contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
        unsubscribeUrl:preference,preferenceLabel:'Unsubscribe from customer updates',
-       showCompanyHeader:brand?.email_header_enabled===true,
+       showCompanyHeader:brand.email_header_enabled===true,
        footer:(m.design as {footer?:import('@/lib/campaign/design').EmailFooter}).footer
       });
       html=rendered.html;renderedSubject=rendered.subject;
      }else{
       const rendered=renderCampaign({
        design:m.design,subject:m.subject,company:companyName,
-       address:brand?.postal_address||'',color:brand?.primary_color||'#40239a',showCompanyHeader:brand?.email_header_enabled===true,
+       address:brand.postal_address||'',color:brand.primary_color||'#40239a',showCompanyHeader:brand.email_header_enabled===true,
        contact:{first_name:contact.first_name||'Customer',last_name:contact.last_name||'',email:contact.email||'',attributes:(contact.attributes&&typeof contact.attributes==='object'&&!Array.isArray(contact.attributes)?contact.attributes:{} as Record<string,string>) as Record<string,string>},
        unsubscribeUrl:preference,
        preferenceLabel:'Unsubscribe from customer updates'
