@@ -1,6 +1,6 @@
 import {
  createBlock,createColumn,createDefaultDocument,createRow,
- type PigeonDocument,type ContentBlock,type SocialIcon
+ type PigeonDocument,type ContentBlock
 } from '@lit-pigeon/core';
 import type {EmailDesign,EmailBlock} from '@/lib/campaign/design';
 
