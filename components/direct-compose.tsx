@@ -114,7 +114,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [searching,setSearching]=useState(false);const [searchError,setSearchError]=useState('');
  useEffect(()=>{
   let mounted=true;
-  const saved=readCampaignDraft(draftKey);
+  const saved=fresh||resumeDraftId?null:readCampaignDraft(draftKey);
   if(saved){
    setDraftToken(saved.token);setStep(saved.step);setCcEmails(saved.ccEmails||'');setBccEmails(saved.bccEmails||'');setSubject(saved.subject);
    setBody(saved.body);setDesign(saved.design);setTemplateId(saved.templateId);
