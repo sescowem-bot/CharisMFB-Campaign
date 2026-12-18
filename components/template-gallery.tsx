@@ -31,7 +31,7 @@ export function TemplateGallery({saved,presets,canEdit}:{saved:Stored[];presets:
   <div className="charis-gallery-hero">
    <div><span className="charis-eyebrow"><LayoutTemplate size={15}/> CHARIS DESIGN STUDIO</span>
     <h2>Beautiful emails, built for your bank.</h2>
-    <p>Create a new design, customise one of ten professionally prepared layouts, or open an existing template.</p></div>
+    <p>Create a new design, customise one of {presets.length} professionally prepared layouts, or open an existing template.</p></div>
    {canEdit&&<Link className="charis-primary-action" href="/dashboard/templates/new"><FilePlus2 size={17}/> Create new template</Link>}
   </div>
   <div className="charis-gallery-stats"><span><strong>{saved.length}</strong> Saved templates</span><span><strong>{presets.length}</strong> Ready-to-edit layouts</span><span><CheckCircle2 size={15}/> Safe, email-ready design blocks</span></div>
