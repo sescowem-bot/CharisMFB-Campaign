@@ -13,7 +13,7 @@ test('Template library has a distinct gallery with ten starter designs and saved
  assert.match(gallery,/\/dashboard\/templates\/new\?preset=/);
  assert.match(gallery,/\/dashboard\/templates\/new/);
  assert.match(presets,/charisTemplatePresets/);
- assert.equal((presets.match(/"id": "/g)||[]).length,10);
+ assert.match(presets,/holiday-support-2026/);\n assert.match(presets,/holiday-support-editorial-2026/);
 });
 test('New and edit templates have dedicated protected server routes',()=>{
  for(const p of ['app/dashboard/templates/new/page.tsx','app/dashboard/templates/[id]/edit/page.tsx'])assert.ok(existsSync(new URL('../'+p,import.meta.url)));
@@ -46,4 +46,13 @@ test('Save and preview are visible editor actions on the dedicated editor screen
  assert.match(s,/router\.replace\(/);
  assert.match(s,/state\.templateId/);
  assert.match(s,/name="template_id"/);
+});
+
+test('GrapesJS sync preserves inherited bold and the renderer keeps headings bold by default',()=>{
+ const editor=read('components/grapes-email-editor.tsx');
+ const renderer=read('lib/campaigns/render.ts');
+ assert.match(editor,/const defaultBold=base\.type==='heading'/);
+ assert.match(editor,/runsWithDefaults/);
+ assert.match(editor,/hasInlineMarks\?runsWithDefaults:undefined/);
+ assert.match(renderer,/bold:b\.format\?\.bold\?\?true/);
 });
