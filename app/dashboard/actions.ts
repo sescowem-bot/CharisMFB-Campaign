@@ -2,7 +2,8 @@
 import {revalidatePath} from 'next/cache';
 import {companyAccess} from '@/lib/campaign/access';
 import {designSchema,assertNoDemoLinks,verifiedBrandWebsite} from '@/lib/campaign/design';
-import {assertApprovedEmailImages} from '@/lib/campaign/approved-media';
+import {assertApprovedEmailImages,assertApprovedPigeonImages} from '@/lib/campaign/approved-media';
+import {parseSafePigeonDocument} from '@/lib/campaign/pigeon-validation';
 import {assertCustomerMergeText} from '@/lib/campaign/customer-fields';
 import {z} from 'zod';
 export type Result={error?:string;success?:string;templateId?:string};
@@ -29,6 +30,10 @@ export async function saveTemplate(_:Result,form:FormData):Promise<Result>{
   assertCustomerMergeText(String(form.get('subject')||''));
   design.blocks.forEach(b=>assertCustomerMergeText(b.text));
   await assertApprovedEmailImages(org,design);
+  if(design.pigeonDocument!==undefined){
+   const pigeon=parseSafePigeonDocument(design.pigeonDocument);
+   await assertApprovedPigeonImages(org,pigeon);
+  }
   const {data:templateId,error}=await db.rpc('save_email_template',{p_id:String(form.get('template_id')||'')||null,p_org:org,p_name:String(form.get('name')||''),p_subject:String(form.get('subject')||''),p_description:String(form.get('description')||''),p_category:String(form.get('category')||'general'),p_design:design});
   if(error)return {error:error.message};revalidatePath('/dashboard/templates');return {success:'Template saved.',templateId:String(templateId)};
  }catch(e){return {error:e instanceof Error?e.message:'Invalid template. Check the design and links.'};}
