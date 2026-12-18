@@ -384,6 +384,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(target==='subject'){setSubject(old=>(old+' '+token).trim().slice(0,180));return;}
   if(!design)setBody(old=>(old+' '+token).trim().slice(0,20000));
  }
+ function updateFooter(update:Partial<NonNullable<EmailDesign['footer']>>){setDesign(current=>current?{...current,footer:{...current.footer,...update}}:current);}
  return <form action={submit} className="admin-form direct-composer direct-wizard charis-campaign-flow" style={{maxWidth:'none'}}
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
