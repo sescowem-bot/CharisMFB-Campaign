@@ -17,12 +17,12 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=[
    if(filter.search)params.set('search',filter.search);
    const response=await fetch('/api/email/assets?'+params.toString(),{cache:'no-store'});
    const result=await response.json().catch(()=>({}));
-   if(!response.ok||!Array.isArray(result.assets))throw new Error(result.error||'Charis media library is unavailable.');
+   if(!response.ok||!Array.isArray(result.assets))return fallbackAssets.map(item=>({id:item.id,name:item.file_name,src:item.public_url,alt:item.file_name,createdAt:new Date(0).toISOString(),updatedAt:new Date(0).toISOString()}));
    return result.assets as Asset[];
   },
   async get(id:string):Promise<Asset|null>{
    const response=await fetch('/api/email/assets?id='+encodeURIComponent(id),{cache:'no-store'});
-   if(!response.ok)return null;
+   if(!response.ok){const item=fallbackAssets.find(asset=>asset.id===id);return item?{id:item.id,name:item.file_name,src:item.public_url,alt:item.file_name,createdAt:new Date(0).toISOString(),updatedAt:new Date(0).toISOString()}:null;}
    return await response.json().catch(()=>null) as Asset|null;
   },
   async save(asset:Asset):Promise<void>{
@@ -31,7 +31,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=[
   },
   async delete():Promise<void>{throw new Error('Remove media from Charis Brand & Media so existing templates are not affected.');},
   async listFolders():Promise<string[]>{return [];}
- }),[]);
+ }),[fallbackAssets]);
  const tags=useMemo<MergeTag[]>(()=>[
   {name:'{{first_name}}',label:'First name',category:'Customer details',sample:'Ada'},
   {name:'{{last_name}}',label:'Last name',category:'Customer details',sample:'Lovelace'},
