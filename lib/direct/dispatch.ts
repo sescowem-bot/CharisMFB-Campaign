@@ -108,7 +108,9 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
     if(m.design){
      if(typeof m.design==='object'&&!Array.isArray(m.design)&&'pigeonDocument' in m.design&&(m.design as {pigeonDocument?:unknown}).pigeonDocument!==undefined){
       const pigeon=parseSafePigeonDocument((m.design as {pigeonDocument:unknown}).pigeonDocument);
-      const mediaKey=row.organization_id+':'+m.id;\n      let mediaCheck=approvedPigeonMedia.get(mediaKey);\n      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}\n      await mediaCheck;
+      const mediaKey=row.organization_id+':'+m.id;
+      let mediaCheck=approvedPigeonMedia.get(mediaKey);
+      if(!mediaCheck){mediaCheck=assertApprovedPigeonImages(row.organization_id,pigeon);approvedPigeonMedia.set(mediaKey,mediaCheck);}\n      await mediaCheck;
       const rendered=await renderPigeonCampaign({
        document:pigeon,subject:m.subject,company:companyName,address:brand.postal_address||'',
        color:brand.primary_color||'#40239a',
