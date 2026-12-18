@@ -14,7 +14,7 @@ export default async function NewTemplate({searchParams}:{searchParams:Promise<{
  if(!user)redirect('/login');
  if(!canEdit)redirect('/dashboard/templates');
  const [{data:branding},{data:media},{data:fieldRows}]=await Promise.all([
-  db.from('organization_branding').select('display_name,primary_color,website_url').eq('organization_id',org).maybeSingle(),
+  db.from('organization_branding').select('display_name,primary_color,website_url,postal_address,email_header_enabled').eq('organization_id',org).maybeSingle(),
   db.from('charis_media_assets').select('id,file_name,public_url').eq('organization_id',org).order('created_at',{ascending:false}).limit(100),
   db.from('contacts').select('attributes').eq('organization_id',org).is('archived_at',null).limit(300),
  ]);
@@ -32,6 +32,6 @@ export default async function NewTemplate({searchParams}:{searchParams:Promise<{
   <Link className="inline-link" href="/dashboard/templates">← Back to Template Library</Link>
   <TemplateStudio org={org} initial={seed?{...seed,id:'',design:initialDesign}:undefined} newDesign={initialDesign}
    brandName={branding?.display_name||'Charis Microfinance Bank'} brandColor={branding?.primary_color||'#40239a'}
-   websiteUrl={branding?.website_url||''} assets={media||[]} availableFields={contactFieldNames(fieldRows||[])} mode="create"/>
+   websiteUrl={branding?.website_url||''} brandAddress={branding?.postal_address||''} showCompanyHeader={branding?.email_header_enabled===true} assets={media||[]} availableFields={contactFieldNames(fieldRows||[])} mode="create"/>
  </WorkspaceShell>;
 }
