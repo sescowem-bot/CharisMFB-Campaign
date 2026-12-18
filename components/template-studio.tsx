@@ -16,7 +16,7 @@ import './email-design-canvas.css';
 import './template-studio-premium.css';
 type MediaAsset={id:string;file_name:string;public_url:string};
 type PreviewState={html:string;subject?:string;error:string};
-export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank',brandColor='#40239a',websiteUrl='',assets=[],mode='create',newDesign,availableFields=[]}:{org:string;brandName?:string;brandColor?:string;websiteUrl?:string;assets?:MediaAsset[];mode?:'create'|'edit';newDesign?:EmailDesign;availableFields?:string[];initial?:{id:string;name:string;subject:string;description:string;category:string;design:EmailDesign}}){
+export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank',brandColor='#40239a',websiteUrl='',brandAddress='',showCompanyHeader=false,assets=[],mode='create',newDesign,availableFields=[]}:{org:string;brandName?:string;brandColor?:string;websiteUrl?:string;brandAddress?:string;showCompanyHeader?:boolean;assets?:MediaAsset[];mode?:'create'|'edit';newDesign?:EmailDesign;availableFields?:string[];initial?:{id:string;name:string;subject:string;description:string;category:string;design:EmailDesign}}){
  const website=verifiedBrandWebsite(websiteUrl);
  const fields=customerFieldOptions(availableFields);
  const [fieldKey,setFieldKey]=useState('first_name');
@@ -121,13 +121,13 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
    try{
     if(design.pigeonDocument!==undefined){
      const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      document:design.pigeonDocument,subject,company:brandName,address:'Charis Microfinance Bank',color:brandColor
+      document:design.pigeonDocument,subject,company:brandName,address:brandAddress,color:brandColor,showCompanyHeader,footer:design.footer
      })});
      const result=await response.json().catch(()=>({}));
      if(!response.ok||typeof result.html!=='string')throw new Error(result.error||'Unable to render the Lit Pigeon design.');
      if(active)setPreview({html:result.html,subject:result.subject||'',error:''});
     }else{
-     const result=renderCampaign({design,subject,company:brandName,address:'Charis Microfinance Bank',color:brandColor,contact:{first_name:'Customer',last_name:'Example',email:'customer@example.com',attributes:Object.fromEntries(availableFields.map(k=>[k,k.includes('account')||k.startsWith('acct')?'1234':'Customer detail']))},testPreview:true});
+     const result=renderCampaign({design,subject,company:brandName,address:brandAddress,color:brandColor,contact:{first_name:'Customer',last_name:'Example',email:'customer@example.com',attributes:Object.fromEntries(availableFields.map(k=>[k,k.includes('account')||k.startsWith('acct')?'1234':'Customer detail']))},testPreview:true});
      if(active)setPreview({html:result.html,subject:result.subject,error:''});
     }
    }catch(error){if(active)setPreview({html:'',error:error instanceof Error?error.message:'Unable to render this email.'});}
@@ -135,7 +135,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   }
   void renderPreview();
   return ()=>{active=false;};
- },[showRenderedPreview,design,subject,brandName,brandColor,availableFields]);
+ },[showRenderedPreview,design,subject,brandName,brandColor,brandAddress,showCompanyHeader,availableFields]);
  function insertSubjectToken(){
   const token=fieldKey.startsWith('attributes.')?'{{'+fieldKey+'}}':'{{'+fieldKey+'}}';
   setSubject(value=>(value+' '+token).trim().slice(0,200));
@@ -168,6 +168,14 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
     <label>Customer detail<select aria-label="Customer detail to insert into subject" value={fieldKey} onChange={e=>setFieldKey(e.target.value)}>{fields.map(field=><option key={field.key} value={field.key}>{field.label}</option>)}</select></label>
     <button type="button" className="btn secondary" onClick={insertSubjectToken}>Insert in subject</button>
    </div>
+   <details className="visual-template-options"><summary>Footer settings · contact details, website and styling</summary><div className="visual-template-details">
+    <label>Office / postal address<input maxLength={500} value={design.footer?.address??brandAddress} onChange={event=>change({...design,footer:{...design.footer,address:event.target.value}})}/></label>
+    <label>Website URL<input type="url" maxLength={1800} value={design.footer?.website??website} onChange={event=>change({...design,footer:{...design.footer,website:event.target.value}})} placeholder="https://charismfb.com"/></label>
+    <label>Footer alignment<select value={design.footer?.alignment||'center'} onChange={event=>change({...design,footer:{...design.footer,alignment:event.target.value as 'left'|'center'|'right'}})}><option value="left">Left</option><option value="center">Center</option><option value="right">Right</option></select></label>
+    <label>Footer background<input type="color" value={design.footer?.backgroundColor||'#f8fafc'} onChange={event=>change({...design,footer:{...design.footer,backgroundColor:event.target.value}})}/></label>
+    <label>Footer text colour<input type="color" value={design.footer?.textColor||'#64748b'} onChange={event=>change({...design,footer:{...design.footer,textColor:event.target.value}})}/></label>
+    <label className="inline-checkbox"><input type="checkbox" checked={design.footer?.showCompany!==false} onChange={event=>change({...design,footer:{...design.footer,showCompany:event.target.checked}})}/> Show bank name in footer</label>
+   </div></details>
    <details className="visual-template-options"><summary>More settings · description and starter design</summary><div className="visual-template-details"><label>Description<input name="description" maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Starting design<select value={presetId} onChange={e=>setPresetId(e.target.value)}><option value="">Choose a design</option>{charisTemplatePresets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" disabled={!presetId} onClick={applyPreset}>Apply design</button></div></details>
    <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Add text, images, buttons, dividers, hero sections, navigation and social links. The editor uses the same approved Charis media library and customer fields.</p>
    <p className="charis-editor-undo-tip" role="status">{blockCount} design blocks · Use the editor's own controls plus Undo / Redo above. Draft recovery stays enabled.</p>
