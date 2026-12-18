@@ -6,7 +6,7 @@ import {z} from 'zod';
 import {supabaseServer} from '@/lib/supabase/server';
 import {emailServiceDb} from '@/lib/email/server';
 
-export type MediaResult={error?:string;success?:string};
+export type MediaResult={error?:string;success?:string;url?:string};
 const bucket='charis-brand-assets';
 const orgSchema=z.string().uuid();
 const maxSize=2*1024*1024;
@@ -74,7 +74,7 @@ export async function uploadCharisMedia(_:MediaResult,form:FormData):Promise<Med
   }
   revalidateTag('charis-brand-assets');
   revalidatePath('/dashboard/branding');revalidatePath('/dashboard');revalidatePath('/');
-  return {success:`${kind==='media'?'Media image':kind==='favicon'?'Browser icon':'Logo'} uploaded successfully.`};
+  return {success:`${kind==='media'?'Media image':kind==='favicon'?'Browser icon':'Logo'} uploaded successfully.`,url:publicUrl};
  }catch(e){return {error:e instanceof Error?e.message:'Upload failed.'};}
 }
 export async function removeCharisMedia(_:MediaResult,form:FormData):Promise<MediaResult>{
