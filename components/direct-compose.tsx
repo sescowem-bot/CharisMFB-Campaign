@@ -34,7 +34,6 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const submissionFinished=useRef(false);
  const initialCampaignApplied=useRef(false);
  const [draftWarning,setDraftWarning]=useState('');
- const [sharedDraftId,setSharedDraftId]=useState<string|null>(null);
  const [sharedSaveStatus,setSharedSaveStatus]=useState('');
  const [loadingSharedDraft,setLoadingSharedDraft]=useState(false);
  const sharedSaveInFlight=useRef(false);
@@ -172,7 +171,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(!state.id)return;
   submissionFinished.current=true;discardCampaignDraft(draftKey);
   if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
-  sharedDraftIdRef.current=null;setSharedDraftId(null);setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
+  sharedDraftIdRef.current=null;setSharedSaveStatus('Campaign submitted');setDraftStatus('Campaign submitted');
  },[state.id,draftKey]);
  const saveSharedDraft=useCallback(async(force=false)=>{
   if(sharedSaveInFlight.current){sharedSaveQueued.current=true;return;}
@@ -192,7 +191,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    })});
    const data=await response.json().catch(()=>({}));
    if(!response.ok||!data.id)throw new Error(data.error||'Save failed');
-   sharedDraftIdRef.current=data.id;setSharedDraftId(data.id);
+   sharedDraftIdRef.current=data.id;
    lastSharedSnapshot.current=JSON.stringify(current);setLastSavedAt(new Date().toISOString());
    setSharedSaveStatus('Saved to shared drafts');
   }catch(error){setSharedSaveStatus(error instanceof Error?error.message:'Could not save. Your local recovery copy is retained.');}
@@ -206,7 +205,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    const result=await response.json().catch(()=>({}));if(!response.ok||!result.draft)throw new Error(result.error||'Saved message unavailable');
    const saved=result.draft as Record<string,unknown>;
    const savedDesign=designSchema.safeParse(saved.design);
-   sharedDraftIdRef.current=id;setSharedDraftId(id);setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
+   sharedDraftIdRef.current=id;setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
    setSubject(String(saved.subject||''));setBody(String(saved.body||''));setDesign(savedDesign.success?savedDesign.data:null);
    setTemplateId(String(saved.template_id||''));setSimpleStyle((saved.simple_style||'classic') as SimpleEmailStyle);
    setSimpleGreeting(String(saved.simple_greeting||'Hello {{first_name}},'));
