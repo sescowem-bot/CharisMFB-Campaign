@@ -39,7 +39,7 @@ export function parseSafePigeonDocument(value:unknown):PigeonDocument{
    }
   }
  }
- const tags=[...json.matchAll(/\\{\\{\\s*([a-zA-Z0-9_.-]+)\\s*\\}\\}/g)].map(match=>match[1]);
+ const tags=[...json.matchAll(/\{\{\s*([a-zA-Z0-9_.-]+)\s*\}\}/g)].map(match=>match[1]);
  if(tags.some(tag=>!allowedMergeTag.test(tag)))throw new Error('The design contains a customer field that Charis does not support.');
  return value as PigeonDocument;
 }
