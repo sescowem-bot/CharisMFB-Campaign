@@ -51,6 +51,15 @@ export async function POST(request:NextRequest){
  if(error||!data)return NextResponse.json({error:'The shared draft could not be saved. Please try again.'},{status:503,headers:noStore});
  return NextResponse.json({id:data,saved:true},{headers:noStore});
 }
+export async function PATCH(request:NextRequest){
+ const ctx=await context();if('error'in ctx)return ctx.error;
+ const parsed=z.object({id:z.string().uuid(),name:z.string().trim().min(1).max(160)}).safeParse(await request.json().catch(()=>null));
+ if(!parsed.success)return NextResponse.json({error:'Enter a draft name between 1 and 160 characters.'},{status:400,headers:noStore});
+ const db=await supabaseServer();
+ const {data,error}=await db.rpc('charis_shared_campaign_draft_rename',{p_org:ctx.account.workspace.id,p_id:parsed.data.id,p_name:parsed.data.name});
+ if(error||data!==true)return NextResponse.json({error:'Draft name could not be updated.'},{status:404,headers:noStore});
+ return NextResponse.json({renamed:true},{headers:noStore});
+}
 export async function DELETE(request:NextRequest){
  const ctx=await context();if('error'in ctx)return ctx.error;
  const parsed=z.object({id:z.string().uuid()}).safeParse(await request.json().catch(()=>null));
