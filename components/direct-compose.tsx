@@ -63,6 +63,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [query,setQuery]=useState('');const [body,setBody]=useState('');const [subject,setSubject]=useState('');
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
+ const legacySnapshotRef=useRef('');
  const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('legacy');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
@@ -91,12 +92,14 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  function changeEditorMode(nextMode:'legacy'|'lit-pigeon'){
   if(!design||nextMode===editorMode)return;
   if(nextMode==='lit-pigeon'){
+   const legacyChanged=JSON.stringify(design.blocks)!==legacySnapshotRef.current;
    const nextDocument=design.pigeonDocument&&typeof design.pigeonDocument==='object'
-    ?design.pigeonDocument as PigeonDocument:pigeonDoc;
+    ?design.pigeonDocument as PigeonDocument:legacyChanged?legacyDesignToPigeon(design,'Charis campaign email'):pigeonDoc;
    lastPigeonDoc.current=nextDocument;setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
    setDesign({...design,pigeonDocument:nextDocument});
   }else{
    const {pigeonDocument:_pigeonDocument,...legacyDesign}=design;
+   legacySnapshotRef.current=JSON.stringify(legacyDesign.blocks);
    setDesign(legacyDesign);
   }
   setEditorMode(nextMode);
@@ -397,6 +400,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const safe=designSchema.safeParse(t.design);
   if(!safe.success)return;
   const copy=resolveBrandLinks(safe.data,brand.website);
+  legacySnapshotRef.current=JSON.stringify(copy.blocks);
   setSubject(t.subject);setDesign(copy);setEditorMode(copy.pigeonDocument!==undefined?'lit-pigeon':'legacy');setBody(campaignParagraphs(copy));
  }
  function insertDetail(target:'subject'|'message'){
