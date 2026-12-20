@@ -12,7 +12,7 @@ const noStore={'Cache-Control':'no-store, max-age=0'};
 const payloadSchema=z.object({
  id:z.string().uuid().nullable().optional(),
  subject:z.string().max(180),body:z.string().max(20000),
- design:designSchema.nullable(),channel:z.enum(['email','sms']),
+ design:designSchema.nullable(),footer_id:z.string().uuid().nullable().optional(),channel:z.enum(['email','sms']),
  purpose:z.enum(['general_notice','service_notice','account_update']),
  product:z.enum(['general','savings','current','fixed_deposit','loans','mobile_app','other']),
  audience:z.enum(['selected','list','all']),contact_ids:z.array(z.string().uuid()).max(10000),
@@ -47,8 +47,8 @@ export async function POST(request:NextRequest){
   try{const pigeon=parseSafePigeonDocument(d.design.pigeonDocument);await assertApprovedPigeonImages(ctx.account.workspace.id,pigeon);}
   catch(error){return NextResponse.json({error:error instanceof Error?error.message:'The Lit Pigeon design is invalid.'},{status:400,headers:noStore});}
  }
- const {data,error}=await db.rpc('charis_shared_campaign_draft_save',{
-  p_org:ctx.account.workspace.id,p_id:d.id||null,p_subject:d.subject,p_body:d.body,p_design:d.design,
+ const {data,error}=await db.rpc('charis_shared_campaign_draft_save_with_footer_116',{
+  p_org:ctx.account.workspace.id,p_id:d.id||null,p_subject:d.subject,p_body:d.body,p_design:d.design,p_footer_id:d.footer_id||null,
   p_channel:d.channel,p_purpose:d.purpose,p_product:d.product,p_audience:d.audience,
   p_contact_ids:d.contact_ids,p_list:d.list_id,p_cc:d.cc_emails,p_bcc:d.bcc_emails,
   p_step:d.step,p_mode:d.mode,p_send_at:d.send_at,p_template_id:d.template_id,

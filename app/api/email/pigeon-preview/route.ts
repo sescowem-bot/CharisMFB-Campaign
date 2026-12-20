@@ -13,7 +13,9 @@ const requestSchema=z.object({
  address:z.string().max(500).default(''),
  color:z.string().regex(/^#[0-9a-fA-F]{6}$/).default('#40239a'),
  showCompanyHeader:z.boolean().default(false),
- footer:z.object({address:z.string().max(500).optional(),website:z.union([z.literal(''),z.string().url().startsWith('https://').max(1800)]).optional(),alignment:z.enum(['left','center','right']).optional(),backgroundColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),textColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),showCompany:z.boolean().optional(),social:z.array(z.object({platform:z.enum(['facebook','instagram','x','linkedin','youtube','tiktok']),url:z.string().url().startsWith('https://').max(1800)}).strict()).max(8).optional()}).strict().optional(),
+ footerProfile:z.object({company_name:z.string().max(160).optional(),address:z.string().max(500).optional(),contact_email:z.string().email().max(254).optional().or(z.literal('')),website_url:z.string().url().startsWith('https://').max(1800).optional().or(z.literal('')),disclaimer:z.string().max(1200).optional(),social_platforms:z.array(z.enum(['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'])).optional()}).strict().optional(),
+ socialLinks:z.record(z.string(),z.string()).optional(),
+ footer:z.object({address:z.string().max(500).optional(),website:z.union([z.literal(''),z.string().url().startsWith('https://').max(1800)]).optional(),alignment:z.enum(['left','center','right']).optional(),backgroundColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),textColor:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),showCompany:z.boolean().optional(),social:z.array(z.object({platform:z.enum(['facebook','whatsapp','instagram','x','linkedin','youtube','tiktok']),url:z.string().url().startsWith('https://').max(1800)}).strict()).max(8).optional()}).strict().optional(),
  contact:z.object({first_name:z.string().max(120).optional(),last_name:z.string().max(120).optional(),email:z.string().max(254).optional(),attributes:z.record(z.string(),z.string()).optional()}).strict().optional()
 }).strict();
 
@@ -32,7 +34,7 @@ export async function POST(request:NextRequest){
    document:parsed.data.document,subject:parsed.data.subject||'A message from {{company_name}}',
    company:parsed.data.company,address:parsed.data.address,color:parsed.data.color,
    contact:parsed.data.contact||{first_name:'Ada',last_name:'Lovelace',email:'ada@example.com'},
-   testPreview:true,showCompanyHeader:parsed.data.showCompanyHeader,footer:parsed.data.footer
+   testPreview:true,showCompanyHeader:parsed.data.showCompanyHeader,footer:parsed.data.footer,footerProfile:parsed.data.footerProfile,socialLinks:parsed.data.socialLinks
   });
   return NextResponse.json(rendered,{headers:noStore});
  }catch(error){

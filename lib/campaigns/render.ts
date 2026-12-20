@@ -17,7 +17,7 @@ export function personalize(text:string,contact:PreviewContact,company:string):s
  if(text.replace(expression,'').includes('{{')||text.replace(expression,'').includes('}}'))throw new Error('Invalid personalization syntax.');
  return rendered;
 }
-export function renderCampaign(input:{design:unknown;subject:string;preheader?:string;company:string;address:string;contact?:PreviewContact;color?:string;unsubscribeUrl?:string;testPreview?:boolean;preferenceLabel?:string;showCompanyHeader?:boolean}) {
+export function renderCampaign(input:{design:unknown;subject:string;preheader?:string;company:string;address:string;contact?:PreviewContact;color?:string;unsubscribeUrl?:string;testPreview?:boolean;preferenceLabel?:string;showCompanyHeader?:boolean;socialLinks?:Record<string,string>;footerProfile?:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}}) {
  const design=campaignDesign.parse(input.design),contact=input.contact||{};
  assertNoDemoLinks(design);
  const replace=(text:string)=>escapeHtml(personalize(text,contact,input.company));
@@ -53,12 +53,20 @@ export function renderCampaign(input:{design:unknown;subject:string;preheader?:s
 
  }).join('');
  const footer=design.footer||{};
- const address=footer.address!==undefined?footer.address:input.address;
+ const profile=input.footerProfile||{};
+ const footerCompany=profile.company_name?.trim()||input.company;
+ const address=footer.address!==undefined?footer.address:profile.address??input.address;
  const footerBg=footer.backgroundColor||'#f8fafc',footerColor=footer.textColor||'#64748b',footerAlign=footer.alignment||'left';
- const socialLabel:Record<string,string>={facebook:'f',instagram:'◎',x:'X',linkedin:'in',youtube:'▶',tiktok:'♪'};
- const socials=(footer.social||[]).map(item=>`<a href="${escapeHtml(item.url)}" aria-label="${escapeHtml(item.platform)}" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:18px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;text-decoration:none;font-weight:700;font-size:12px">${socialLabel[item.platform]||''} ${escapeHtml(item.platform[0].toUpperCase()+item.platform.slice(1))}</a>`).join('');
- const website=footer.website||'';
- const footerHtml=`<tr><td align="${footerAlign}" style="padding:22px 24px;background:${footerBg};color:${footerColor};font-size:12px;line-height:1.7;text-align:${footerAlign}">${footer.showCompany===false?'':`<strong>${escapeHtml(input.company)}</strong><br>`}${escapeHtml(address||'')}${website?`<br><a href="${escapeHtml(website)}" style="color:${footerColor}">${escapeHtml(website.replace('https://',''))}</a>`:''}${socials?`<div style="padding-top:12px">${socials}</div>`:''}<div style="padding-top:12px">${input.testPreview?'Unsubscribe is inactive in this test preview.':`<a href="${escapeHtml(unsubscribe)}" style="color:${footerColor}">${escapeHtml(input.preferenceLabel||'Unsubscribe')}</a>`}</div></td></tr>`;
+ const socialLabel:Record<string,string>={facebook:'f',whatsapp:'✆',instagram:'◎',x:'X',linkedin:'in',youtube:'▶',tiktok:'♪'};
+ const socialName:Record<string,string>={facebook:'Facebook',whatsapp:'WhatsApp',instagram:'Instagram',x:'X',linkedin:'LinkedIn',youtube:'YouTube',tiktok:'TikTok'};
+ const selectedSocial=Array.isArray(profile.social_platforms)?profile.social_platforms:Object.keys(socialLabel);
+ const socials=(footer.social?.length?footer.social:selectedSocial.flatMap(platform=>{const url=input.socialLinks?.[platform]||'';try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)return [];return [{platform,url:parsed.href}];}catch{return [];}})).map(item=>`<a href="${escapeHtml(item.url)}" aria-label="${escapeHtml(item.platform)}" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:18px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;text-decoration:none;font-weight:700;font-size:12px">${socialLabel[item.platform]||''} ${escapeHtml(socialName[item.platform]||item.platform[0].toUpperCase()+item.platform.slice(1))}</a>`).join('');
+ const websiteCandidate=footer.website||profile.website_url||'';
+ let website='';try{const parsed=new URL(websiteCandidate);if(parsed.protocol==='https:'&&!parsed.username&&!parsed.password)website=parsed.href;}catch{}
+ const safeEmail=typeof profile.contact_email==='string'&&/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(profile.contact_email)?profile.contact_email:'';
+ const contactEmail=safeEmail?'<br><a href="mailto:'+escapeHtml(safeEmail)+'" style="color:'+footerColor+'">'+escapeHtml(safeEmail)+'</a>':'';
+ const disclaimer=profile.disclaimer?`<div style="padding-top:12px">${escapeHtml(profile.disclaimer)}</div>`:'';
+ const footerHtml=`<tr><td align="${footerAlign}" style="padding:22px 24px;background:${footerBg};color:${footerColor};font-size:12px;line-height:1.7;text-align:${footerAlign}">${footer.showCompany===false?'':`<strong>${escapeHtml(footerCompany)}</strong><br>`}${escapeHtml(address||'')}${contactEmail}${website?`<br><a href="${escapeHtml(website)}" style="color:${footerColor}">${escapeHtml(website.replace('https://',''))}</a>`:''}${socials?`<div style="padding-top:12px">${socials}</div>`:''}${disclaimer}<div style="padding-top:12px">${input.testPreview?'Unsubscribe is inactive in this test preview.':`<a href="${escapeHtml(unsubscribe)}" style="color:${footerColor}">${escapeHtml(input.preferenceLabel||'Unsubscribe')}</a>`}</div></td></tr>`;
  const subject=personalize(input.subject,contact,input.company);
  if(!subject.trim()||subject.length>200||/[\r\n]/.test(subject))throw new Error('Rendered subject must be 1 to 200 characters without line breaks.');
  return {subject,html:`<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:${background};font-family:Arial,sans-serif;color:#13233b"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;${cardStyle}">${companyHeader}<tr><td style="padding:${style==='modern'?36:28}px"><div style="display:none;max-height:0;overflow:hidden">${replace(input.preheader||'')}</div>${input.testPreview?'<p style="padding:12px;background:#fff7ed;color:#7c2d12">TEST PREVIEW · Sample recipient data. This is not a campaign delivery.</p>':''}${content}</td></tr>${footerHtml}</table></td></tr></table></body></html>`};

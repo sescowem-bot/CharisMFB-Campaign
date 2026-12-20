@@ -22,9 +22,10 @@ type Contact={id:string;first_name:string|null;last_name:string|null;email:strin
 type Group={id:string;name:string};
 type Template={id:string;name:string;subject:string;design:EmailDesign;source:'bank'|'starter'};
 type MediaAsset={id:string;file_name:string;public_url:string};
-export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,emailPreflightRequired=false,customFields=[],readyEmailProviders=[],initialCampaign,fresh=false,resumeDraftId}:{
+type FooterOption={id:string;name:string;is_default:boolean;design:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}};
+export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,footers,defaultFooterId,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,emailPreflightRequired=false,customFields=[],readyEmailProviders=[],initialCampaign,fresh=false,resumeDraftId}:{
  token:string;userId:string;organizationId:string;contacts:Contact[];groups:Group[];canBulk:boolean;emailEnabled:boolean;smsEnabled:boolean;maxRecipients:number;initialCampaign?:{subject:string;body:string;design:EmailDesign|null};fresh?:boolean;resumeDraftId?:string;
- templates:Template[];assets:MediaAsset[];templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>;showHeader?:boolean};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
+ templates:Template[];assets:MediaAsset[];footers:FooterOption[];defaultFooterId:string;templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>;showHeader?:boolean;footer?:FooterOption['design']};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
 }){
  const [state,submit,pending]=useActionState(createDirectMessage,{});
  const [step,setStep]=useState(0);
@@ -63,6 +64,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [query,setQuery]=useState('');const [body,setBody]=useState('');const [subject,setSubject]=useState('');
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
+ const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
  const legacySnapshotRef=useRef('');
  const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('legacy');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
@@ -154,7 +156,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  }
 
  const [variable,setVariable]=useState('first_name');
- const [newSocialPlatform,setNewSocialPlatform]=useState<'facebook'|'instagram'|'x'|'linkedin'|'youtube'|'tiktok'>('facebook');
+ const [newSocialPlatform,setNewSocialPlatform]=useState<'facebook'|'whatsapp'|'instagram'|'x'|'linkedin'|'youtube'|'tiktok'>('facebook');
  const [newSocialUrl,setNewSocialUrl]=useState('');
  const fieldChoices=customerFieldOptions(customFields);
  const [mode,setMode]=useState<'now'|'later'>('now');
@@ -167,7 +169,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const saved=fresh||resumeDraftId?null:readCampaignDraft(draftKey);
   if(saved){
    setDraftToken(saved.token);setStep(saved.step);setCcEmails(saved.ccEmails||'');setBccEmails(saved.bccEmails||'');setSubject(saved.subject);
-   setBody(saved.body);hydrateEditorDesign(saved.design);setTemplateId(saved.templateId);
+   setBody(saved.body);hydrateEditorDesign(saved.design);setSelectedFooterId(saved.footerId||saved.design?.footerId||defaultFooterId);setTemplateId(saved.templateId);
    setSimpleStyle(saved.simpleStyle);setSimpleGreeting(saved.simpleGreeting);
    setPurpose(saved.purpose);setProduct(saved.product);setShowProduct(saved.showProduct);
    setChannel(saved.channel==='sms'&&smsEnabled?'sms':emailEnabled?'email':'sms');
@@ -203,11 +205,12 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setSubject(initialCampaign.subject);
   setBody(initialCampaign.body);
   hydrateEditorDesign(initialCampaign.design);
+  setSelectedFooterId(initialCampaign.design?.footerId||defaultFooterId);
   setTemplateId('');
   setStep(0);
   setDraftStatus('New campaign copied from sent message');
- },[draftReady,initialCampaign]);
- const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,
+ },[draftReady,initialCampaign,defaultFooterId]);
+ const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,footerId:selectedFooterId,
   templateId,simpleStyle,simpleGreeting,purpose:purpose as CampaignDraft['purpose'],product:product as CampaignDraft['product'],showProduct,channel,audience,
   chosen:chosen.slice(0,maxRecipients),groupId,mode,sendAt,emailProvider:emailProvider as CampaignDraft['emailProvider']};
  lastSessionDraft.current=snapshot;
@@ -234,7 +237,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   sharedSaveInFlight.current=true;setSharedSaveStatus('Saving…');
   try{
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    id:sharedDraftIdRef.current,subject:current.subject,body:current.body,design:current.design,channel:current.channel,
+    id:sharedDraftIdRef.current,subject:current.subject,body:current.body,design:current.design,footer_id:current.footerId||null,channel:current.channel,
     purpose:current.purpose,product:current.product,audience:current.audience,contact_ids:current.chosen,
     list_id:current.audience==='list'?(current.groupId||null):null,cc_emails:current.ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
     bcc_emails:current.bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
@@ -258,7 +261,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    const saved=result.draft as Record<string,unknown>;
    const savedDesign=designSchema.safeParse(saved.design);
    sharedDraftIdRef.current=id;setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
-   setSubject(String(saved.subject||''));setBody(String(saved.body||''));hydrateEditorDesign(savedDesign.success?savedDesign.data:null);
+   setSubject(String(saved.subject||''));setBody(String(saved.body||''));hydrateEditorDesign(savedDesign.success?savedDesign.data:null);setSelectedFooterId(typeof saved.footer_id==='string'?saved.footer_id:savedDesign.success?savedDesign.data.footerId||defaultFooterId:defaultFooterId);
    setTemplateId(String(saved.template_id||''));setSimpleStyle((saved.simple_style||'classic') as SimpleEmailStyle);
    setSimpleGreeting(String(saved.simple_greeting||'Hello {{first_name}},'));
    setPurpose(String(saved.purpose||'general_notice'));setProduct(String(saved.product||'general'));setShowProduct(saved.show_product===true);
@@ -287,7 +290,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    lastSharedSnapshot.current='';setLastSavedAt(String(saved.updated_at||''));setDraftStatus('Shared draft loaded');setSharedSaveStatus('Loaded from the Charis workspace');
   }catch(error){setDraftWarning(error instanceof Error?error.message:'Unable to load saved message.');}
   finally{setLoadingSharedDraft(false);}
- },[smsEnabled,emailEnabled,canBulk,groups,maxRecipients,schedulingEnabled]);
+ },[smsEnabled,emailEnabled,canBulk,groups,maxRecipients,schedulingEnabled,defaultFooterId]);
  useEffect(()=>{
   if(!draftReady||!resumeDraftId||resumeLoaded)return;
   void loadSharedDraft(resumeDraftId).finally(()=>setResumeLoaded(true));
@@ -307,7 +310,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
   sharedDraftIdRef.current=null;lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
-  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');hydrateEditorDesign(null);setTemplateId('');
+  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');hydrateEditorDesign(null);setTemplateId('');setSelectedFooterId(defaultFooterId);
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
   setPurpose('general_notice');setProduct('general');setShowProduct(false);
   setChannel(emailEnabled?'email':'sms');setAudience('selected');setChosen([]);setSelectedDetails({});
@@ -338,7 +341,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  },[search]);
  const filtered=(search.length<2?contacts:results).filter(c=>search.length<2||`${c.first_name||''} ${c.last_name||''} ${c.email||''} ${c.phone||''}`.toLowerCase().includes(search.toLowerCase())).slice(0,40);
  const richBody=design?campaignParagraphs(design):body;
- const effectiveDesign=useMemo(()=>{if(channel!=='email')return null;const base=design??makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>['facebook','instagram','x','linkedin','youtube','tiktok'].includes(platform)&&url?[{platform:platform as 'facebook'|'instagram'|'x'|'linkedin'|'youtube'|'tiktok',url}]:[]);return {...base,footer:{...base.footer,address:base.footer?.address??brand.address,website:base.footer?.website??brand.website,social:base.footer?.social??social}};},[channel,design,body,simpleGreeting,simpleStyle,brand]);
+ const effectiveDesign=useMemo(()=>{if(channel!=='email')return null;const base=design??makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);const profile=footers.find(item=>item.id===selectedFooterId)?.design||brand.footer;const allowed=Array.isArray(profile?.social_platforms)?profile.social_platforms:['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>allowed.includes(platform)&&['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'].includes(platform)&&url?[{platform:platform as 'facebook'|'whatsapp'|'instagram'|'linkedin'|'x'|'youtube'|'tiktok',url}]:[]);return {...base,footerId:selectedFooterId||null,footer:{...base.footer,address:base.footer?.address??profile?.address??brand.address,website:base.footer?.website??profile?.website_url??brand.website,social:base.footer?.social??social}};},[channel,design,body,simpleGreeting,simpleStyle,brand,footers,selectedFooterId]);
  const composedBody=channel==='email'&&design?richBody:body.trim();
  // Keep typing responsive: render HTML for review/confirmation, not during editing.
  const designError=useMemo(()=>{
@@ -360,7 +363,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      const rawAttributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
      const attributes=Object.fromEntries(Object.entries(rawAttributes).map(([key,value])=>[key,String(value??'')]));
      const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,
+      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,footerProfile:footers.find(item=>item.id===selectedFooterId)?.design||brand.footer,socialLinks:brand.social||{},
       contact:{first_name:sampleContact?.first_name||'Ada',last_name:sampleContact?.last_name||'Lovelace',email:sampleContact?.email||'ada@example.com',attributes}
      })});
      const result=await response.json().catch(()=>({}));
@@ -368,13 +371,13 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      if(active)setPreview({html:result.html,subject:result.subject||subject,error:'',sampleName});
     }catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render the Lit Pigeon email.',sampleName});}
    }else if(effectiveDesign){
-    try{const result=renderDirectEmailPreview({design:effectiveDesign,subject,body,brand,contact:sampleContact,customFields});if(active)setPreview(result);}
+    try{const result=renderDirectEmailPreview({design:effectiveDesign,subject,body,brand:{...brand,socialLinks:brand.social,footerProfile:footers.find(item=>item.id===selectedFooterId)?.design||brand.footer},contact:sampleContact,customFields});if(active)setPreview(result);}
     catch(error){if(active)setPreview({html:'',subject,error:error instanceof Error?error.message:'Unable to render email preview.',sampleName});}
    }
   }
   void buildPreview();
   return ()=>{active=false;};
- },[step,channel,effectiveDesign,subject,body,brand,designError,sampleContact,customFields]);
+ },[step,channel,effectiveDesign,subject,body,brand,designError,sampleContact,customFields,footers,selectedFooterId]);
  const messageReady=subject.trim().length>=3&&subject.trim().length<=180&&composedBody.trim().length>=10&&(channel!=='sms'||composedBody.trim().length<=480)&&!designError;
  const recipientsReady=audience==='selected'?chosen.length>0:audience==='list'?Boolean(groupId):canBulk;
  const recipientSelectionKey=chosen.join(',');
@@ -406,7 +409,12 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const safe=designSchema.safeParse(t.design);
   if(!safe.success)return;
   const copy=resolveBrandLinks(safe.data,brand.website);
-  setSubject(t.subject);hydrateEditorDesign(copy);setBody(campaignParagraphs(copy));
+  const footerId=copy.footerId||defaultFooterId;
+  const profile=footers.find(item=>item.id===footerId)?.design||brand.footer;
+  const allowed=Array.isArray(profile?.social_platforms)?profile.social_platforms:['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];
+  const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>allowed.includes(platform)&&url?[{platform:platform as 'facebook'|'whatsapp'|'instagram'|'linkedin'|'x'|'youtube'|'tiktok',url}]:[]);
+  const selectedDesign={...copy,footerId:footerId||null,footer:{...copy.footer,address:profile?.address??copy.footer?.address??brand.address,website:profile?.website_url??copy.footer?.website??brand.website,social}};
+  setSubject(t.subject);hydrateEditorDesign(selectedDesign);setSelectedFooterId(footerId);setBody(campaignParagraphs(selectedDesign));
  }
  function insertDetail(target:'subject'|'message'){
   if(channel!=='email')return;
@@ -415,6 +423,13 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(!design)setBody(old=>(old+' '+token).trim().slice(0,20000));
  }
  function updateFooter(update:Partial<NonNullable<EmailDesign['footer']>>){setDesign(current=>current?{...current,footer:{...current.footer,...update}}:current);}
+ function selectFooterProfile(id:string){
+  const profile=footers.find(item=>item.id===id)?.design||brand.footer;
+  const allowed=Array.isArray(profile?.social_platforms)?profile.social_platforms:['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];
+  const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>allowed.includes(platform)&&url?[{platform:platform as 'facebook'|'whatsapp'|'instagram'|'linkedin'|'x'|'youtube'|'tiktok',url}]:[]);
+  setSelectedFooterId(id);
+  setDesign(current=>current?{...current,footerId:id||null,footer:{...current.footer,address:profile?.address??brand.address,website:profile?.website_url??brand.website,social}}:current);
+ }
  return <form action={submit} className="admin-form direct-composer direct-wizard charis-campaign-flow" style={{maxWidth:'none'}}
   onKeyDown={e=>{if(e.key==='Enter'&&['INPUT','SELECT'].includes((e.target as HTMLElement).tagName))e.preventDefault();}}
   onSubmit={e=>{
@@ -435,7 +450,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   <input type="hidden" name="audience" value={audience}/>
   <input type="hidden" name="contact_ids" value={chosen.join(',')}/>
   <input type="hidden" name="list_id" value={audience==='list'?groupId:''}/>
-  <input type="hidden" name="design" value={channel==='email'&&effectiveDesign?JSON.stringify(effectiveDesign):''}/>
+  <input type="hidden" name="design" value={channel==='email'&&effectiveDesign?JSON.stringify({...effectiveDesign,footerId:selectedFooterId||null}):''}/>
   <input type="hidden" name="email_preflight_confirmed" value={channel!=='email'||!emailPreflightRequired||emailPreflight&&!emailPreflight.overLimit&&emailPreflight.valid>0?'yes':''}/>
   <input type="hidden" name="mode" value={mode}/>
   <input type="hidden" name="send_at" value={mode==='later'?sendAt:''}/>
@@ -474,6 +489,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <Link href={templateStudioUrl} className="inline-link">Open Design Templates</Link></div>
     <p className="muted">A template controls how the email looks. It does not change who receives it or when it is sent.</p>
    </details>}
+    {channel==='email'&&<label>Saved footer profile<select aria-label="Saved footer profile" value={selectedFooterId} onChange={e=>selectFooterProfile(e.target.value)}><option value="">Use default footer</option>{footers.map(item=><option key={item.id} value={item.id}>{item.name}{item.is_default?' · Default':''}</option>)}</select><small className="muted">Choose a reusable footer. You can still adjust this campaign’s footer below without changing the saved profile.</small></label>}
    <label>Subject<input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={180} placeholder="Account service update"/></label>
    {channel==='email'&&<details className="charis-template-choice"><summary>Copy other email addresses (optional)</summary><p className="muted">Separate multiple addresses with commas. CC recipients are visible to other recipients; BCC recipients are hidden.</p><label>CC<input type="text" inputMode="email" autoComplete="off" value={ccEmails} onChange={e=>setCcEmails(e.target.value)} placeholder="colleague@charis.example"/></label><label>BCC<input type="text" inputMode="email" autoComplete="off" value={bccEmails} onChange={e=>setBccEmails(e.target.value)} placeholder="archive@charis.example"/></label></details>}
    {channel==='email'&&<div className="direct-editor charis-personalise-tools" aria-label="Customer detail tools">
@@ -499,9 +515,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <div className="direct-editor">
      <div className="charis-editor-mode-picker">
       <label>Design editor<select aria-label="Choose campaign design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
-       <option value="legacy">Classic visual editor</option><option value="lit-pigeon">Lit Pigeon editor</option>
+       <option value="legacy">Rich text visual editor</option><option value="lit-pigeon">Lit Pigeon visual designer</option>
       </select></label>
-      <p className="muted">Choose the editor that works best for this campaign. The selected design is saved with the campaign draft.</p>
+      <p className="muted">Both options are visual editors. Type and format your message directly, add images and sections, and use the toolbar for bold, italic, alignment and spacing. No code is required.</p>
      </div>
      {editorMode==='lit-pigeon'?<>
      <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
@@ -525,7 +541,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <label>Website URL<input type="url" value={effectiveDesign?.footer?.website??brand.website} onChange={e=>updateFooter({website:e.target.value})} placeholder="https://…"/></label>
     <strong>Social media profiles</strong>
     {(effectiveDesign?.footer?.social||[]).map((item,index)=><div className="charis-footer-social-row" key={item.platform}>
-     <label>Platform<select value={item.platform} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,platform:e.target.value as typeof item.platform}:x)})}>{['facebook','instagram','x','linkedin','youtube','tiktok'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+     <label>Platform<select value={item.platform} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,platform:e.target.value as typeof item.platform}:x)})}>{['facebook','whatsapp','instagram','x','linkedin','youtube','tiktok'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
      <label>Profile URL<input type="url" value={item.url} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,url:e.target.value}:x)})}/></label>
      <button type="button" className="btn secondary" aria-label="Move social link up" disabled={index===0} onClick={()=>{const items=[...(effectiveDesign?.footer?.social||[])];[items[index-1],items[index]]=[items[index],items[index-1]];updateFooter({social:items});}}>↑</button><button type="button" className="btn secondary" aria-label="Move social link down" disabled={index===(effectiveDesign?.footer?.social||[]).length-1} onClick={()=>{const items=[...(effectiveDesign?.footer?.social||[])];[items[index],items[index+1]]=[items[index+1],items[index]];updateFooter({social:items});}}>↓</button><button type="button" className="btn secondary" onClick={()=>updateFooter({social:(effectiveDesign?.footer?.social||[]).filter((_,i)=>i!==index)})}>Remove</button>
     </div>)}

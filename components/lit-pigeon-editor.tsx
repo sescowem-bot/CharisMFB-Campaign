@@ -49,7 +49,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   assetManager:{
    enabled:true,
    acceptedTypes:['image/png','image/jpeg','image/webp'],
-   maxFileSize:2*1024*1024,
+   maxFileSize:8*1024*1024,
    uploadHandler:async(file:File)=>{
     const form=new FormData();
     form.append('organization_id',org);form.append('kind','media');form.append('crop','none');form.append('asset',file,file.name);

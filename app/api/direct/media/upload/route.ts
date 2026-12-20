@@ -14,7 +14,7 @@ export async function POST(request:Request){
   const db=await supabaseServer();const {data:allowed,error:permissionError}=await db.rpc("charis_direct_can_send",{p_org:account.workspace.id});
   if(permissionError||allowed!==true)return NextResponse.json({error:"You do not have permission to create campaigns."},{status:403});
   const form=await request.formData(),file=form.get("asset");
-  if(!(file instanceof File)||file.size<1||file.size>2*1024*1024)return NextResponse.json({error:"Choose a PNG, JPG or WebP image smaller than 2 MB."},{status:400});
+  if(!(file instanceof File)||file.size<1||file.size>8*1024*1024)return NextResponse.json({error:"Choose a PNG, JPG or WebP image smaller than 8 MB."},{status:400});
   const bytes=new Uint8Array(await file.arrayBuffer());if(!validSource(bytes))return NextResponse.json({error:"This file is not a valid PNG, JPG or WebP image."},{status:400});
   const processed=await optimizeCampaignMedia(bytes,"none");
   const org=account.workspace.id,path=org+"/media/"+randomUUID()+"."+processed.ext,service=emailServiceDb();

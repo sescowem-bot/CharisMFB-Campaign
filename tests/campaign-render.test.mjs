@@ -30,3 +30,4 @@ test('inline selected-word formatting is safely rendered and personalized',()=>{
  assert.ok(preview.html.includes('<span style="font-weight:700;font-style:italic;">Alex</span>'));
  assert.ok(preview.html.includes('Hello '));
 });
+

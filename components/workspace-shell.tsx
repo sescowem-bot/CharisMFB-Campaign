@@ -37,10 +37,11 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
       <nav aria-label="Charis workspace navigation">
         <NavLink href="/dashboard"><LayoutDashboard size={18}/> Dashboard</NavLink>
         {directAllowed&&<NavLink href="/dashboard/communications/new"><Send size={18}/> Create Campaign</NavLink>}
-        {canCommunicate&&<SidebarSection title="Campaigns" routes={['/dashboard/communications','/dashboard/communications/drafts','/dashboard/communications/suppressions','/dashboard/templates']}>
+        {canCommunicate&&<SidebarSection title="Campaigns" routes={['/dashboard/communications','/dashboard/communications/drafts','/dashboard/communications/suppressions','/dashboard/templates','/dashboard/footers']}>
           <NavLink href="/dashboard/communications" exact><Mail size={18}/> All Campaigns</NavLink>
           {directAllowed&&<><NavLink href="/dashboard/communications/drafts"><FileText size={18}/> Drafts</NavLink><NavLink href="/dashboard/communications/suppressions"><ShieldAlert size={18}/> Suppressed Emails</NavLink></>}
           {permitted('templates.manage')&&<NavLink href={forBank('/dashboard/templates')}><FileText size={18}/> Design Templates</NavLink>}
+          {directAllowed&&<NavLink href={`/dashboard/footers?org=${account?.workspace.id||''}`}><FileText size={18}/> Email Footers</NavLink>}
         </SidebarSection>}
         {canAny('customers.view','customers.manage')&&<SidebarSection title="Contacts" routes={['/dashboard/contacts','/dashboard/customers','/dashboard/imports','/dashboard/lists','/dashboard/segments','/dashboard/preferences','/dashboard/reports/deliverability']}>
           <NavLink href={permitted('customers.manage')?forBank('/dashboard/contacts'):'/dashboard/customers'}><Users size={18}/> All Contacts</NavLink>

@@ -11,7 +11,7 @@ const orgSchema=z.string().uuid();
 export async function saveBrand(_:Result,form:FormData):Promise<Result>{
  try{
   const org=orgSchema.parse(form.get('organization_id'));const {db,canEdit}=await companyAccess(org);if(!canEdit)return {error:'Not authorized'};
-  const links=Object.fromEntries(['facebook','instagram','linkedin','x'].map(k=>[k,String(form.get(k)||'').trim()]).filter(([,v])=>v));
+  const links=Object.fromEntries(['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'].map(k=>[k,String(form.get(k)||'').trim()]).filter(([,v])=>v));
   for(const value of Object.values(links))if(!z.string().url().startsWith('https://').safeParse(value).success)return {error:'Social links must be HTTPS URLs'};
   const website=String(form.get('website_url')||'').trim();
   if(website&&!verifiedBrandWebsite(website))return {error:'Enter the bank-approved public HTTPS website address, not an example or staff dashboard URL.'};
@@ -41,9 +41,14 @@ export async function saveTemplate(_:Result,form:FormData):Promise<Result>{
 export async function saveFooter(_:Result,form:FormData):Promise<Result>{
  try{
   const org=orgSchema.parse(form.get('organization_id'));const {db,canEdit}=await companyAccess(org);if(!canEdit)return {error:'Not authorized'};
-  const design={company_name:String(form.get('company_name')||''),address:String(form.get('address')||''),contact_email:String(form.get('contact_email')||''),website_url:String(form.get('website_url')||''),disclaimer:String(form.get('disclaimer')||'')};
+  const platforms=['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];
+  const name=String(form.get('name')||'').trim(),company_name=String(form.get('company_name')||'').trim(),address=String(form.get('address')||'').trim(),contact_email=String(form.get('contact_email')||'').trim(),website_url=String(form.get('website_url')||'').trim(),disclaimer=String(form.get('disclaimer')||'').trim();
+  if(!name||name.length>100||!company_name||company_name.length>160||address.length>500||disclaimer.length>1200)return {error:'Check the footer name and content lengths.'};
+  if(contact_email&&!z.string().email().max(254).safeParse(contact_email).success)return {error:'Enter a valid footer contact email.'};
+  if(website_url&&!z.string().url().startsWith('https://').max(1800).safeParse(website_url).success)return {error:'Footer website must be a valid HTTPS URL.'};
+  const design={company_name,address,contact_email,website_url,disclaimer,social_platforms:platforms.filter(key=>form.getAll('social_platforms').includes(key))};
   if(Object.values(design).some(v=>v.length>1200))return {error:'Footer content too long'};
   const {error}=await db.rpc('save_email_footer',{p_id:String(form.get('footer_id')||'')||null,p_org:org,p_name:String(form.get('name')||''),p_design:design,p_default:form.get('is_default')==='on'});
-  if(error)return {error:error.message};revalidatePath('/dashboard/footers');return {success:'Footer saved.'};
+  if(error)return {error:error.message};revalidatePath('/dashboard/footers');revalidatePath('/dashboard/communications/new');return {success:'Footer saved.'};
  }catch{return {error:'Invalid footer details'};}
 }
