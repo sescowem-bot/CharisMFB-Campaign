@@ -10,6 +10,7 @@ import {legacyDesignToPigeon} from '@/lib/campaign/pigeon-adapter';
 import type {PigeonDocument} from '@lit-pigeon/core';
 import {charisTemplatePresets} from '@/lib/campaign/template-presets';
 import {LitPigeonCanvas} from '@/components/lit-pigeon-editor';
+import {GrapesEmailEditor} from '@/components/grapes-email-editor';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {customerFieldOptions} from '@/lib/campaign/customer-fields';
 import './email-design-canvas.css';
@@ -24,12 +25,13 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  const router=useRouter();
  const [uploadResult,uploadAction,uploadPending]=useActionState(uploadCharisMedia,{});
  useEffect(()=>{if(uploadResult.success)router.refresh();},[uploadResult.success,router]);
- const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>(()=>{const base=resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website);const document=legacyDesignToPigeon(base,initial?.name||'Charis email template');return {past:[],present:{...base,pigeonDocument:document},future:[]};});
+ const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>(()=>{const base=resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website);return {past:[],present:base,future:[]};});
  const design=history.present;
  const [name,setName]=useState(initial?.name||'Untitled email template');
  const [subject,setSubject]=useState(initial?.subject||'An update from Charis');
  const [category,setCategory]=useState(initial?.category||'general');
  const [description,setDescription]=useState(initial?.description||'');
+ const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>(()=>initial?.design.pigeonDocument!==undefined?'lit-pigeon':'legacy');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>legacyDesignToPigeon(design,initial?.name||'Charis email template'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(pigeonInitialDoc);
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
@@ -119,7 +121,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   async function renderPreview(){
    setPreviewLoading(true);setPreview({html:'',error:''});
    try{
-    if(design.pigeonDocument!==undefined){
+    if(editorMode==='lit-pigeon'&&design.pigeonDocument!==undefined){
      const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
       document:design.pigeonDocument,subject,company:brandName,address:brandAddress,color:brandColor,showCompanyHeader,footer:design.footer
      })});
@@ -140,9 +142,28 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   const token=fieldKey.startsWith('attributes.')?'{{'+fieldKey+'}}':'{{'+fieldKey+'}}';
   setSubject(value=>(value+' '+token).trim().slice(0,200));
  }
+ function changeEditorMode(nextMode:'legacy'|'lit-pigeon'){
+  if(nextMode===editorMode)return;
+  if(nextMode==='lit-pigeon'){
+   const nextDocument=design.pigeonDocument&&typeof design.pigeonDocument==='object'
+    ?design.pigeonDocument as PigeonDocument:legacyDesignToPigeon(design,name);
+   setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
+   change({...design,pigeonDocument:nextDocument});
+  }else{
+   const {pigeonDocument:_pigeonDocument,...legacyDesign}=design;
+   change(legacyDesign);
+  }
+  setEditorMode(nextMode);
+ }
  function applyPreset(){
   const preset=charisTemplatePresets.find(p=>p.id===presetId);
-  if(preset)change(structuredClone(preset.design),true);
+  if(!preset)return;
+  const next=structuredClone(preset.design);
+  if(editorMode==='lit-pigeon'){
+   const nextDocument=legacyDesignToPigeon(next,name);
+   setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
+   change({...next,pigeonDocument:nextDocument});
+  }else change(next,true);
  }
  const blockCount=pigeonDoc.body.rows.reduce((total,row)=>total+row.columns.reduce((sum,column)=>sum+column.blocks.length,0),0);
  return <div className="template-studio-workspace charis-editor-shell">
@@ -177,11 +198,17 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
     <label className="inline-checkbox"><input type="checkbox" checked={design.footer?.showCompany!==false} onChange={event=>change({...design,footer:{...design.footer,showCompany:event.target.checked}})}/> Show bank name in footer</label>
    </div></details>
    <details className="visual-template-options"><summary>More settings · description and starter design</summary><div className="visual-template-details"><label>Description<input name="description" maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Starting design<select value={presetId} onChange={e=>setPresetId(e.target.value)}><option value="">Choose a design</option>{charisTemplatePresets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" disabled={!presetId} onClick={applyPreset}>Apply design</button></div></details>
-   <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Add text, images, buttons, dividers, hero sections, navigation and social links. The editor uses the same approved Charis media library and customer fields.</p>
-   <p className="charis-editor-undo-tip" role="status">{blockCount} design blocks · Use the editor&apos;s own controls plus Undo / Redo above. Draft recovery stays enabled.</p>
-   <div className="lit-pigeon-canvas template-lit-pigeon-canvas">
-    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} primaryColor={brandColor} onChange={handlePigeonChange}/>
+   <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Choose the editor you want to use. Existing templates continue using the original visual editor unless Lit Pigeon is selected.</p>
+   <div className="charis-editor-mode-picker">
+    <label>Design editor<select aria-label="Choose email design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
+     <option value="legacy">Classic visual editor</option><option value="lit-pigeon">Lit Pigeon editor</option>
+    </select></label>
+    <p className="muted">You can switch editors at any time. Your saved template and approved media remain in the same record.</p>
    </div>
+   <p className="charis-editor-undo-tip" role="status">{editorMode==='lit-pigeon'?`${blockCount} design blocks · Use Lit Pigeon controls plus Undo / Redo above.`:`${design.blocks.length} design sections · Use the visual editor and its formatting controls.`} Draft recovery stays enabled.</p>
+   {editorMode==='lit-pigeon'?<div className="lit-pigeon-canvas template-lit-pigeon-canvas">
+    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} primaryColor={brandColor} onChange={handlePigeonChange}/>
+   </div>:<GrapesEmailEditor design={design} onChange={next=>change(next)} assets={assets} brandName={brandName} brandColor={brandColor} websiteUrl={website} availableFields={availableFields}/>}
    {showRenderedPreview&&<div className="charis-preview-overlay" onMouseDown={event=>{if(event.target===event.currentTarget)setShowRenderedPreview(false);}}><section role="dialog" aria-modal="true" aria-label="Actual rendered email preview" className="charis-preview-modal">
     <div className="charis-preview-header"><div><h3>Final email preview</h3><p className="muted">Preview uses illustrative customer information. No email is sent.</p></div>
      <div className="charis-editor-actions"><button type="button" aria-pressed={!mobilePreview} onClick={()=>setMobilePreview(false)}>Desktop</button><button type="button" aria-pressed={mobilePreview} onClick={()=>setMobilePreview(true)}>Mobile</button><button type="button" onClick={()=>setShowRenderedPreview(false)}>Close ✕</button></div>
