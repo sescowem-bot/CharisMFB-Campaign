@@ -43,3 +43,14 @@ test('reusable footer profile renders safe bank contact details and chosen socia
  assert.ok(rendered.html.includes('WhatsApp'));
  assert.ok(!rendered.html.includes('javascript:alert'));
 });
+
+test('bold, italic, justification and paragraph spacing survive final email rendering',()=>{
+ const rich={version:'1',blocks:[{type:'paragraph',text:'Important campaign message',format:{bold:true,italic:true,underline:true,align:'justify',marginTop:8,marginBottom:28,marginLeft:12,marginRight:16,lineHeight:1.9}}]};
+ const preview=renderCampaign({design:rich,subject:'Formatting check',company:'Charis',address:'Address'});
+ assert.match(preview.html,/font-weight:700/);
+ assert.match(preview.html,/font-style:italic/);
+ assert.match(preview.html,/text-decoration:underline/);
+ assert.match(preview.html,/text-align:justify/);
+ assert.match(preview.html,/margin:0 16px 28px 12px/);
+ assert.match(preview.html,/line-height:1.9/);
+});
