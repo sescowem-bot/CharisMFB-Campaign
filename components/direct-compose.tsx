@@ -309,7 +309,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
   sharedDraftIdRef.current=null;lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
-  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');hydrateEditorDesign(null);setTemplateId('');
+  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');hydrateEditorDesign(null);setTemplateId('');setSelectedFooterId(defaultFooterId);
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
   setPurpose('general_notice');setProduct('general');setShowProduct(false);
   setChannel(emailEnabled?'email':'sms');setAudience('selected');setChosen([]);setSelectedDetails({});
