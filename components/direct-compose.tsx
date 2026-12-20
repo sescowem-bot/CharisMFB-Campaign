@@ -517,7 +517,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
       <label>Design editor<select aria-label="Choose campaign design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
        <option value="legacy">Rich text visual editor</option><option value="lit-pigeon">Lit Pigeon visual designer</option>
       </select></label>
-      <p className="muted">Both options are visual editors. Edit text and design blocks here; the system generates the email HTML automatically. You do not need to write or edit HTML.</p>
+      <p className="muted">Both options are visual editors. Type and format your message directly, add images and sections, and use the toolbar for bold, italic, alignment and spacing. No code is required.</p>
      </div>
      {editorMode==='lit-pigeon'?<>
      <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
