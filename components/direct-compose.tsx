@@ -122,7 +122,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  },[subject,body,design,templateId,simpleStyle,simpleGreeting]);
  function restoreDraft(snapshot:DraftSnapshot){
   lastDraft.current=snapshot;
-  setSubject(snapshot.subject);setBody(snapshot.body);setDesign(snapshot.design);setTemplateId(snapshot.templateId);
+  setSubject(snapshot.subject);setBody(snapshot.body);setDesign(snapshot.design);setEditorMode(snapshot.design?.pigeonDocument!==undefined?'lit-pigeon':'legacy');setTemplateId(snapshot.templateId);
   setSimpleStyle(snapshot.simpleStyle);setSimpleGreeting(snapshot.simpleGreeting);
  }
  function undoDraft(){
@@ -156,7 +156,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const saved=fresh||resumeDraftId?null:readCampaignDraft(draftKey);
   if(saved){
    setDraftToken(saved.token);setStep(saved.step);setCcEmails(saved.ccEmails||'');setBccEmails(saved.bccEmails||'');setSubject(saved.subject);
-   setBody(saved.body);setDesign(saved.design);setTemplateId(saved.templateId);
+   setBody(saved.body);setDesign(saved.design);setEditorMode(saved.design?.pigeonDocument!==undefined?'lit-pigeon':'legacy');setTemplateId(saved.templateId);
    setSimpleStyle(saved.simpleStyle);setSimpleGreeting(saved.simpleGreeting);
    setPurpose(saved.purpose);setProduct(saved.product);setShowProduct(saved.showProduct);
    setChannel(saved.channel==='sms'&&smsEnabled?'sms':emailEnabled?'email':'sms');
@@ -192,6 +192,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setSubject(initialCampaign.subject);
   setBody(initialCampaign.body);
   setDesign(initialCampaign.design);
+  setEditorMode(initialCampaign.design?.pigeonDocument!==undefined?'lit-pigeon':'legacy');
   setTemplateId('');
   setStep(0);
   setDraftStatus('New campaign copied from sent message');
@@ -247,7 +248,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    const saved=result.draft as Record<string,unknown>;
    const savedDesign=designSchema.safeParse(saved.design);
    sharedDraftIdRef.current=id;setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
-   setSubject(String(saved.subject||''));setBody(String(saved.body||''));setDesign(savedDesign.success?savedDesign.data:null);
+   setSubject(String(saved.subject||''));setBody(String(saved.body||''));setDesign(savedDesign.success?savedDesign.data:null);setEditorMode(savedDesign.success&&savedDesign.data.pigeonDocument!==undefined?'lit-pigeon':'legacy');
    setTemplateId(String(saved.template_id||''));setSimpleStyle((saved.simple_style||'classic') as SimpleEmailStyle);
    setSimpleGreeting(String(saved.simple_greeting||'Hello {{first_name}},'));
    setPurpose(String(saved.purpose||'general_notice'));setProduct(String(saved.product||'general'));setShowProduct(saved.show_product===true);
@@ -296,7 +297,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   if(sharedDraftIdRef.current)void fetch('/api/direct/drafts',{method:'DELETE',headers:{'Content-Type':'application/json'},body:JSON.stringify({id:sharedDraftIdRef.current})}).catch(()=>{});
   sharedDraftIdRef.current=null;lastSharedSnapshot.current='';setLastSavedAt(null);setSharedSaveStatus('');
   discardCampaignDraft(draftKey);
-  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');setDesign(null);setTemplateId('');
+  setStep(0);setSubject('');setBody('');setCcEmails('');setBccEmails('');setDesign(null);setEditorMode('legacy');setTemplateId('');
   setSimpleStyle('classic');setSimpleGreeting('Hello {{first_name}},');
   setPurpose('general_notice');setProduct('general');setShowProduct(false);
   setChannel(emailEnabled?'email':'sms');setAudience('selected');setChosen([]);setSelectedDetails({});
@@ -450,7 +451,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    <div className="charis-message-setup">
     <fieldset className="charis-channel-choice"><legend>Send by</legend>
      {emailEnabled&&<button type="button" aria-pressed={channel==='email'} onClick={()=>{setChannel('email');setChosen([]);setSelectedDetails({});setAudience('selected');}}><Mail size={17}/> Email</button>}
-     {smsEnabled&&<button type="button" aria-pressed={channel==='sms'} onClick={()=>{if(design){setBody(richBody.replace(/\{\{[^}]*\}\}/g,'').trim());setDesign(null);setTemplateId('');}setChannel('sms');setCcEmails('');setBccEmails('');setChosen([]);setSelectedDetails({});setAudience('selected');}}><Smartphone size={17}/> SMS</button>}
+     {smsEnabled&&<button type="button" aria-pressed={channel==='sms'} onClick={()=>{if(design){setBody(richBody.replace(/\{\{[^}]*\}\}/g,'').trim());setDesign(null);setEditorMode('legacy');setTemplateId('');}setChannel('sms');setCcEmails('');setBccEmails('');setChosen([]);setSelectedDetails({});setAudience('selected');}}><Smartphone size={17}/> SMS</button>}
     </fieldset>
    </div>
    {channel==='email'&&<details className="charis-template-choice" open={Boolean(templateId)}>
