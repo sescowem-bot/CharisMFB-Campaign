@@ -30,3 +30,16 @@ test('inline selected-word formatting is safely rendered and personalized',()=>{
  assert.ok(preview.html.includes('<span style="font-weight:700;font-style:italic;">Alex</span>'));
  assert.ok(preview.html.includes('Hello '));
 });
+
+test('reusable footer profile renders safe bank contact details and chosen social links',()=>{
+ const profile={company_name:'Charis MFB',address:'12 Bank Road',contact_email:'help@charismfb.com',website_url:'https://charismfb.com/',disclaimer:'Official customer communication',social_platforms:['facebook','whatsapp','instagram']};
+ const rendered=renderCampaign({design,subject:'Service update',company:'Charis Microfinance Bank',address:'Main address',socialLinks:{facebook:'https://facebook.com/charis',whatsapp:'https://wa.me/2348000000000',instagram:'javascript:alert(1)'},footerProfile:profile,testPreview:true});
+ assert.ok(rendered.html.includes('Charis MFB'));
+ assert.ok(rendered.html.includes('12 Bank Road'));
+ assert.ok(rendered.html.includes('help@charismfb.com'));
+ assert.ok(rendered.html.includes('charismfb.com'));
+ assert.ok(rendered.html.includes('Official customer communication'));
+ assert.ok(rendered.html.includes('Facebook'));
+ assert.ok(rendered.html.includes('WhatsApp'));
+ assert.ok(!rendered.html.includes('javascript:alert'));
+});
