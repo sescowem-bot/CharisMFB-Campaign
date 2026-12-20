@@ -32,7 +32,8 @@ export async function renderPigeonCampaign(input:{
  const preference=input.unsubscribeUrl||'';
  if(preference&&!/^https:\/\//.test(preference))throw new Error('Unsubscribe link must use HTTPS.');
  const unsubscribe=input.testPreview?'Unsubscribe is inactive in this test preview.':preference?'<a href="'+escapeHtml(preference)+'" style="color:'+footerColor+'">'+escapeHtml(input.preferenceLabel||'Unsubscribe')+'</a>':'';
- const websiteCandidate=footerSettings.website||profile.website_url||'';\n let website='';try{const parsed=new URL(websiteCandidate);if(parsed.protocol==='https:'&&!parsed.username&&!parsed.password)website=parsed.href;}catch{}
+ const websiteCandidate=footerSettings.website||profile.website_url||'';
+ let website='';try{const parsed=new URL(websiteCandidate);if(parsed.protocol==='https:'&&!parsed.username&&!parsed.password)website=parsed.href;}catch{}
  const platformNames=['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];
  const profileSocial=Array.isArray(profile.social_platforms)?profile.social_platforms:platformNames;
  const socials=(footerSettings.social?.length?footerSettings.social:profileSocial.flatMap(platform=>{const url=input.socialLinks?.[platform]||'';try{const parsed=new URL(url);return parsed.protocol==='https:'&&!parsed.username&&!parsed.password?[{platform,url:parsed.href}]:[];}catch{return [];}})).map(item=>'<a href="'+escapeHtml(item.url)+'" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:18px;background:#ffffff;border:1px solid #e2e8f0;color:'+footerColor+';text-decoration:none;font-weight:700;font-size:12px">'+escapeHtml(item.platform.toUpperCase())+'</a>').join('');
