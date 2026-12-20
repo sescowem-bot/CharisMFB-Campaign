@@ -1,17 +1,53 @@
 'use client';
 
-import {useEffect,useMemo,useRef} from 'react';
-import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocument} from '@lit-pigeon/core';
+import {useEffect,useMemo,useRef,useState} from 'react';
+import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocument,Selection,TextBlock} from '@lit-pigeon/core';
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
 import './template-studio-premium.css';
 
 const EMPTY_FIELDS:string[]=[];
 const EMPTY_ASSETS:{id:string;file_name:string;public_url:string}[]=[];
 
+function selectedTextBlock(doc:PigeonDocument,selection:Selection|null):TextBlock|null{
+ if(!selection||selection.type!=='block'||!selection.rowId||!selection.columnId||!selection.blockId)return null;
+ const row=doc.body.rows.find(item=>item.id===selection.rowId);
+ const column=row?.columns.find(item=>item.id===selection.columnId);
+ const block=column?.blocks.find(item=>item.id===selection.blockId);
+ return block?.type==='text'?block:null;
+}
+
+function styleTextContent(content:string,styles:Record<string,string>):string{
+ const parsed=new DOMParser().parseFromString('<div id="charis-text-root">'+content+'</div>','text/html');
+ const root=parsed.getElementById('charis-text-root');
+ if(!root)return content;
+ if(!root.childNodes.length)return content;
+ for(const node of Array.from(root.childNodes)){
+  if(node.nodeType===Node.TEXT_NODE&&node.textContent?.trim()){
+   const span=parsed.createElement('span');span.textContent=node.textContent;root.replaceChild(span,node);Object.assign(span.style,styles);
+  }else if(node instanceof HTMLElement){
+   Object.assign(node.style,styles);
+  }
+ }
+ return root.innerHTML;
+}
+
 export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,primaryColor='#40239a',onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];primaryColor?:string;onChange:(document:PigeonDocument)=>void}){
  const hostRef=useRef<HTMLDivElement>(null);
  const onChangeRef=useRef(onChange);
+ const editorRef=useRef<(HTMLElement&{document:PigeonDocument})|null>(null);
+ const documentRef=useRef(initialDocument);
+ const [currentDocument,setCurrentDocument]=useState(initialDocument);
+ const [selection,setSelection]=useState<Selection|null>(null);
+ const [fontSize,setFontSize]=useState('16px');
+ const [fontFamily,setFontFamily]=useState('Arial, sans-serif');
+ const [textColor,setTextColor]=useState('#243047');
+ const [alignment,setAlignment]=useState<'left'|'center'|'right'|'justify'>('left');
+ const [lineHeight,setLineHeight]=useState('1.5');
+ const [spaceBefore,setSpaceBefore]=useState(8);
+ const [spaceAfter,setSpaceAfter]=useState(8);
+ const activeText=selectedTextBlock(currentDocument,selection);
  useEffect(()=>{onChangeRef.current=onChange;},[onChange]);
+ useEffect(()=>{documentRef.current=initialDocument;setCurrentDocument(initialDocument);setSelection(null);},[initialDocument,editorKey]);
  const assetStorage=useMemo<AssetStorage>(()=>({
   async list(filter:AssetListFilter={}):Promise<Asset[]>{
    const params=new URLSearchParams();
@@ -69,18 +105,75 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element=document.createElement('pigeon-editor') as typeof element;
    if(!element)return;
    element.document=initialDocument;
+   editorRef.current=element;
    element.config=config as EditorConfig;
    element.theme='light';
    const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';
    element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
    element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
-   const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document)onChangeRef.current(detail.document);};
+   const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document){documentRef.current=detail.document;setCurrentDocument(detail.document);onChangeRef.current(detail.document);}};
+   const handleSelect=(event:Event)=>{const detail=(event as CustomEvent<{selection:Selection|null}>).detail;setSelection(detail?.selection??null);};
    element.addEventListener('pigeon:change',handleChange);
+   element.addEventListener('pigeon:select',handleSelect);
    host.replaceChildren(element);
-   cleanup=()=>{element?.removeEventListener('pigeon:change',handleChange);element?.remove();};
+   cleanup=()=>{element?.removeEventListener('pigeon:change',handleChange);element?.removeEventListener('pigeon:select',handleSelect);editorRef.current=null;element?.remove();};
   }).catch(()=>{if(!disposed&&hostRef.current)hostRef.current.textContent='The email designer could not be loaded. Refresh the page and try again.';});
   let cleanup=()=>{};
   return ()=>{disposed=true;cleanup();};
  },[initialDocument,config,editorKey,primaryColor]);
- return <div ref={hostRef} className="lit-pigeon-host" style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}} role="region" aria-label="Lit Pigeon email designer"/>;
+ function updateSelectedText(update:(block:TextBlock)=>TextBlock){
+  const selected=selection;
+  if(!selected||selected.type!=='block'||!selected.rowId||!selected.columnId||!selected.blockId)return;
+  const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:documentRef.current.body.rows.map(row=>row.id!==selected.rowId?row:{...row,columns:row.columns.map(column=>column.id!==selected.columnId?column:{...column,blocks:column.blocks.map(block=>block.id===selected.blockId&&block.type==='text'?update(block):block)})})}};
+  documentRef.current=next;setCurrentDocument(next);
+  if(editorRef.current)editorRef.current.document=next;
+  onChangeRef.current(next);
+ }
+ function updateTextStyles(styles:Record<string,string>){
+  updateSelectedText(block=>({...block,values:{...block.values,content:styleTextContent(block.values.content,styles)}}));
+ }
+ function updateAlignment(value:'left'|'center'|'right'|'justify'){
+  setAlignment(value);
+  updateSelectedText(block=>{
+   const className='charis-text-justify-'+block.id.replace(/[^a-zA-Z0-9_-]/g,'');
+   const classes=(block.values.cssClass||'').split(/\\s+/).filter(Boolean).filter(item=>item!==className);
+   const css=(documentRef.current.body.attributes.css||'').replace(new RegExp('\\\\.'+className+'\\\\s*\\\\{[^}]*\\\\}','g'),'').trim();
+   if(value==='justify'){
+    classes.push(className);
+    const nextCss=(css+'\\n.'+className+'{text-align:justify!important;}').trim();
+    documentRef.current={...documentRef.current,body:{...documentRef.current.body,attributes:{...documentRef.current.body.attributes,css:nextCss}}};
+   }else if(css!==documentRef.current.body.attributes.css){
+    documentRef.current={...documentRef.current,body:{...documentRef.current.body,attributes:{...documentRef.current.body.attributes,css}}};
+   }
+   return {...block,values:{...block.values,textAlign:value==='justify'?'left':value,cssClass:classes.join(' ')||undefined}};
+  });
+ }
+ function updateSpacing(which:'top'|'bottom',value:number){
+  if(which==='top')setSpaceBefore(value);else setSpaceAfter(value);
+  updateSelectedText(block=>({...block,values:{...block.values,padding:{...block.values.padding,[which]:value}}}));
+ }
+ function toggleTextStyle(property:'fontWeight'|'fontStyle'|'textDecoration',value:string){
+  updateTextStyles({[property]:value});
+ }
+ const controlDisabled=!activeText;
+ return <div className="charis-pigeon-editor-shell">
+  <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
+   <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Selected text block':'Select a Text block on the canvas to enable formatting'}</span></div>
+   <div className="charis-pigeon-formatbar-row">
+    <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight','700')}><b>B</b></button>
+    <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle','italic')}><i>I</i></button>
+    <button type="button" disabled={controlDisabled} aria-label="Underline" title="Underline" onClick={()=>toggleTextStyle('textDecoration','underline')}><u>U</u></button>
+    <label>Size<select aria-label="Font size" disabled={controlDisabled} value={fontSize} onChange={e=>{setFontSize(e.target.value);updateTextStyles({fontSize:e.target.value});}}>{['12px','14px','16px','18px','20px','22px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select></label>
+    <label>Font<select aria-label="Font family" disabled={controlDisabled} value={fontFamily} onChange={e=>{setFontFamily(e.target.value);updateTextStyles({fontFamily:e.target.value});}}>{['Arial, sans-serif','Georgia, serif','Verdana, sans-serif','Tahoma, sans-serif','Trebuchet MS, sans-serif'].map(font=><option key={font}>{font}</option>)}</select></label>
+    <label className="charis-pigeon-color">Text colour<input aria-label="Text colour" type="color" disabled={controlDisabled} value={textColor} onChange={e=>{setTextColor(e.target.value);updateTextStyles({color:e.target.value});}}/></label>
+    <label>Align<select aria-label="Text alignment" disabled={controlDisabled} value={alignment} onChange={e=>updateAlignment(e.target.value as 'left'|'center'|'right'|'justify')}>{['left','center','right','justify'].map(value=><option key={value}>{value}</option>)}</select></label>
+    <label>Line spacing<select aria-label="Line spacing" disabled={controlDisabled} value={lineHeight} onChange={e=>{setLineHeight(e.target.value);updateSelectedText(block=>({...block,values:{...block.values,lineHeight:e.target.value}}));}}>{['1','1.25','1.5','1.75','2','2.25','2.5'].map(value=><option key={value}>{value}</option>)}</select></label>
+   </div>
+   <div className="charis-pigeon-formatbar-row charis-pigeon-spacing-row">
+    <label>Space before <span>{spaceBefore}px</span><input aria-label="Space before paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceBefore} onChange={e=>updateSpacing('top',Number(e.target.value))}/></label>
+    <label>Space after <span>{spaceAfter}px</span><input aria-label="Space after paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceAfter} onChange={e=>updateSpacing('bottom',Number(e.target.value))}/></label>
+   </div>
+  </section>
+  <div ref={hostRef} className="lit-pigeon-host" style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}} role="region" aria-label="Lit Pigeon email designer"/>
+ </div>;
 }
