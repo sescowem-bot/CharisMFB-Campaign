@@ -17,6 +17,8 @@ test('campaign composer loads footer profiles and submits the selected profile',
  assert.match(page,/footers=\{footerOptions\}/);
  assert.match(compose,/Saved footer profile/);
  assert.match(compose,/footerId:selectedFooterId/);
+ assert.match(compose,/footer_id:current.footerId/);
+ assert.match(compose,/setSelectedFooterId\(typeof saved.footer_id/);
 });
 test('delivery and both preview renderers use the selected reusable footer',()=>{
  const dispatch=read('lib/direct/dispatch.ts');
@@ -36,11 +38,16 @@ test('footer editing supports create, edit and selected social channels',()=>{
  const page=read('app/dashboard/footers/page.tsx');
  const editor=read('components/company-footer-editor.tsx');
  const actions=read('app/dashboard/actions.ts');
+ const draftRoute=read('app/api/direct/drafts/route.ts');
+ const draftMigration=read('supabase/migrations/20261220214500_charis_shared_draft_footer_profile.sql');
  assert.match(page,/Edit footer/);
  assert.match(editor,/initial\?\.id/);
  assert.match(editor,/social_platforms/);
  assert.match(actions,/save_email_footer/);
  assert.match(actions,/Footer website must be a valid HTTPS URL/);
+ assert.match(draftRoute,/charis_shared_campaign_draft_save_with_footer_116/);
+ assert.match(draftMigration,/ADD COLUMN IF NOT EXISTS footer_id/);
+ assert.match(draftMigration,/p_footer_id/);
 });
 test('visual editor exposes rich-text controls without requiring manual HTML',()=>{
  const compose=read('components/direct-compose.tsx');
