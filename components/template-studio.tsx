@@ -27,12 +27,12 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  useEffect(()=>{if(uploadResult.success)router.refresh();},[uploadResult.success,router]);
  const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>(()=>{const base=resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website);return {past:[],present:base,future:[]};});
  const design=history.present;
- useEffect(()=>{const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';if(editorMode!==expected)setEditorMode(expected);},[design.pigeonDocument,editorMode]);
  const [name,setName]=useState(initial?.name||'Untitled email template');
  const [subject,setSubject]=useState(initial?.subject||'An update from Charis');
  const [category,setCategory]=useState(initial?.category||'general');
  const [description,setDescription]=useState(initial?.description||'');
  const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>(()=>initial?.design.pigeonDocument!==undefined?'lit-pigeon':'legacy');
+ useEffect(()=>{const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';if(editorMode!==expected)setEditorMode(expected);},[design.pigeonDocument,editorMode]);
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>legacyDesignToPigeon(design,initial?.name||'Charis email template'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(pigeonInitialDoc);
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
