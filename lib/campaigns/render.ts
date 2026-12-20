@@ -57,7 +57,7 @@ export function renderCampaign(input:{design:unknown;subject:string;preheader?:s
  const footerCompany=profile.company_name?.trim()||input.company;
  const address=footer.address!==undefined?footer.address:profile.address??input.address;
  const footerBg=footer.backgroundColor||'#f8fafc',footerColor=footer.textColor||'#64748b',footerAlign=footer.alignment||'left';
- const socialLabel:Record<string,string>={facebook:'f',instagram:'◎',x:'X',linkedin:'in',youtube:'▶',tiktok:'♪'};
+ const socialLabel:Record<string,string>={facebook:'f',whatsapp:'✆',instagram:'◎',x:'X',linkedin:'in',youtube:'▶',tiktok:'♪'};
  const selectedSocial=Array.isArray(profile.social_platforms)?profile.social_platforms:Object.keys(socialLabel);
  const socials=(footer.social?.length?footer.social:selectedSocial.flatMap(platform=>{const url=input.socialLinks?.[platform]||'';try{const parsed=new URL(url);if(parsed.protocol!=='https:'||parsed.username||parsed.password)return [];return [{platform,url:parsed.href}];}catch{return [];}})).map(item=>`<a href="${escapeHtml(item.url)}" aria-label="${escapeHtml(item.platform)}" style="display:inline-block;margin:4px 6px 4px 0;padding:7px 10px;border-radius:18px;background:#ffffff;border:1px solid #e2e8f0;color:#334155;text-decoration:none;font-weight:700;font-size:12px">${socialLabel[item.platform]||''} ${escapeHtml(item.platform[0].toUpperCase()+item.platform.slice(1))}</a>`).join('');
  const website=footer.website||profile.website_url||'';
