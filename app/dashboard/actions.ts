@@ -49,6 +49,6 @@ export async function saveFooter(_:Result,form:FormData):Promise<Result>{
   const design={company_name,address,contact_email,website_url,disclaimer,social_platforms:platforms.filter(key=>form.getAll('social_platforms').includes(key))};
   if(Object.values(design).some(v=>v.length>1200))return {error:'Footer content too long'};
   const {error}=await db.rpc('save_email_footer',{p_id:String(form.get('footer_id')||'')||null,p_org:org,p_name:String(form.get('name')||''),p_design:design,p_default:form.get('is_default')==='on'});
-  if(error)return {error:error.message};revalidatePath('/dashboard/footers');return {success:'Footer saved.'};
+  if(error)return {error:error.message};revalidatePath('/dashboard/footers');revalidatePath('/dashboard/communications/new');return {success:'Footer saved.'};
  }catch{return {error:'Invalid footer details'};}
 }
