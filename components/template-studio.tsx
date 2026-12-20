@@ -146,7 +146,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   if(nextMode===editorMode)return;
   if(nextMode==='lit-pigeon'){
    const nextDocument=design.pigeonDocument&&typeof design.pigeonDocument==='object'
-    ?design.pigeonDocument as PigeonDocument:legacyDesignToPigeon(design,name);
+    ?design.pigeonDocument as PigeonDocument:pigeonDoc;
    setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
    change({...design,pigeonDocument:nextDocument});
   }else{
