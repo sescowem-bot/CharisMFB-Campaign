@@ -35,6 +35,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  useEffect(()=>{const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';if(editorMode!==expected)setEditorMode(expected);},[design.pigeonDocument,editorMode]);
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>legacyDesignToPigeon(design,initial?.name||'Charis email template'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(pigeonInitialDoc);
+ const legacySnapshotRef=useRef(JSON.stringify(design.blocks));
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
  const [focusMode,setFocusMode]=useState(false);
  useEffect(()=>{
@@ -146,12 +147,14 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  function changeEditorMode(nextMode:'legacy'|'lit-pigeon'){
   if(nextMode===editorMode)return;
   if(nextMode==='lit-pigeon'){
+   const legacyChanged=JSON.stringify(design.blocks)!==legacySnapshotRef.current;
    const nextDocument=design.pigeonDocument&&typeof design.pigeonDocument==='object'
-    ?design.pigeonDocument as PigeonDocument:pigeonDoc;
+    ?design.pigeonDocument as PigeonDocument:legacyChanged?legacyDesignToPigeon(design,name):pigeonDoc;
    setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
    change({...design,pigeonDocument:nextDocument});
   }else{
    const {pigeonDocument:_pigeonDocument,...legacyDesign}=design;
+   legacySnapshotRef.current=JSON.stringify(legacyDesign.blocks);
    change(legacyDesign);
   }
   setEditorMode(nextMode);
