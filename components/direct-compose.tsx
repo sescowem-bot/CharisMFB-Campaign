@@ -65,7 +65,6 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
  const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
- useEffect(()=>{if(design?.footerId!==undefined)setSelectedFooterId(design.footerId||defaultFooterId);},[design?.footerId,defaultFooterId]);
  const legacySnapshotRef=useRef('');
  const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('legacy');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
@@ -157,7 +156,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  }
 
  const [variable,setVariable]=useState('first_name');
- const [newSocialPlatform,setNewSocialPlatform]=useState<'facebook'|'whatsapp'|'instagram'|'x'|'linkedin'|'youtube'|'tiktok'>('facebook');
+ const [newSocialPlatform,setNewSocialPlatform]=useState<'facebook'|'instagram'|'x'|'linkedin'|'youtube'|'tiktok'>('facebook');
  const [newSocialUrl,setNewSocialUrl]=useState('');
  const fieldChoices=customerFieldOptions(customFields);
  const [mode,setMode]=useState<'now'|'later'>('now');
@@ -363,7 +362,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      const rawAttributes=sampleContact?.attributes||Object.fromEntries(customFields.map(key=>[key,key.includes('account')||key.startsWith('acct')?'1234':'Customer detail']));
      const attributes=Object.fromEntries(Object.entries(rawAttributes).map(([key,value])=>[key,String(value??'')]));
      const response=await fetch('/api/email/pigeon-preview',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,footerProfile:footers.find(item=>item.id===selectedFooterId)?.design||brand.footer,
+      document:effectiveDesign.pigeonDocument,subject,company:brand.name,address:brand.address,color:brand.color,showCompanyHeader:brand.showHeader===true,footer:effectiveDesign.footer,footerProfile:footers.find(item=>item.id===selectedFooterId)?.design||brand.footer,socialLinks:brand.social||{},
       contact:{first_name:sampleContact?.first_name||'Ada',last_name:sampleContact?.last_name||'Lovelace',email:sampleContact?.email||'ada@example.com',attributes}
      })});
      const result=await response.json().catch(()=>({}));
@@ -477,7 +476,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <Link href={templateStudioUrl} className="inline-link">Open Design Templates</Link></div>
     <p className="muted">A template controls how the email looks. It does not change who receives it or when it is sent.</p>
    </details>}
-    {channel==='email'&&<label>Saved footer profile<select aria-label="Saved footer profile" value={selectedFooterId} onChange={e=>{setSelectedFooterId(e.target.value);setDesign(current=>current?{...current,footerId:e.target.value||null}:current);}}><option value="">Use bank details only</option>{footers.map(item=><option key={item.id} value={item.id}>{item.name}{item.is_default?' · Default':''}</option>)}</select><small className="muted">Choose a reusable footer. You can still adjust this campaign’s footer below without changing the saved profile.</small></label>}
+    {channel==='email'&&<label>Saved footer profile<select aria-label="Saved footer profile" value={selectedFooterId} onChange={e=>setSelectedFooterId(e.target.value)}><option value="">Use bank details only</option>{footers.map(item=><option key={item.id} value={item.id}>{item.name}{item.is_default?' · Default':''}</option>)}</select><small className="muted">Choose a reusable footer. You can still adjust this campaign’s footer below without changing the saved profile.</small></label>}
    <label>Subject<input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={180} placeholder="Account service update"/></label>
    {channel==='email'&&<details className="charis-template-choice"><summary>Copy other email addresses (optional)</summary><p className="muted">Separate multiple addresses with commas. CC recipients are visible to other recipients; BCC recipients are hidden.</p><label>CC<input type="text" inputMode="email" autoComplete="off" value={ccEmails} onChange={e=>setCcEmails(e.target.value)} placeholder="colleague@charis.example"/></label><label>BCC<input type="text" inputMode="email" autoComplete="off" value={bccEmails} onChange={e=>setBccEmails(e.target.value)} placeholder="archive@charis.example"/></label></details>}
    {channel==='email'&&<div className="direct-editor charis-personalise-tools" aria-label="Customer detail tools">
@@ -529,7 +528,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <label>Website URL<input type="url" value={effectiveDesign?.footer?.website??brand.website} onChange={e=>updateFooter({website:e.target.value})} placeholder="https://…"/></label>
     <strong>Social media profiles</strong>
     {(effectiveDesign?.footer?.social||[]).map((item,index)=><div className="charis-footer-social-row" key={item.platform}>
-     <label>Platform<select value={item.platform} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,platform:e.target.value as typeof item.platform}:x)})}>{['facebook','whatsapp','instagram','x','linkedin','youtube','tiktok'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
+     <label>Platform<select value={item.platform} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,platform:e.target.value as typeof item.platform}:x)})}>{['facebook','instagram','x','linkedin','youtube','tiktok'].map(v=><option key={v} value={v}>{v}</option>)}</select></label>
      <label>Profile URL<input type="url" value={item.url} onChange={e=>updateFooter({social:(effectiveDesign?.footer?.social||[]).map((x,i)=>i===index?{...x,url:e.target.value}:x)})}/></label>
      <button type="button" className="btn secondary" aria-label="Move social link up" disabled={index===0} onClick={()=>{const items=[...(effectiveDesign?.footer?.social||[])];[items[index-1],items[index]]=[items[index],items[index-1]];updateFooter({social:items});}}>↑</button><button type="button" className="btn secondary" aria-label="Move social link down" disabled={index===(effectiveDesign?.footer?.social||[]).length-1} onClick={()=>{const items=[...(effectiveDesign?.footer?.social||[])];[items[index],items[index+1]]=[items[index+1],items[index]];updateFooter({social:items});}}>↓</button><button type="button" className="btn secondary" onClick={()=>updateFooter({social:(effectiveDesign?.footer?.social||[]).filter((_,i)=>i!==index)})}>Remove</button>
     </div>)}
