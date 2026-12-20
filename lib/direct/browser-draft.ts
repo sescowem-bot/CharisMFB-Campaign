@@ -8,7 +8,7 @@ const values=z.object({
  version:z.literal(1),savedAt:z.number().int().positive(),token:uuid,
  step:z.number().int().min(0).max(3),
  subject:z.string().max(180),body:z.string().max(20000),ccEmails:z.string().max(2540).default(''),bccEmails:z.string().max(2540).default(''),
- design:designSchema.nullable(),templateId:z.string().max(120),
+ design:designSchema.nullable(),footerId:z.union([uuid,z.literal('')]).default(''),templateId:z.string().max(120),
  simpleStyle:z.enum(['classic','modern','minimal','announcement']),
  simpleGreeting:z.string().max(200),
  purpose:z.enum(['general_notice','service_notice','account_update']),
