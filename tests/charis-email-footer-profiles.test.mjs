@@ -52,7 +52,7 @@ test('footer editing supports create, edit and selected social channels',()=>{
 test('visual editor exposes rich-text controls without requiring manual HTML',()=>{
  const compose=read('components/direct-compose.tsx');
  const editor=read('components/grapes-email-editor.tsx');
- assert.match(compose,/You do not need to write or edit HTML/);
+ assert.match(compose,/No code is required/);
  assert.match(editor,/aria-label="Bold"/);
  assert.match(editor,/aria-label="Italic"/);
  assert.match(editor,/aria-label="Text alignment"/);
