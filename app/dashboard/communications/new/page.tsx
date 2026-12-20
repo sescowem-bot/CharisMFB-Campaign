@@ -10,8 +10,8 @@ import {directWorkerIsHealthy,directEmailReadiness} from '@/lib/direct/readiness
 import {designSchema,resolveBrandLinks,assertNoDemoLinks} from '@/lib/campaign/design';
 import {contactFieldNames} from '@/lib/campaign/customer-fields';
 import {charisTemplatePresets} from '@/lib/campaign/template-presets';
-type FooterOption={id:string;name:string;is_default:boolean;design:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}};
 import {z} from 'zod';
+type FooterOption={id:string;name:string;is_default:boolean;design:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}};
 export const dynamic='force-dynamic';
 export const maxDuration=120;
 export default async function NewCommunication({searchParams}:{searchParams:Promise<{copy?:string;mode?:string;draft?:string}>}){
