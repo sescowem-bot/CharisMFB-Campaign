@@ -23,7 +23,9 @@ export async function renderPigeonCampaign(input:{
  const color=/^#[a-f0-9]{6}$/i.test(input.color||'')?input.color:'#40239a';
  const header=input.showCompanyHeader?'<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="padding:18px 24px;background:'+color+';color:#ffffff;font-weight:700;font-family:Arial,sans-serif">'+escapeHtml(input.company)+'</td></tr></table>':'';
  const footerSettings=input.footer||{};
- const profile=input.footerProfile||{};\n const footerCompany=profile.company_name?.trim()||input.company;\n const address=escapeHtml(footerSettings.address??profile.address??input.address??'');
+ const profile=input.footerProfile||{};
+ const footerCompany=profile.company_name?.trim()||input.company;
+ const address=escapeHtml(footerSettings.address??profile.address??input.address??'');
  const footerBg=footerSettings.backgroundColor||'#f8fafc';
  const footerColor=footerSettings.textColor||'#64748b';
  const footerAlign=footerSettings.alignment||'center';
