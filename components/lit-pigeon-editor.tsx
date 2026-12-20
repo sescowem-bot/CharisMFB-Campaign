@@ -16,6 +16,15 @@ function selectedTextBlock(doc:PigeonDocument,selection:Selection|null):TextBloc
  return block?.type==='text'?block:null;
 }
 
+function hideRawHtmlField(editor:HTMLElement){
+ const properties=editor.shadowRoot?.querySelector('pigeon-properties') as HTMLElement|null;
+ const textPanel=properties?.shadowRoot?.querySelector('pigeon-text-panel') as HTMLElement|null;
+ const panel=textPanel?.shadowRoot;
+ if(!panel)return;
+ const field=Array.from(panel.querySelectorAll<HTMLElement>('.field')).find(item=>item.querySelector('textarea'));
+ field?.setAttribute('hidden','');
+}
+
 function styleTextContent(content:string,styles:Record<string,string>):string{
  const parsed=new DOMParser().parseFromString('<div id="charis-text-root">'+content+'</div>','text/html');
  const root=parsed.getElementById('charis-text-root');
@@ -115,6 +124,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    const handleSelect=(event:Event)=>{
     const detail=(event as CustomEvent<{selection:Selection|null}>).detail;
     const nextSelection=detail?.selection??null;setSelection(nextSelection);
+    requestAnimationFrame(()=>{if(element)hideRawHtmlField(element);});
     const block=selectedTextBlock(documentRef.current,nextSelection);
     if(block){
      setLineHeight(block.values.lineHeight||'1.5');
@@ -163,7 +173,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  const controlDisabled=!activeText;
  return <div className="charis-pigeon-editor-shell">
   <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
-   <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Selected text block':'Select a Text block on the canvas to enable formatting'}</span></div>
+   <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Edit text on the canvas · no HTML required':'Select a Text block on the canvas to enable formatting'}</span></div>
    <div className="charis-pigeon-formatbar-row">
     <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight')}><b>B</b></button>
     <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle')}><i>I</i></button>
