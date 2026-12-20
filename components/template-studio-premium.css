@@ -386,3 +386,61 @@ body.charis-premium.charis-editor-focus .page{max-width:none;width:100%;padding:
 .charis-pigeon-spacing-row label{display:grid;grid-template-columns:1fr auto;gap:6px}
 .charis-pigeon-spacing-row label input{grid-column:1/-1;width:100%;accent-color:#2459a8}
 @media(max-width:680px){.charis-pigeon-formatbar{padding:10px}.charis-pigeon-formatbar-row label{flex:1 1 130px;justify-content:space-between}.charis-pigeon-formatbar-row select{flex:1;min-width:0}.charis-pigeon-spacing-row{grid-template-columns:1fr}}
+
+/* Professional mouse-wheel scrolling for editor side panels and canvas regions. */
+.charis-gjs-inspector,
+.charis-gjs-stage,
+.charis-gjs-host,
+.lit-pigeon-host,
+.lit-pigeon-canvas{
+ scrollbar-width:thin;
+ scrollbar-color:#b8a8d7 #f5f2fa;
+ scrollbar-gutter:stable;
+ overscroll-behavior:contain;
+ -webkit-overflow-scrolling:touch;
+}
+.charis-gjs-inspector,
+.charis-gjs-stage,
+.charis-gjs-host,
+.lit-pigeon-host{
+ scroll-behavior:auto;
+}
+.charis-gjs-inspector::-webkit-scrollbar,
+.charis-gjs-stage::-webkit-scrollbar,
+.charis-gjs-host::-webkit-scrollbar,
+.lit-pigeon-host::-webkit-scrollbar,
+.lit-pigeon-canvas::-webkit-scrollbar{
+ width:9px;
+ height:9px;
+}
+.charis-gjs-inspector::-webkit-scrollbar-track,
+.charis-gjs-stage::-webkit-scrollbar-track,
+.charis-gjs-host::-webkit-scrollbar-track,
+.lit-pigeon-host::-webkit-scrollbar-track,
+.lit-pigeon-canvas::-webkit-scrollbar-track{
+ background:#f5f2fa;
+ border-radius:12px;
+}
+.charis-gjs-inspector::-webkit-scrollbar-thumb,
+.charis-gjs-stage::-webkit-scrollbar-thumb,
+.charis-gjs-host::-webkit-scrollbar-thumb,
+.lit-pigeon-host::-webkit-scrollbar-thumb,
+.lit-pigeon-canvas::-webkit-scrollbar-thumb{
+ background:#c7bbdf;
+ border:2px solid #f5f2fa;
+ border-radius:12px;
+}
+.charis-gjs-inspector::-webkit-scrollbar-thumb:hover,
+.charis-gjs-stage::-webkit-scrollbar-thumb:hover,
+.charis-gjs-host::-webkit-scrollbar-thumb:hover,
+.lit-pigeon-host::-webkit-scrollbar-thumb:hover,
+.lit-pigeon-canvas::-webkit-scrollbar-thumb:hover{
+ background:#8974b8;
+}
+.charis-gjs-inspector:focus-visible,
+.charis-gjs-stage:focus-visible,
+.charis-gjs-host:focus-visible,
+.lit-pigeon-host:focus-visible{
+ outline:2px solid #9a83ce;
+ outline-offset:2px;
+}
