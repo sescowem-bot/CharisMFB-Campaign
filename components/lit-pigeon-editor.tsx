@@ -136,10 +136,26 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
      const color=content.match(/color:\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
     }
    };
+   const handleWheel=(event:WheelEvent)=>{
+    const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?host.clientHeight:1);
+    if(!delta)return;
+    const path=event.composedPath();
+    for(const target of path){
+     if(!(target instanceof HTMLElement))continue;
+     const overflow=getComputedStyle(target).overflowY;
+     if(!/(auto|scroll|overlay)/.test(overflow)||target.scrollHeight<=target.clientHeight+1)continue;
+     const canScroll=delta<0?target.scrollTop>0:target.scrollTop+target.clientHeight<target.scrollHeight-1;
+     if(!canScroll)continue;
+     event.preventDefault();
+     target.scrollTop+=delta;
+     return;
+    }
+   };
    element.addEventListener('pigeon:change',handleChange);
    element.addEventListener('pigeon:select',handleSelect);
+   host.addEventListener('wheel',handleWheel,{capture:true,passive:false});
    host.replaceChildren(element);
-   cleanup=()=>{element?.removeEventListener('pigeon:change',handleChange);element?.removeEventListener('pigeon:select',handleSelect);editorRef.current=null;element?.remove();};
+   cleanup=()=>{element?.removeEventListener('pigeon:change',handleChange);element?.removeEventListener('pigeon:select',handleSelect);host.removeEventListener('wheel',handleWheel,true);editorRef.current=null;element?.remove();};
   }).catch(()=>{if(!disposed&&hostRef.current)hostRef.current.textContent='The email designer could not be loaded. Refresh the page and try again.';});
   let cleanup=()=>{};
   return ()=>{disposed=true;cleanup();};
