@@ -27,6 +27,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  useEffect(()=>{if(uploadResult.success)router.refresh();},[uploadResult.success,router]);
  const [history,setHistory]=useState<{past:EmailDesign[];present:EmailDesign;future:EmailDesign[]}>(()=>{const base=resolveBrandLinks(initial?.design||newDesign||createStarterDesign(website),website);return {past:[],present:base,future:[]};});
  const design=history.present;
+ useEffect(()=>{const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';if(editorMode!==expected)setEditorMode(expected);},[design.pigeonDocument,editorMode]);
  const [name,setName]=useState(initial?.name||'Untitled email template');
  const [subject,setSubject]=useState(initial?.subject||'An update from Charis');
  const [category,setCategory]=useState(initial?.category||'general');
