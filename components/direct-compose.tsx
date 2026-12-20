@@ -476,7 +476,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <Link href={templateStudioUrl} className="inline-link">Open Design Templates</Link></div>
     <p className="muted">A template controls how the email looks. It does not change who receives it or when it is sent.</p>
    </details>}
-    {channel==='email'&&<label>Saved footer profile<select aria-label="Saved footer profile" value={selectedFooterId} onChange={e=>setSelectedFooterId(e.target.value)}><option value="">Use bank details only</option>{footers.map(item=><option key={item.id} value={item.id}>{item.name}{item.is_default?' · Default':''}</option>)}</select><small className="muted">Choose a reusable footer. You can still adjust this campaign’s footer below without changing the saved profile.</small></label>}
+    {channel==='email'&&<label>Saved footer profile<select aria-label="Saved footer profile" value={selectedFooterId} onChange={e=>{setSelectedFooterId(e.target.value);setDesign(current=>current?{...current,footerId:e.target.value||null}:current);}}><option value="">Use bank details only</option>{footers.map(item=><option key={item.id} value={item.id}>{item.name}{item.is_default?' · Default':''}</option>)}</select><small className="muted">Choose a reusable footer. You can still adjust this campaign’s footer below without changing the saved profile.</small></label>}
    <label>Subject<input value={subject} onChange={e=>setSubject(e.target.value)} maxLength={180} placeholder="Account service update"/></label>
    {channel==='email'&&<details className="charis-template-choice"><summary>Copy other email addresses (optional)</summary><p className="muted">Separate multiple addresses with commas. CC recipients are visible to other recipients; BCC recipients are hidden.</p><label>CC<input type="text" inputMode="email" autoComplete="off" value={ccEmails} onChange={e=>setCcEmails(e.target.value)} placeholder="colleague@charis.example"/></label><label>BCC<input type="text" inputMode="email" autoComplete="off" value={bccEmails} onChange={e=>setBccEmails(e.target.value)} placeholder="archive@charis.example"/></label></details>}
    {channel==='email'&&<div className="direct-editor charis-personalise-tools" aria-label="Customer detail tools">
@@ -502,9 +502,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <div className="direct-editor">
      <div className="charis-editor-mode-picker">
       <label>Design editor<select aria-label="Choose campaign design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
-       <option value="legacy">Classic visual editor</option><option value="lit-pigeon">Lit Pigeon editor</option>
+       <option value="legacy">Rich text visual editor</option><option value="lit-pigeon">Lit Pigeon visual designer</option>
       </select></label>
-      <p className="muted">Choose the editor that works best for this campaign. The selected design is saved with the campaign draft.</p>
+      <p className="muted">Both options are visual editors. Edit text and design blocks here; the system generates the email HTML automatically. You do not need to write or edit HTML.</p>
      </div>
      {editorMode==='lit-pigeon'?<>
      <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
