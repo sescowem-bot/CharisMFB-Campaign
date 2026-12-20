@@ -42,6 +42,7 @@ export default async function NewCommunication({searchParams}:{searchParams:Prom
   }
  }
  if(settingsError||!settings)return <WorkspaceShell title="Create Campaign"><p role="alert" className="feedback-error">Communication settings are unavailable.</p></WorkspaceShell>;
+ const footerOptions:FooterOption[]=(footers||[]).map(f=>({id:f.id,name:f.name,is_default:f.is_default,design:(f.design&&typeof f.design==='object'&&!Array.isArray(f.design)?f.design:{}) as FooterOption['design']}));
  const customFields=contactFieldNames(fieldRows||[]);
  const templates=(allTemplates||[]).flatMap(t=>{
   if(!['general','announcement'].includes(t.category))return [];
