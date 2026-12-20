@@ -112,7 +112,20 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
    element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
    const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document){documentRef.current=detail.document;setCurrentDocument(detail.document);onChangeRef.current(detail.document);}};
-   const handleSelect=(event:Event)=>{const detail=(event as CustomEvent<{selection:Selection|null}>).detail;setSelection(detail?.selection??null);};
+   const handleSelect=(event:Event)=>{
+    const detail=(event as CustomEvent<{selection:Selection|null}>).detail;
+    const nextSelection=detail?.selection??null;setSelection(nextSelection);
+    const block=selectedTextBlock(documentRef.current,nextSelection);
+    if(block){
+     setLineHeight(block.values.lineHeight||'1.5');
+     setAlignment(block.values.textAlign||'left');
+     setSpaceBefore(block.values.padding?.top??8);setSpaceAfter(block.values.padding?.bottom??8);
+     const content=block.values.content||'';
+     const size=content.match(/font-size:\\s*(\\d+(?:\\.\\d+)?px)/i);if(size)setFontSize(size[1]);
+     const family=content.match(/font-family:\\s*([^;"']+)/i);if(family)setFontFamily(family[1].trim());
+     const color=content.match(/color:\\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
+    }
+   };
    element.addEventListener('pigeon:change',handleChange);
    element.addEventListener('pigeon:select',handleSelect);
    host.replaceChildren(element);
@@ -134,25 +147,17 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  }
  function updateAlignment(value:'left'|'center'|'right'|'justify'){
   setAlignment(value);
-  updateSelectedText(block=>{
-   const className='charis-text-justify-'+block.id.replace(/[^a-zA-Z0-9_-]/g,'');
-   const classes=(block.values.cssClass||'').split(/\\s+/).filter(Boolean).filter(item=>item!==className);
-   const css=(documentRef.current.body.attributes.css||'').replace(new RegExp('\\\\.'+className+'\\\\s*\\\\{[^}]*\\\\}','g'),'').trim();
-   if(value==='justify'){
-    classes.push(className);
-    const nextCss=(css+'\\n.'+className+'{text-align:justify!important;}').trim();
-    documentRef.current={...documentRef.current,body:{...documentRef.current.body,attributes:{...documentRef.current.body.attributes,css:nextCss}}};
-   }else if(css!==documentRef.current.body.attributes.css){
-    documentRef.current={...documentRef.current,body:{...documentRef.current.body,attributes:{...documentRef.current.body.attributes,css}}};
-   }
-   return {...block,values:{...block.values,textAlign:value==='justify'?'left':value,cssClass:classes.join(' ')||undefined}};
-  });
+  updateSelectedText(block=>({...block,values:{...block.values,textAlign:value==='justify'?'left':value,content:styleTextContent(block.values.content,{textAlign:value})}}));
  }
  function updateSpacing(which:'top'|'bottom',value:number){
   if(which==='top')setSpaceBefore(value);else setSpaceAfter(value);
   updateSelectedText(block=>({...block,values:{...block.values,padding:{...block.values.padding,[which]:value}}}));
  }
- function toggleTextStyle(property:'fontWeight'|'fontStyle'|'textDecoration',value:string){
+ function toggleTextStyle(property:'fontWeight'|'fontStyle'|'textDecoration'){
+  if(!activeText)return;
+  const content=activeText.values.content||'';
+  const active=property==='fontWeight'?/font-weight:\\s*(bold|[6-9]00)/i.test(content):property==='fontStyle'?/font-style:\\s*italic/i.test(content):/text-decoration:\\s*underline/i.test(content);
+  const value=active?(property==='fontWeight'?'400':property==='fontStyle'?'normal':'none'):(property==='fontWeight'?'700':property==='fontStyle'?'italic':'underline');
   updateTextStyles({[property]:value});
  }
  const controlDisabled=!activeText;
@@ -160,9 +165,9 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
    <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Selected text block':'Select a Text block on the canvas to enable formatting'}</span></div>
    <div className="charis-pigeon-formatbar-row">
-    <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight','700')}><b>B</b></button>
-    <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle','italic')}><i>I</i></button>
-    <button type="button" disabled={controlDisabled} aria-label="Underline" title="Underline" onClick={()=>toggleTextStyle('textDecoration','underline')}><u>U</u></button>
+    <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight')}><b>B</b></button>
+    <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle')}><i>I</i></button>
+    <button type="button" disabled={controlDisabled} aria-label="Underline" title="Underline" onClick={()=>toggleTextStyle('textDecoration')}><u>U</u></button>
     <label>Size<select aria-label="Font size" disabled={controlDisabled} value={fontSize} onChange={e=>{setFontSize(e.target.value);updateTextStyles({fontSize:e.target.value});}}>{['12px','14px','16px','18px','20px','22px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select></label>
     <label>Font<select aria-label="Font family" disabled={controlDisabled} value={fontFamily} onChange={e=>{setFontFamily(e.target.value);updateTextStyles({fontFamily:e.target.value});}}>{['Arial, sans-serif','Georgia, serif','Verdana, sans-serif','Tahoma, sans-serif','Trebuchet MS, sans-serif'].map(font=><option key={font}>{font}</option>)}</select></label>
     <label className="charis-pigeon-color">Text colour<input aria-label="Text colour" type="color" disabled={controlDisabled} value={textColor} onChange={e=>{setTextColor(e.target.value);updateTextStyles({color:e.target.value});}}/></label>
