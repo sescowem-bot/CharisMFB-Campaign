@@ -11,6 +11,9 @@ CREATE OR REPLACE FUNCTION public.charis_shared_campaign_draft_save_with_footer_
 ) RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v_id uuid;
 BEGIN
+ IF auth.uid() IS NULL OR NOT public.charis_direct_can_send(p_org) THEN
+  RAISE EXCEPTION 'Campaign access is required';
+ END IF;
  IF p_footer_id IS NOT NULL AND NOT EXISTS(
   SELECT 1 FROM public.email_footers f WHERE f.id=p_footer_id AND f.organization_id=p_org
  ) THEN RAISE EXCEPTION 'Selected email footer is unavailable'; END IF;
