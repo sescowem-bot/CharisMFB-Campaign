@@ -107,7 +107,7 @@ test('Supabase Cron drives the SendByte worker with server-side send gates',()=>
  assert.ok(cron.includes("'* * * * *'"));
  assert.ok(cron.includes('vault.decrypted_secrets'));
  assert.ok(cron.includes('net.http_post'));
- assert.match(route,/sendDirectBatch\(20\)/);
+ assert.match(route,/sendDirectBatch\(20,\{org:organizationId,emailOnly:true\}\)/);
 });
 
 test('recipient retry is explicit, permission checked and restricted to safe failures',()=>{

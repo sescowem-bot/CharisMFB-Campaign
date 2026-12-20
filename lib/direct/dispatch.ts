@@ -31,7 +31,7 @@ export async function sendDirectSms(text:string,phone:string):Promise<{status:'a
 }
 
 /** Claims one recipient atomically. No replay of sending/unknown outcomes. */
-export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;recipient?:string;batch?:number}){
+export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string;recipient?:string;batch?:number;emailOnly?:boolean}){
  const outcomes:Record<string,number>={};let processed=0;
  if(process.env.CHARIS_SIMPLE_SENDING_ENABLED!=='true'||process.env.EMAIL_DELIVERY_ENABLED!=='true')return {processed,outcomes:{disabled:1}};
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
@@ -41,11 +41,13 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message:string;
  const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
-  const claim=scope?.recipient
-   ?await db.rpc('charis_direct_claim_093',{p_org:scope.org,p_message:scope.message,p_recipient:scope.recipient})
-   :scope?.batch
-    ?await db.rpc('charis_direct_claim_batch_098',{p_org:scope.org,p_message:scope.message,p_batch:scope.batch})
-    :await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
+  const claim=scope?.emailOnly
+   ?await db.rpc('charis_direct_claim_email_worker_111',{p_org:scope.org})
+   :scope?.recipient
+    ?await db.rpc('charis_direct_claim_093',{p_org:scope.org,p_message:scope.message!,p_recipient:scope.recipient})
+    :scope?.batch
+     ?await db.rpc('charis_direct_claim_batch_098',{p_org:scope.org,p_message:scope.message!,p_batch:scope.batch})
+     :await db.rpc('charis_direct_claim',{p_org:scope?.org||null,p_message:scope?.message||null});
   const claimed=claim.data;
   const claimError=claim.error;
   if(claimError)throw Error('Unable to claim communication safely: '+claimError.message);

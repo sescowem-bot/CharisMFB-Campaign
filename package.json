@@ -9,11 +9,12 @@
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
     "test": "node --test tests/campaign-delivery-reporting-repair.test.mjs tests/delivery-transport.test.mjs tests/charis-098-batch-recovery.test.mjs tests/charis-107-queue-resume.test.mjs tests/charis-email-deliverability-report.test.mjs tests/charis-102-recipient-cleanup.test.mjs tests/charis-106-shared-campaign-drafts.test.mjs tests/charis-email-header-control.test.mjs",
+    "test:all": "node --test tests/*.test.mjs",
+    "test:legacy": "node --test tests/*.test.mjs",
     "test:smoke": "node scripts/smoke.mjs",
     "worker:once": "node scripts/run-delivery-worker.mjs",
     "check:release": "node scripts/check-release.mjs",
-    "backup:database": "node scripts/backup-database.mjs",
-    "test:legacy": "node --test tests/*.test.mjs"
+    "backup:database": "node scripts/backup-database.mjs"
   },
   "dependencies": {
     "@supabase/ssr": "^0.7.0",

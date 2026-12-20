@@ -29,7 +29,7 @@ test('Supabase Cron securely invokes the delivery worker every minute',()=>{
  assert.ok(cron.includes("'* * * * *'"));
  assert.ok(cron.includes('vault.decrypted_secrets'));
  assert.ok(cron.includes('charis_delivery_worker_secret'));
- assert.ok(worker.includes('sendDirectBatch(20)'));
+ assert.ok(worker.includes('sendDirectBatch(20,{org:organizationId,emailOnly:true})'));
 });
 
 test('A provider 403 stops the queue before more recipients are attempted',()=>{
@@ -50,4 +50,17 @@ test('Provider 403 and recovered sending-domain failures require a controlled st
  assert.ok(sql.includes("sd.verification_status='verified'"));
  assert.ok(sql.includes("sd.charis_connected=true"));
  assert.ok(sql.includes('charis_direct_retry_events_093'));
+});
+
+test('Scheduled worker claims only due email campaigns and leaves SMS rows untouched',()=>{
+ const migration=read('supabase/migrations/20261220205901_charis_email_only_delivery_claim_worker.sql');
+ const worker=read('app/api/worker/delivery/route.ts');
+ const dispatch=read('lib/direct/dispatch.ts');
+ assert.ok(migration.includes("m.channel = 'email'"));
+ assert.ok(migration.includes("m.status IN ('queued', 'sending')"));
+ assert.ok(migration.includes('m.scheduled_at <= now()'));
+ assert.ok(migration.includes('FOR UPDATE OF r SKIP LOCKED'));
+ assert.ok(migration.includes('REVOKE ALL ON FUNCTION'));
+ assert.ok(dispatch.includes('charis_direct_claim_email_worker_111'));
+ assert.ok(worker.includes('emailOnly:true'));
 });
