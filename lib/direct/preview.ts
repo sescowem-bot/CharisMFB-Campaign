@@ -1,4 +1,3 @@
-import {escapeHtml} from '../email/validation.ts';
 import {renderCampaign} from '../campaigns/render.ts';
 import type {EmailDesign} from '../campaign/design.ts';
 import {safeCustomerAttribute} from '../campaign/customer-fields.ts';
