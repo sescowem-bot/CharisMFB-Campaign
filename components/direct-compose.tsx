@@ -71,8 +71,9 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [focusMode,setFocusMode]=useState(false);
  useEffect(()=>{document.body.classList.toggle('charis-editor-focus',focusMode);return()=>document.body.classList.remove('charis-editor-focus');},[focusMode]);
  useEffect(()=>{
-  if(!design){lastPigeonDoc.current=null;return;}
-  if(design.pigeonDocument!==undefined&&editorMode!=='lit-pigeon')setEditorMode('lit-pigeon');
+  if(!design){lastPigeonDoc.current=null;if(editorMode!=='legacy')setEditorMode('legacy');return;}
+  const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';
+  if(editorMode!==expected){setEditorMode(expected);return;}
   if(editorMode!=='lit-pigeon')return;
   const stored=design.pigeonDocument;
   if(stored&&typeof stored==='object'&&stored===lastPigeonDoc.current)return;
