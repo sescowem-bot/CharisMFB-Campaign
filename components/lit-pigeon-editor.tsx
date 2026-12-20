@@ -121,9 +121,9 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
      setAlignment(block.values.textAlign||'left');
      setSpaceBefore(block.values.padding?.top??8);setSpaceAfter(block.values.padding?.bottom??8);
      const content=block.values.content||'';
-     const size=content.match(/font-size:\\s*(\\d+(?:\\.\\d+)?px)/i);if(size)setFontSize(size[1]);
-     const family=content.match(/font-family:\\s*([^;"']+)/i);if(family)setFontFamily(family[1].trim());
-     const color=content.match(/color:\\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
+     const size=content.match(/font-size:\s*(\d+(?:\.\d+)?px)/i);if(size)setFontSize(size[1]);
+     const family=content.match(/font-family:\s*([^;"']+)/i);if(family)setFontFamily(family[1].trim());
+     const color=content.match(/color:\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
     }
    };
    element.addEventListener('pigeon:change',handleChange);
@@ -156,7 +156,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  function toggleTextStyle(property:'fontWeight'|'fontStyle'|'textDecoration'){
   if(!activeText)return;
   const content=activeText.values.content||'';
-  const active=property==='fontWeight'?/font-weight:\\s*(bold|[6-9]00)/i.test(content):property==='fontStyle'?/font-style:\\s*italic/i.test(content):/text-decoration:\\s*underline/i.test(content);
+  const active=property==='fontWeight'?/font-weight:\s*(bold|[6-9]00)/i.test(content):property==='fontStyle'?/font-style:\s*italic/i.test(content):/text-decoration:\s*underline/i.test(content);
   const value=active?(property==='fontWeight'?'400':property==='fontStyle'?'normal':'none'):(property==='fontWeight'?'700':property==='fontStyle'?'italic':'underline');
   updateTextStyles({[property]:value});
  }
