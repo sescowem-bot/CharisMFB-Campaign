@@ -209,7 +209,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setTemplateId('');
   setStep(0);
   setDraftStatus('New campaign copied from sent message');
- },[draftReady,initialCampaign]);
+ },[draftReady,initialCampaign,defaultFooterId]);
  const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,footerId:selectedFooterId,
   templateId,simpleStyle,simpleGreeting,purpose:purpose as CampaignDraft['purpose'],product:product as CampaignDraft['product'],showProduct,channel,audience,
   chosen:chosen.slice(0,maxRecipients),groupId,mode,sendAt,emailProvider:emailProvider as CampaignDraft['emailProvider']};
@@ -290,7 +290,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    lastSharedSnapshot.current='';setLastSavedAt(String(saved.updated_at||''));setDraftStatus('Shared draft loaded');setSharedSaveStatus('Loaded from the Charis workspace');
   }catch(error){setDraftWarning(error instanceof Error?error.message:'Unable to load saved message.');}
   finally{setLoadingSharedDraft(false);}
- },[smsEnabled,emailEnabled,canBulk,groups,maxRecipients,schedulingEnabled]);
+ },[smsEnabled,emailEnabled,canBulk,groups,maxRecipients,schedulingEnabled,defaultFooterId]);
  useEffect(()=>{
   if(!draftReady||!resumeDraftId||resumeLoaded)return;
   void loadSharedDraft(resumeDraftId).finally(()=>setResumeLoaded(true));
