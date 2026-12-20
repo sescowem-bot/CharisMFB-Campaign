@@ -169,7 +169,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const saved=fresh||resumeDraftId?null:readCampaignDraft(draftKey);
   if(saved){
    setDraftToken(saved.token);setStep(saved.step);setCcEmails(saved.ccEmails||'');setBccEmails(saved.bccEmails||'');setSubject(saved.subject);
-   setBody(saved.body);hydrateEditorDesign(saved.design);setTemplateId(saved.templateId);
+   setBody(saved.body);hydrateEditorDesign(saved.design);setSelectedFooterId(saved.footerId||saved.design?.footerId||defaultFooterId);setTemplateId(saved.templateId);
    setSimpleStyle(saved.simpleStyle);setSimpleGreeting(saved.simpleGreeting);
    setPurpose(saved.purpose);setProduct(saved.product);setShowProduct(saved.showProduct);
    setChannel(saved.channel==='sms'&&smsEnabled?'sms':emailEnabled?'email':'sms');
@@ -205,11 +205,12 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   setSubject(initialCampaign.subject);
   setBody(initialCampaign.body);
   hydrateEditorDesign(initialCampaign.design);
+  setSelectedFooterId(initialCampaign.design?.footerId||defaultFooterId);
   setTemplateId('');
   setStep(0);
   setDraftStatus('New campaign copied from sent message');
  },[draftReady,initialCampaign]);
- const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,
+ const snapshot:CampaignDraft={version:1,savedAt:Date.now(),token:draftToken,step,subject,body,ccEmails,bccEmails,design,footerId:selectedFooterId,
   templateId,simpleStyle,simpleGreeting,purpose:purpose as CampaignDraft['purpose'],product:product as CampaignDraft['product'],showProduct,channel,audience,
   chosen:chosen.slice(0,maxRecipients),groupId,mode,sendAt,emailProvider:emailProvider as CampaignDraft['emailProvider']};
  lastSessionDraft.current=snapshot;
@@ -236,7 +237,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   sharedSaveInFlight.current=true;setSharedSaveStatus('Saving…');
   try{
    const response=await fetch('/api/direct/drafts',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
-    id:sharedDraftIdRef.current,subject:current.subject,body:current.body,design:current.design,channel:current.channel,
+    id:sharedDraftIdRef.current,subject:current.subject,body:current.body,design:current.design,footer_id:current.footerId||null,channel:current.channel,
     purpose:current.purpose,product:current.product,audience:current.audience,contact_ids:current.chosen,
     list_id:current.audience==='list'?(current.groupId||null):null,cc_emails:current.ccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),
     bcc_emails:current.bccEmails.split(/[;,\\r\\n]/).map(v=>v.trim()).filter(Boolean),step:current.step,mode:current.mode,
@@ -260,7 +261,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    const saved=result.draft as Record<string,unknown>;
    const savedDesign=designSchema.safeParse(saved.design);
    sharedDraftIdRef.current=id;setDraftToken(crypto.randomUUID());setStep(Number(saved.step)||0);
-   setSubject(String(saved.subject||''));setBody(String(saved.body||''));hydrateEditorDesign(savedDesign.success?savedDesign.data:null);
+   setSubject(String(saved.subject||''));setBody(String(saved.body||''));hydrateEditorDesign(savedDesign.success?savedDesign.data:null);setSelectedFooterId(typeof saved.footer_id==='string'?saved.footer_id:savedDesign.success?savedDesign.data.footerId||defaultFooterId:defaultFooterId);
    setTemplateId(String(saved.template_id||''));setSimpleStyle((saved.simple_style||'classic') as SimpleEmailStyle);
    setSimpleGreeting(String(saved.simple_greeting||'Hello {{first_name}},'));
    setPurpose(String(saved.purpose||'general_notice'));setProduct(String(saved.product||'general'));setShowProduct(saved.show_product===true);
