@@ -43,7 +43,7 @@ function styleTextContent(content:string,styles:Record<string,string>):string{
 export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,primaryColor='#40239a',onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];primaryColor?:string;onChange:(document:PigeonDocument)=>void}){
  const hostRef=useRef<HTMLDivElement>(null);
  const onChangeRef=useRef(onChange);
- const editorRef=useRef<(HTMLElement&{document:PigeonDocument})|null>(null);
+ const editorRef=useRef<(HTMLElement&{document:PigeonDocument;applyDocument:(doc:PigeonDocument)=>void})|null>(null);
  const documentRef=useRef(initialDocument);
  const [currentDocument,setCurrentDocument]=useState(initialDocument);
  const [selection,setSelection]=useState<Selection|null>(null);
@@ -106,7 +106,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  }),[org,tags,assetStorage]);
  useEffect(()=>{
   let disposed=false;
-  let element:(HTMLElement&{document:PigeonDocument;config:EditorConfig;theme:string;themeOverrides:Record<string,string>})|null=null;
+  let element:(HTMLElement&{document:PigeonDocument;config:EditorConfig;theme:string;themeOverrides:Record<string,string>;applyDocument:(doc:PigeonDocument)=>void})|null=null;
   const host=hostRef.current;
   if(!host)return;
   void import('@lit-pigeon/editor').then(()=>{
@@ -149,8 +149,8 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   if(!selected||selected.type!=='block'||!selected.rowId||!selected.columnId||!selected.blockId)return;
   const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:documentRef.current.body.rows.map(row=>row.id!==selected.rowId?row:{...row,columns:row.columns.map(column=>column.id!==selected.columnId?column:{...column,blocks:column.blocks.map(block=>block.id===selected.blockId&&block.type==='text'?update(block):block)})})}};
   documentRef.current=next;setCurrentDocument(next);
-  if(editorRef.current)editorRef.current.document=next;
-  onChangeRef.current(next);
+  if(editorRef.current)editorRef.current.applyDocument(next);
+  else onChangeRef.current(next);
  }
  function updateTextStyles(styles:Record<string,string>){
   updateSelectedText(block=>({...block,values:{...block.values,content:styleTextContent(block.values.content,styles)}}));
