@@ -12,7 +12,7 @@ AS $function$
   WHEN p_role='company_admin' THEN true
   WHEN p_role='manager' THEN p_key=ANY(ARRAY['customers.view','customers.manage','campaigns.view','campaigns.create','campaigns.send','templates.manage','reports.view','reminders.view','reminders.manage'])
   WHEN p_role='campaign_lead' THEN p_key=ANY(ARRAY['customers.view','campaigns.view','campaigns.create','campaigns.approve','campaigns.send','templates.manage','reports.view'])
-  WHEN p_role='designer' THEN p_key=ANY(ARRAY['customers.view','campaigns.create','templates.manage'])
+  WHEN p_role='designer' THEN p_key=ANY(ARRAY['campaigns.view','campaigns.create','templates.manage'])
   WHEN p_role='approver' THEN p_key=ANY(ARRAY['campaigns.view','campaigns.approve','reports.view'])
   WHEN p_role='analyst' THEN p_key=ANY(ARRAY['campaigns.view','reports.view'])
   WHEN p_role='viewer' THEN p_key=ANY(ARRAY['campaigns.view'])
