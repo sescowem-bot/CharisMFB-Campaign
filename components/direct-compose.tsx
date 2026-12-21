@@ -585,6 +585,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     {channel==='email'&&ccEmails.trim()&&<div><dt>CC</dt><dd>{ccEmails}</dd></div>}{channel==='email'&&bccEmails.trim()&&<div><dt>BCC</dt><dd>{bccEmails}</dd></div>}
     <div><dt>Audience</dt><dd>{audienceLabel}</dd></div>
    </dl>
+   {channel==='email'&&attachments.length>0&&<section className="charis-attachment-review" aria-label="Files attached to this campaign"><strong>Attachments ({attachments.length})</strong><ul>{attachments.map(file=><li key={file.id}><Paperclip size={14}/><span>{file.file_name}</span><small>{(file.bytes/1024).toFixed(0)} KB</small></li>)}</ul></section>}
    {audience==='selected'&&<details className="charis-flow-guidance"><summary>View selected recipients ({chosen.length})</summary><ul aria-label="Selected recipients">{chosen.slice(0,12).map(id=><li key={id}>{[selectedDetails[id]?.first_name,selectedDetails[id]?.last_name].filter(Boolean).join(' ')||selectedDetails[id]?.email||'Selected customer'}</li>)}{chosen.length>12&&<li>And {chosen.length-12} more</li>}</ul></details>}
    {channel==='email'?(step===2&&<DirectEmailPreview key="review" preview={preview}/>):
     <div className="direct-review" style={{background:'#fff',whiteSpace:'pre-wrap'}} aria-label="Message preview">
@@ -599,6 +600,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     <div><dt>Recipients</dt><dd>{audienceLabel}</dd></div>
     {audience==='selected'&&<div><dt>Delivery groups</dt><dd>{Math.ceil(chosen.length/50)} group{Math.ceil(chosen.length/50)===1?'':'s'} of up to 50</dd></div>}
     <div><dt>Channel</dt><dd>{channel.toUpperCase()}</dd></div>
+    {channel==='email'&&attachments.length>0&&<div><dt>Attachments</dt><dd>{attachments.map(file=>file.file_name).join(', ')}</dd></div>}
     {showProduct&&<div><dt>Product</dt><dd>{productLabel}</dd></div>}
    </dl>
    {channel==='email'?(step===3&&<DirectEmailPreview key="confirmation" preview={preview} finalReview/>):
