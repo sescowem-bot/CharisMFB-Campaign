@@ -31,6 +31,8 @@ test('contact actions do not expose database or migration errors',()=>{
  assert.doesNotMatch(actions,/Apply Charis SQL migration/);
  assert.doesNotMatch(actions,/error\.message\}/);
  assert.match(actions,/We could not complete that action/);
+ assert.match(actions,/includes\('foreign key'\)/);
+ assert.match(actions,/campaign history and cannot be permanently deleted/);
  assert.match(row,/Please wait/);
  assert.match(importRoute,/We could not import this group of customers/);
  assert.doesNotMatch(importRoute,/error\.message/);
