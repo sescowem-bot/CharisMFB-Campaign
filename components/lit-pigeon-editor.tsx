@@ -136,7 +136,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    const handleSelect=(event:Event)=>{
     const detail=(event as CustomEvent<{selection:Selection|null}>).detail;
     const nextSelection=detail?.selection??null;setSelection(nextSelection);
-    requestAnimationFrame(()=>{if(element){hideRawHtmlField(element);keepSystemToolbarVisible(element);}});
+    requestAnimationFrame(()=>{if(element){hideRawHtmlField(element);}});
     const block=selectedTextBlock(documentRef.current,nextSelection);
     if(block){
      setLineHeight(block.values.lineHeight||'1.5');
