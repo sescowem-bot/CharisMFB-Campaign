@@ -32,8 +32,7 @@ export async function getRetryEligibleIds(input:{
   const recentCutoff=Date.now()-24*60*60*1000;
   const validRows=rows.filter(row=>{
    const email=row.recipient_email?.trim().toLowerCase()||'';
-   if(!email||suppressed.has(email)||(!row.provider_message_id&&row.error_code==='soft_bounce')||
-      (row.provider_message_id&&row.error_code!=='soft_bounce'))return false;
+   if(!email||suppressed.has(email)||(row.provider_message_id&&row.error_code!=='soft_bounce'))return false;
    const contact=row.contact_id?byContact.get(row.contact_id):null;
    if(!contact||contact.deleted_at||contact.archived_at||contact.unsubscribed_at||contact.consent_status!=='granted')return false;
    if(!contact.email||contact.email.trim().toLowerCase()!==email||contact.email_validation_status!=='valid')return false;
