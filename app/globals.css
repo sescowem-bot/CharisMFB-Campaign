@@ -787,3 +787,7 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .report-export-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
 .report-export-actions .report-export-button{font-size:12px;padding:9px 11px}
 @media(max-width:600px){.report-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.report-export-actions .report-export-button{width:100%;min-width:0}.report-export-actions .report-export-button:last-child{grid-column:1/-1}}
+
+.report-controls{flex-wrap:wrap;min-width:0}
+.report-export-actions{margin-left:auto;max-width:100%}
+@media(max-width:600px){.report-export-actions{margin-left:0}}
