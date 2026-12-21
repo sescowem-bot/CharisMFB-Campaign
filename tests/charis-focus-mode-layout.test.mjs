@@ -33,7 +33,7 @@ test('every dashboard page uses the shared workspace shell or redirects to its c
  assert.ok(pages.length>=30);
  for(const file of pages){
   const source=readFileSync(file,'utf8');
-  const canonicalRedirect=source.includes("redirect('/dashboard/tasks")||source.includes("redirect('/admin/providers'");
+  const canonicalRedirect=source.includes("redirect('/dashboard/tasks")||source.includes("redirect(`/dashboard/tasks")||source.includes("redirect('/admin/providers'");
   if(!canonicalRedirect)assert.match(source,/WorkspaceShell/,file+' must use the shared workspace shell');
  }
 });
