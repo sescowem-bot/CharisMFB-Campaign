@@ -53,7 +53,7 @@ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1E2F5B"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF315B9A"/><bgColor indexed="64"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF0F4FA"/><bgColor indexed="64"/></patternFill></fill></fills>
 <borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left/><right/><top/><bottom style="thin"><color rgb="FFE3E8F0"/></bottom><diagonal/></border></borders>
 <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
-<cellXfs count="7">
+<cellXfs count="8">
 <xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
 <xf numFmtId="0" fontId="1" fillId="2" borderId="0" xfId="0" applyAlignment="1"><alignment vertical="center"/></xf>
 <xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0"/>
@@ -61,6 +61,7 @@ const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <xf numFmtId="0" fontId="3" fillId="3" borderId="1" xfId="0" applyAlignment="1"><alignment vertical="center" wrapText="1"/></xf>
 <xf numFmtId="3" fontId="0" fillId="4" borderId="1" xfId="0" applyNumberFormat="1" applyAlignment="1"><alignment horizontal="right"/></xf>
 <xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0"/>
+<xf numFmtId="0" fontId="2" fillId="0" borderId="0" xfId="0" applyAlignment="1"><alignment wrapText="1" vertical="top"/></xf>
 </cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
 </styleSheet>`;
 function metricRows(report:CampaignReport){
@@ -94,7 +95,7 @@ export function buildCampaignReportXlsx(report:CampaignReport,detail:Detail,peri
   ...detail.failure_reasons.map(row=>[cell(row.outcome,6),cell(row.reason,6),cell(row.count,5)]),
   [],
   [cell('REPORT NOTES',3)],
-  [cell('Provider accepted means the provider acknowledged the send request. Delivered means a delivery event was recorded. Opens and clicks depend on recipient privacy settings and email-client behaviour.',2)]
+  [cell('Provider accepted means the provider acknowledged the send request. Delivered means a delivery event was recorded. Opens and clicks depend on recipient privacy settings and email-client behaviour.',7)]
  ];
  const headers=['Campaign ID','Campaign','Provider','Status','Created at','Scheduled at','Recipients','Attempts','Submitted','Accepted','Delivered','Opens','Clicks','Bounced','Complaints','Unsubscribed','Failed','Unknown','Skipped','Waiting'];
  const details:Cell[][]=[headers.map(value=>cell(value,4)),...report.runs.map(run=>[
@@ -126,7 +127,7 @@ export function buildCampaignReportXlsx(report:CampaignReport,detail:Detail,peri
   {name:'xl/workbook.xml',content:workbook},
   {name:'xl/_rels/workbook.xml.rels',content:rels},
   {name:'xl/styles.xml',content:styles},
-  {name:'xl/worksheets/sheet1.xml',content:sheetXml(summary,[34,25,22,22,22],{merges:['A1:E1','A2:E2']})},
+  {name:'xl/worksheets/sheet1.xml',content:sheetXml(summary,[34,25,22,22,22],{merges:['A1:E1','A2:E2',`A${summary.length}:E${summary.length}`]})},
   {name:'xl/worksheets/sheet2.xml',content:sheetXml(details,[38,28,14,18,23,23,...Array(14).fill(14)],{freeze:true,filter:true})},
   {name:'xl/worksheets/sheet3.xml',content:sheetXml(daily,[18,14,16,16,16],{freeze:true,filter:true})}
  ]);
