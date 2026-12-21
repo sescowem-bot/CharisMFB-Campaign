@@ -12,7 +12,8 @@ export const blockSchema=z.discriminatedUnion('type',[
  z.object({type:z.literal('image'),text:z.string().min(1).max(160),url:https,width:z.enum(['full','medium','small']).default('full')}).strict(),
  z.object({type:z.literal('shape'),text:z.string().max(200),shape:z.enum(['banner','pill','panel','rule','rectangle','circle']).default('banner'),color:color.default('#40239A'),textColor:color.optional(),borderColor:color.optional(),borderWidth:z.number().int().min(0).max(12).optional(),padding:z.number().int().min(0).max(64).optional(),widthPercent:z.number().int().min(25).max(100).optional(),minHeight:z.number().int().min(0).max(400).optional(),fontSize:z.number().int().min(12).max(48).optional(),align:z.enum(['left','center','right']).optional()}).strict()
 ]);
-export const designSchema=z.object({version:z.literal('1'),style:z.enum(['classic','modern','minimal','announcement']).optional(),footerId:z.string().uuid().nullable().optional(),blocks:z.array(blockSchema).min(1).max(30),footer:footerSchema.optional(),pigeonDocument:z.unknown().optional()});
+const attachmentSchema=z.object({id:z.string().uuid(),file_name:z.string().min(1).max(160),mime_type:z.enum(['application/pdf','text/plain','text/csv','image/jpeg','image/png','application/vnd.openxmlformats-officedocument.wordprocessingml.document','application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),bytes:z.number().int().positive().max(2097152)}).strict();
+export const designSchema=z.object({version:z.literal('1'),style:z.enum(['classic','modern','minimal','announcement']).optional(),footerId:z.string().uuid().nullable().optional(),blocks:z.array(blockSchema).min(1).max(30),footer:footerSchema.optional(),pigeonDocument:z.unknown().optional(),attachments:z.array(attachmentSchema).max(3).optional()});
 export type EmailDesign=z.infer<typeof designSchema>;
 export type EmailBlock=EmailDesign['blocks'][number];
 export type EmailFooter=NonNullable<EmailDesign['footer']>;
