@@ -20,7 +20,7 @@ function Miniature({design,name}:{design:EmailDesign;name:string}){
  </div>;
 }
 export function TemplateGallery({saved,presets,canEdit}:{saved:Stored[];presets:TemplatePreset[];canEdit:boolean}){
- const [tab,setTab]=useState<'saved'|'starters'>('starters');
+ const [tab,setTab]=useState<'saved'|'starters'>(()=>saved.length?'saved':'starters');
  const [search,setSearch]=useState('');
  const [category,setCategory]=useState('all');
  const items=useMemo(()=>{
