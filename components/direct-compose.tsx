@@ -67,6 +67,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [design,setDesign]=useState<EmailDesign|null>(null);
  const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
  const [attachmentBusy,setAttachmentBusy]=useState(false);
+ const [attachmentDragActive,setAttachmentDragActive]=useState(false);
  const [attachmentError,setAttachmentError]=useState('');
  const [editorMode]=useState<'legacy'|'lit-pigeon'>(editorPreference);
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
@@ -541,8 +542,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
      </>:<GrapesEmailEditor design={design} onChange={next=>setDesign(next)} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/ >}
     </div>}
-   {channel==='email'&&<section className="charis-attachment-panel" aria-label="Email file attachments">
-    <div className="charis-attachment-heading"><div><strong>File attachments</strong><p className="muted">Attach up to 3 PDF, Word, Excel, CSV, TXT, JPG or PNG files. Maximum 2 MB each and 5 MB combined.</p></div>
+   {channel==='email'&&<section className={attachmentDragActive?"charis-attachment-panel is-dragover":"charis-attachment-panel"} aria-label="Email file attachments" onDragEnter={event=>{event.preventDefault();setAttachmentDragActive(true);}} onDragOver={event=>event.preventDefault()} onDragLeave={()=>setAttachmentDragActive(false)} onDrop={event=>{event.preventDefault();setAttachmentDragActive(false);void uploadCampaignAttachments(event.dataTransfer.files);}}>
+    <div className="charis-attachment-heading"><div><strong>File attachments</strong><p className="muted">Drop files here or attach up to 3 PDF, Word, Excel, CSV, TXT, JPG or PNG files. Maximum 2 MB each and 5 MB combined.</p></div>
      <label className="btn secondary charis-attachment-button"><Paperclip size={16}/>{attachmentBusy?'Uploading…':'Attach files'}<input type="file" multiple accept=".pdf,.docx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,image/jpeg,image/png" disabled={attachmentBusy||attachments.length>=3} onChange={event=>{void uploadCampaignAttachments(event.currentTarget.files);event.currentTarget.value='';}}/></label>
     </div>
     {attachmentError&&<p role="alert" className="feedback-error">{attachmentError}</p>}
