@@ -20,6 +20,24 @@ export function rate(numerator:number,denominator:number){return denominator>0?(
 // Quote every cell; neutralize spreadsheet formulas even after leading whitespace.
 export function csvCell(value:string|number){let s=String(value);if(/^\s*[=+\-@]/.test(s)||/^[\t\r\n]/.test(s))s="'"+s;return '"'+s.replaceAll('"','""')+'"';}
 export function reportCsv(report:CampaignReport){
- const keys=['id','name','provider','status','created_at','scheduled_at','recipients','attempts','submitted','accepted','delivered','opened','clicked','bounced','complained','unsubscribed','failed','unknown','skipped','waiting'] as const;
- return '\uFEFF'+[keys.map(csvCell).join(','),...report.runs.map(run=>keys.map(k=>csvCell(run[k]??'')).join(','))].join('\r\n')+'\r\n';
+ const columns=[
+  ['id','Campaign ID'],['name','Campaign'],['provider','Email provider'],['status','Status'],
+  ['created_at','Created (WAT)'],['scheduled_at','Scheduled (WAT)'],
+  ['recipients','Recipients'],['attempts','Attempts'],['submitted','Submitted'],
+  ['accepted','Provider accepted'],['delivered','Delivered'],['opened','Opens'],['clicked','Clicks'],
+  ['bounced','Bounced'],['complained','Complaints'],['unsubscribed','Unsubscribed'],
+  ['failed','Failed'],['unknown','Outcome unknown'],['skipped','Skipped'],['waiting','Waiting']
+ ] as const;
+ const date=(value:string|null)=>value?new Date(value).toLocaleString('en-NG',{timeZone:'Africa/Lagos'}):'';
+ const rows=report.runs.map(run=>columns.map(([key])=>{
+  const value=run[key];
+  return csvCell(key==='created_at'?date(run.created_at):key==='scheduled_at'?date(run.scheduled_at):value??'');
+ }));
+ const totals=columns.map(([key])=>{
+  if(key==='id')return csvCell('TOTAL');
+  if(key==='name')return csvCell('Report totals');
+  if(key==='created_at'||key==='scheduled_at'||key==='provider'||key==='status')return csvCell('');
+  return csvCell(report.totals[key as keyof CampaignReport['totals']]);
+ });
+ return '\uFEFF'+[columns.map(([,label])=>csvCell(label)).join(','),...rows.map(row=>row.join(',')),totals.join(',')].join('\r\n')+'\r\n';
 }
