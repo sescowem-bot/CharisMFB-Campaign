@@ -49,6 +49,7 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
             <NavLink href={`${forBank('/dashboard/contacts')}#new-contact`} match="/dashboard/contacts/new"><UserPlus size={18}/> Add Contact</NavLink>
             <NavLink href={forBank('/dashboard/imports')}><Upload size={18}/> Import Contacts</NavLink>
             <NavLink href={forBank('/dashboard/lists')}><Layers size={18}/> Contact Groups</NavLink>
+            <NavLink href="/dashboard/communications/suppressions"><ShieldAlert size={18}/> Suppressed Emails</NavLink>
             <NavLink href="/dashboard/reports/deliverability"><ShieldAlert size={18}/> Email deliverability</NavLink>
           </>}
         </SidebarSection>}
