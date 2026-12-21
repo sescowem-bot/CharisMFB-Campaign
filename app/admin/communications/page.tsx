@@ -9,7 +9,7 @@ export default async function CommunicationSettings(){
  const account=await currentAccount();if(!account)redirect('/login');const org=account.workspace.id,db=await supabaseServer();
  const {data:allowed,error:permissionError}=await db.rpc('charis_direct_is_admin',{p_org:org});if(permissionError||!allowed)redirect('/admin');
  const [settingsResult,team,rules]=await Promise.all([
-  db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients,daily_recipient_limit,email_preflight_required,campaign_editor').eq('organization_id',org).maybeSingle(),
+  db.from('charis_direct_settings').select('approval_required,email_enabled,sms_enabled,max_recipients,daily_recipient_limit,email_preflight_required,editor_mode').eq('organization_id',org).maybeSingle(),
   db.rpc('charis_access_staff_list',{p_org:org}),
   db.from('charis_direct_staff_rules').select('user_id,can_send,can_manage_history').eq('organization_id',org)
  ]);
@@ -20,7 +20,7 @@ export default async function CommunicationSettings(){
  const settings=settingsResult.data||legacySettings?.data||null;
  const settingsError=legacySettings?.error||(!legacySettings&&settingsResult.error);
  return <WorkspaceShell title="Communication settings" subtitle="Sending, providers and team access." actions={<Link className="btn secondary" href="/dashboard/communications">Back to communications</Link>}>
- {settingsError||!settings?<p className="feedback-error" role="alert">Communication settings are missing. Apply the current communication settings migrations before using this page.</p>:<><DirectSettingsForm settings={settings}/><DirectEditorPreferenceForm editor={(settings as {campaign_editor?:string}).campaign_editor==='legacy'?'legacy':'lit-pigeon'}/></>}
+ {settingsError||!settings?<p className="feedback-error" role="alert">Communication settings are missing. Apply the current communication settings migrations before using this page.</p>:<><DirectSettingsForm settings={settings}/><DirectEditorPreferenceForm editor={(settings as {editor_mode?:string}).editor_mode==='legacy'?'legacy':'lit-pigeon'}/></>}
  <section className="panel"><h2>Email preferences</h2><p className="muted">View opt-outs, send verification links and assign staff permissions.</p><Link className="btn secondary" href="/admin/subscriptions">Manage email subscriptions</Link></section>
  <section className="panel"><h2>Email providers</h2><p className="muted">Manage SendByte, Resend and Brevo. Choose the provider for each customer campaign.</p>
  <Link className="btn secondary" href="/admin/providers">Manage email providers</Link></section>
