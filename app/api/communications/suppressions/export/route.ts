@@ -17,8 +17,12 @@ export async function GET(){
   const account=await currentAccount();
   if(!account)return Response.json({error:'Verified staff sign-in required'},{status:401,headers});
   const db=await supabaseServer();
-  const {data:allowed,error:permissionError}=await db.rpc('charis_direct_can_manage_history',{p_org:account.workspace.id});
-  if(permissionError||allowed!==true)return Response.json({error:'Suppression register access denied'},{status:403,headers});
+  const [{data:allowed,error:permissionError},{data:canManageContacts}]=await Promise.all([
+   db.rpc('charis_direct_can_manage_history',{p_org:account.workspace.id}),
+   db.rpc('charis_has_permission',{p_org:account.workspace.id,p_key:'customers.manage'})
+  ]);
+  if((permissionError||allowed!==true)&&!account.owner&&canManageContacts!==true)
+   return Response.json({error:'Suppression register access denied'},{status:403,headers});
   const {data,error}=await emailServiceDb().from('email_suppressions')
    .select('email,reason,created_at')
    .eq('organization_id',account.workspace.id)
