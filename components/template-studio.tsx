@@ -44,7 +44,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  function change(next:EmailDesign,resetPigeon=false){
   setHistory(h=>JSON.stringify(next)===JSON.stringify(h.present)?h:{past:[...h.past,h.present].slice(-80),present:next,future:[]});
   if(resetPigeon){
-   const nextDocument=legacyDesignToPigeon(next,name);
+   const nextDocument=next.pigeonDocument&&typeof next.pigeonDocument==='object'?next.pigeonDocument as PigeonDocument:legacyDesignToPigeon(next,name);
    setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
   }
  }
@@ -52,7 +52,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   if(!history.past.length)return;
   const previous=history.past[history.past.length-1];
   setHistory({past:history.past.slice(0,-1),present:previous,future:[history.present,...history.future]});
-  const nextDocument=legacyDesignToPigeon(previous,name);
+  const nextDocument=previous.pigeonDocument&&typeof previous.pigeonDocument==='object'?previous.pigeonDocument as PigeonDocument:legacyDesignToPigeon(previous,name);
   setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
  }
  function redo(){
