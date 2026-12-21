@@ -1,7 +1,7 @@
 'use client';
 import {useActionState,useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import Link from 'next/link';
-import {Check,MessageSquareText,UsersRound,Eye,ArrowRight,ArrowLeft,Info,ClipboardCheck,Undo2,Redo2,Mail,Smartphone} from 'lucide-react';
+import {Check,MessageSquareText,UsersRound,Eye,ArrowRight,ArrowLeft,Info,ClipboardCheck,Undo2,Redo2,Mail,Smartphone,Paperclip,X} from 'lucide-react';
 import './direct-campaign-wizard.css';
 import {createDirectMessage} from '@/app/dashboard/communications/actions';
 import {designSchema,resolveBrandLinks,type EmailDesign} from '@/lib/campaign/design';
@@ -22,6 +22,7 @@ type Contact={id:string;first_name:string|null;last_name:string|null;email:strin
 type Group={id:string;name:string};
 type Template={id:string;name:string;subject:string;design:EmailDesign;source:'bank'|'starter'};
 type MediaAsset={id:string;file_name:string;public_url:string};
+type CampaignAttachment={id:string;file_name:string;mime_type:string;bytes:number};
 type FooterOption={id:string;name:string;is_default:boolean;design:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}};
 export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,footers,defaultFooterId,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,emailPreflightRequired=false,customFields=[],readyEmailProviders=[],initialCampaign,fresh=false,resumeDraftId,editorPreference='lit-pigeon'}:{
  token:string;userId:string;organizationId:string;contacts:Contact[];groups:Group[];canBulk:boolean;emailEnabled:boolean;smsEnabled:boolean;maxRecipients:number;initialCampaign?:{subject:string;body:string;design:EmailDesign|null};fresh?:boolean;resumeDraftId?:string;
@@ -65,6 +66,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
  const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
+ const [attachmentBusy,setAttachmentBusy]=useState(false);
+ const [attachmentError,setAttachmentError]=useState('');
  const [editorMode]=useState<'legacy'|'lit-pigeon'>(editorPreference);
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
@@ -321,6 +324,35 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const filtered=(search.length<2?contacts:results).filter(c=>search.length<2||`${c.first_name||''} ${c.last_name||''} ${c.email||''} ${c.phone||''}`.toLowerCase().includes(search.toLowerCase())).slice(0,40);
  const richBody=design?campaignParagraphs(design):body;
  const effectiveDesign=useMemo(()=>{if(channel!=='email')return null;const base=design??makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);const profile=footers.find(item=>item.id===selectedFooterId)?.design||brand.footer;const allowed=Array.isArray(profile?.social_platforms)?profile.social_platforms:['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>allowed.includes(platform)&&['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'].includes(platform)&&url?[{platform:platform as 'facebook'|'whatsapp'|'instagram'|'linkedin'|'x'|'youtube'|'tiktok',url}]:[]);return {...base,footerId:selectedFooterId||null,footer:{...base.footer,address:base.footer?.address??profile?.address??brand.address,website:base.footer?.website??profile?.website_url??brand.website,social:base.footer?.social??social}};},[channel,design,body,simpleGreeting,simpleStyle,brand,footers,selectedFooterId]);
+
+ const attachments=design?.attachments||[];
+ async function uploadCampaignAttachments(files:FileList|null){
+  if(!files?.length)return;
+  setAttachmentError('');
+  const selected=Array.from(files);
+  const existing=design?.attachments||[];
+  if(existing.length+selected.length>3){setAttachmentError('Attach up to 3 files to one campaign.');return;}
+  const total=existing.reduce((sum,item)=>sum+item.bytes,0)+selected.reduce((sum,item)=>sum+item.size,0);
+  if(total>5*1024*1024){setAttachmentError('Keep all campaign attachments together below 5 MB.');return;}
+  setAttachmentBusy(true);
+  const added:CampaignAttachment[]=[];
+  try{
+   for(const file of selected){
+    if(file.size<1||file.size>2*1024*1024)throw new Error('Each attachment must be no larger than 2 MB.');
+    const form=new FormData();form.append('file',file,file.name);
+    const response=await fetch('/api/direct/attachments/upload',{method:'POST',body:form,cache:'no-store'});
+    const result=await response.json().catch(()=>({}));
+    if(!response.ok||!result.attachment)throw new Error(result.error||'The attachment could not be uploaded.');
+    added.push(result.attachment as CampaignAttachment);
+   }
+   if(added.length)setDesign(current=>{const base=current||effectiveDesign||makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);return {...base,attachments:[...(base.attachments||[]),...added]};});
+  }catch(error){setAttachmentError(error instanceof Error?error.message:'The attachment could not be uploaded.');}
+  finally{setAttachmentBusy(false);}
+ }
+ function removeCampaignAttachment(id:string){
+  setDesign(current=>current?{...current,attachments:(current.attachments||[]).filter(item=>item.id!==id)}:current);
+ }
+
  const composedBody=channel==='email'&&design?richBody:body.trim();
  // Keep typing responsive: render HTML for review/confirmation, not during editing.
  const designError=useMemo(()=>{
@@ -507,6 +539,13 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
      </>:<GrapesEmailEditor design={design} onChange={next=>setDesign(next)} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/ >}
     </div>}
+   {channel==='email'&&<section className="charis-attachment-panel" aria-label="Email file attachments">
+    <div className="charis-attachment-heading"><div><strong>File attachments</strong><p className="muted">Attach up to 3 PDF, Word, Excel, CSV, TXT, JPG or PNG files. Maximum 2 MB each and 5 MB combined.</p></div>
+     <label className="btn secondary charis-attachment-button"><Paperclip size={16}/>{attachmentBusy?'Uploading…':'Attach files'}<input type="file" multiple accept=".pdf,.docx,.xlsx,.csv,.txt,.jpg,.jpeg,.png,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv,text/plain,image/jpeg,image/png" disabled={attachmentBusy||attachments.length>=3} onChange={event=>{void uploadCampaignAttachments(event.currentTarget.files);event.currentTarget.value='';}}/></label>
+    </div>
+    {attachmentError&&<p role="alert" className="feedback-error">{attachmentError}</p>}
+    {attachments.length>0&&<ul className="charis-attachment-list">{attachments.map(file=><li key={file.id}><Paperclip size={15}/><span><strong>{file.file_name}</strong><small>{(file.bytes/1024).toFixed(0)} KB</small></span><button type="button" className="charis-attachment-remove" aria-label={'Remove '+file.file_name} onClick={()=>removeCampaignAttachment(file.id)}><X size={16}/></button></li>)}</ul>}
+   </section>}
    {channel==='email'&&<section className="charis-campaign-footer-editor" aria-label="Campaign footer and social links">
     <h3>Email footer & social links</h3><p>These details apply to this campaign only. They will not change the bank’s saved brand settings.</p>
     <label>Contact / office address<textarea rows={2} maxLength={500} value={effectiveDesign?.footer?.address??brand.address} onChange={e=>updateFooter({address:e.target.value})}/></label>
