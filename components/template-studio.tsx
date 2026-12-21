@@ -31,7 +31,6 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  const [subject,setSubject]=useState(initial?.subject||'An update from Charis');
  const [category,setCategory]=useState(initial?.category||'general');
  const [description,setDescription]=useState(initial?.description||'');
- const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('lit-pigeon');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>design.pigeonDocument&&typeof design.pigeonDocument==='object'?design.pigeonDocument as PigeonDocument:legacyDesignToPigeon(design,initial?.name||'Charis email template'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(pigeonInitialDoc);
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
