@@ -35,3 +35,10 @@ test('Lit Pigeon supports editable notice boxes and visual box styling',()=>{
  assert.match(editor,/Box corner radius/);
  assert.match(editor,/Box inner padding/);
 });
+
+test('template designer uses the workspace editor preference without a local selector or second focus mode',()=>{
+ const studio=read('components/template-studio.tsx');
+ assert.match(studio,/editorPreference='lit-pigeon'/);
+ assert.match(studio,/const editorMode=editorPreference/);
+ assert.doesNotMatch(studio,/Choose email design editor|changeEditorMode|charis-editor-focus|setFocusMode/);
+});
