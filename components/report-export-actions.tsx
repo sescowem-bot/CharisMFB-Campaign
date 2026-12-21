@@ -1,8 +1,8 @@
 'use client';
 import {useState} from 'react';
 import {useRouter} from 'next/navigation';
-import {FileDown,RefreshCw} from 'lucide-react';
-export function ReportExportActions({href}:{href:string}){return <a className="btn secondary report-export-button" href={href} download><FileDown size={16}/> Download PDF</a>;}
+import {FileDown,FileSpreadsheet,FileText,RefreshCw} from 'lucide-react';
+export function ReportExportActions({href,xlsxHref,csvHref}:{href:string;xlsxHref:string;csvHref:string}){return <div className="report-export-actions"><a className="btn secondary report-export-button" href={href} download><FileDown size={16}/> PDF</a><a className="btn secondary report-export-button" href={xlsxHref} download><FileSpreadsheet size={16}/> Excel workbook</a><a className="btn secondary report-export-button" href={csvHref} download><FileText size={16}/> CSV data</a></div>;}
 export function ReportSyncAction({from,to}:{from:string;to:string}){
  const router=useRouter(),[offset,setOffset]=useState(0),[busy,setBusy]=useState(false),[notice,setNotice]=useState('');
  async function sync(){
