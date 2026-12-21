@@ -621,3 +621,14 @@ body.charis-focus-mode .page {max-width:1500px}
  .focus-mode-toggle span {display:none}
  body.charis-focus-mode .menu-btn {display:none}
 }
+
+
+/* Give the email workspace more room without hiding any navigation. */
+@media(min-width:981px){
+ body.charis-premium .app{grid-template-columns:238px minmax(0,1fr)!important}
+ body.charis-premium .sidebar{padding:16px 12px 14px!important}
+ body.charis-premium .sidebar nav{gap:1px!important}
+ body.charis-premium .sidebar nav a{min-height:37px!important;padding:8px 10px!important;font-size:13px!important;gap:9px!important}
+ body.charis-premium .sidebar .sidebar-label{margin:12px 0 5px!important;padding:0 10px!important;font-size:9.5px!important}
+ body.charis-premium .sidebar-foot{padding-top:10px!important}
+}
