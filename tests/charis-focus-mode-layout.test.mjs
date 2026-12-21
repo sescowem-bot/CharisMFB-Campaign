@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {readFileSync} from 'node:fs';
+import {readFileSync,readdirSync} from 'node:fs';
+import path from 'node:path';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const css=read('app/charis-claude-faithful.css');
 const shell=read('components/workspace-shell.tsx');
@@ -19,4 +20,20 @@ test('all campaign and template pages use the single shared Focus Mode control',
  assert.match(shell,/<SidebarFocusToggle\/>/);
  assert.doesNotMatch(compose,/charis-editor-focus|setFocusMode/);
  assert.doesNotMatch(studio,/charis-editor-focus|setFocusMode/);
+});
+
+function pageFiles(directory){
+ return readdirSync(directory,{withFileTypes:true}).flatMap(entry=>{
+  const full=path.join(directory,entry.name);
+  return entry.isDirectory()?pageFiles(full):entry.isFile()&&entry.name==='page.tsx'?[full]:[];
+ });
+}
+test('every dashboard page uses the shared workspace shell or redirects to its canonical page',()=>{
+ const pages=pageFiles(new URL('../app/dashboard',import.meta.url).pathname);
+ assert.ok(pages.length>=30);
+ for(const file of pages){
+  const source=readFileSync(file,'utf8');
+  const canonicalRedirect=source.includes("redirect('/dashboard/tasks")||source.includes("redirect('/admin/providers'");
+  if(!canonicalRedirect)assert.match(source,/WorkspaceShell/,file+' must use the shared workspace shell');
+ }
 });
