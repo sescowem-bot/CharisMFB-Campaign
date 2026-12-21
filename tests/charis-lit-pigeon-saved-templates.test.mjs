@@ -16,7 +16,7 @@ test('Lit Pigeon opens the saved Pigeon document instead of rebuilding the legac
 test('saved templates are available as starting designs in create and edit flows',()=>{
  assert.match(studio,/savedTemplates\.map/);
  assert.match(studio,/source==='saved'/);
- assert.match(studio,/Choose a starter or saved template/);
+ assert.match(studio,/Choose a saved template or starter design/);
  assert.match(createPage,/savedTemplates=\{savedTemplates\}/);
  assert.match(editPage,/savedTemplates=\{savedTemplates\}/);
 });
