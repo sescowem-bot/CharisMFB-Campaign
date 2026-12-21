@@ -10,6 +10,7 @@ export async function getRetryEligibleIds(input:{
 }):Promise<string[]>{
  try{
   if(!['sendbyte','resend','brevo'].includes(input.preferredProvider||''))return [];
+  if(!['queued','sending','completed'].includes(input.campaignStatus))return [];
   if(input.campaignStatus==='completed'&&input.hasUnresolvedOutcome)return [];
   const db=emailServiceDb();
   const {data:recipients,error}=await db.from('charis_direct_recipients')
