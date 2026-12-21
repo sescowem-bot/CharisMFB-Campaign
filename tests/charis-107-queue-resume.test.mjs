@@ -29,7 +29,7 @@ test('Supabase Cron securely invokes the delivery worker every minute',()=>{
  assert.ok(cron.includes("'* * * * *'"));
  assert.ok(cron.includes('vault.decrypted_secrets'));
  assert.ok(cron.includes('charis_delivery_worker_secret'));
- assert.ok(worker.includes('sendDirectBatch(20,{org:organizationId,emailOnly:true})'));
+ assert.ok(worker.includes('sendDirectBatch(50,{org:organizationId,emailOnly:true})'));
 });
 
 test('A provider 403 stops the queue before more recipients are attempted',()=>{
@@ -74,7 +74,7 @@ test('Campaign submission returns immediately and hands delivery to background p
  assert.ok(!actions.includes('const result=await sendDirectBatch(50,{org,message:id})'));
  assert.ok(actions.includes('Background sending has started'));
  assert.ok(receipt.includes('A recipient is marked accepted only after the email provider confirms submission'));
- assert.ok(worker.includes('sendDirectBatch(20,{org:organizationId,emailOnly:true})'));
+ assert.ok(worker.includes('sendDirectBatch(50,{org:organizationId,emailOnly:true})'));
 });
 
 test('Active campaign history refreshes delivery progress without manual reload',()=>{
