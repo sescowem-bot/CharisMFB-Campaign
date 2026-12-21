@@ -5,7 +5,7 @@ UPDATE public.charis_direct_settings
 SET editor_mode=campaign_editor
 WHERE campaign_editor IN ('lit-pigeon','legacy');
 
-DROP CONSTRAINT IF EXISTS public.charis_direct_settings_campaign_editor_check;
+ALTER TABLE public.charis_direct_settings DROP CONSTRAINT IF EXISTS charis_direct_settings_campaign_editor_check;
 
 ALTER TABLE public.charis_direct_settings
   DROP COLUMN IF EXISTS campaign_editor;
