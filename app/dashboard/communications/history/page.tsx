@@ -10,6 +10,7 @@ import {designSchema} from '@/lib/campaign/design';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {messageStatusLabel,deliverySummaryText} from '@/lib/direct/delivery-view';
 import {DirectRecipientOutcomes} from '@/components/direct-recipient-outcomes';
+import {DirectHistoryLiveRefresh} from '@/components/direct-history-live-refresh';
 import {DirectDeliveryRecoveryActions} from '@/components/direct-delivery-recovery-actions';
 import {DirectStopControls} from '@/components/direct-stop-controls';
 import {Clock3,Mail,UsersRound,RefreshCcw,Copy} from 'lucide-react';
@@ -61,6 +62,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  <section className="panel">
   <div className="workspace-heading"><h2>Delivery results</h2><Link className="inline-link" href={'/dashboard/communications/history?id='+message.id}><RefreshCcw size={15}/> Refresh results</Link></div>
   <p role="status" className="charis-delivery-summary">{deliverySummaryText(totals)}</p>
+  <DirectHistoryLiveRefresh enabled={['queued','sending'].includes(message.status)||waiting>0}/>
   {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} showReconcile pendingCount={0}/>}
   {phases.length>0&&<div className="charis-batch-list" aria-label="Delivery groups of up to 50 recipients">
    <h3>Sending batches</h3>
