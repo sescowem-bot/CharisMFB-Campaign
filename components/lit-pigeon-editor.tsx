@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect,useMemo,useRef,useState} from 'react';
+import {createBlock,createColumn,createRow} from '@lit-pigeon/core';
 import type {Asset,AssetListFilter,AssetStorage,EditorConfig,MergeTag,PigeonDocument,Selection,TextBlock} from '@lit-pigeon/core';
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
 import './template-studio-premium.css';
@@ -54,6 +55,11 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  const [lineHeight,setLineHeight]=useState('1.5');
  const [spaceBefore,setSpaceBefore]=useState(8);
  const [spaceAfter,setSpaceAfter]=useState(8);
+ const [boxFill,setBoxFill]=useState('#f1f5f9');
+ const [boxBorder,setBoxBorder]=useState('#dbe3ef');
+ const [boxBorderWidth,setBoxBorderWidth]=useState(1);
+ const [boxRadius,setBoxRadius]=useState(12);
+ const [boxPadding,setBoxPadding]=useState(18);
  const activeText=selectedTextBlock(currentDocument,selection);
  useEffect(()=>{onChangeRef.current=onChange;},[onChange]);
  useEffect(()=>{documentRef.current=initialDocument;setCurrentDocument(initialDocument);setSelection(null);},[initialDocument,editorKey]);
@@ -134,6 +140,10 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
      const size=content.match(/font-size:\s*(\d+(?:\.\d+)?px)/i);if(size)setFontSize(size[1]);
      const family=content.match(/font-family:\s*([^;"']+)/i);if(family)setFontFamily(family[1].trim());
      const color=content.match(/color:\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
+     const fill=content.match(/background-color:\s*(#[0-9a-f]{6})/i);if(fill)setBoxFill(fill[1]);
+     const border=content.match(/border:\s*(\d+)px\s+solid\s+(#[0-9a-f]{6})/i);if(border){setBoxBorderWidth(Number(border[1]));setBoxBorder(border[2]);}
+     const radius=content.match(/border-radius:\s*(\d+)px/i);if(radius)setBoxRadius(Number(radius[1]));
+     const innerPadding=content.match(/padding:\s*(\d+)px/i);if(innerPadding)setBoxPadding(Number(innerPadding[1]));
     }
    };
    const handleWheel=(event:WheelEvent)=>{
@@ -171,6 +181,16 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  function updateTextStyles(styles:Record<string,string>){
   updateSelectedText(block=>({...block,values:{...block.values,content:styleTextContent(block.values.content,styles)}}));
  }
+ function addTextBox(){
+  const block=createBlock('text',{content:'<p style="display:block;box-sizing:border-box;background-color:#f1f5f9;color:#243047;border:1px solid #dbe3ef;border-radius:12px;padding:18px;font-size:16px;line-height:1.5;text-align:left">Click here and type your text</p>',padding:{top:8,right:20,bottom:8,left:20},lineHeight:'1.5',textAlign:'left'});
+  const column=createColumn([block]);
+  const row=createRow([column]);
+  const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:[...documentRef.current.body.rows,row]}};
+  documentRef.current=next;setCurrentDocument(next);setSelection({type:'block',rowId:row.id,columnId:column.id,blockId:block.id} as Selection);
+  setBoxFill('#f1f5f9');setBoxBorder('#dbe3ef');setBoxBorderWidth(1);setBoxRadius(12);setBoxPadding(18);
+  if(editorRef.current)editorRef.current.applyDocument(next);else onChangeRef.current(next);
+ }
+ function updateBoxStyle(styles:Record<string,string>){updateTextStyles(styles);}
  function updateAlignment(value:'left'|'center'|'right'|'justify'){
   setAlignment(value);
   updateSelectedText(block=>({...block,values:{...block.values,textAlign:value==='justify'?'left':value,content:styleTextContent(block.values.content,{textAlign:value})}}));
@@ -191,6 +211,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
    <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Edit text on the canvas · no HTML required':'Select a Text block on the canvas to enable formatting'}</span></div>
    <div className="charis-pigeon-formatbar-row">
+    <button type="button" className="charis-pigeon-add-box" onClick={addTextBox}>＋ Add text box</button>
     <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight')}><b>B</b></button>
     <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle')}><i>I</i></button>
     <button type="button" disabled={controlDisabled} aria-label="Underline" title="Underline" onClick={()=>toggleTextStyle('textDecoration')}><u>U</u></button>
@@ -200,6 +221,14 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
     <label>Align<select aria-label="Text alignment" disabled={controlDisabled} value={alignment} onChange={e=>updateAlignment(e.target.value as 'left'|'center'|'right'|'justify')}>{['left','center','right','justify'].map(value=><option key={value}>{value}</option>)}</select></label>
     <label>Line spacing<select aria-label="Line spacing" disabled={controlDisabled} value={lineHeight} onChange={e=>{setLineHeight(e.target.value);updateSelectedText(block=>({...block,values:{...block.values,lineHeight:e.target.value}}));}}>{['1','1.25','1.5','1.75','2','2.25','2.5'].map(value=><option key={value}>{value}</option>)}</select></label>
    </div>
+   {activeText&&<div className="charis-pigeon-formatbar-row charis-pigeon-box-row" aria-label="Text box styling">
+    <strong>Box style</strong>
+    <label>Fill<input aria-label="Box background colour" type="color" value={boxFill} onChange={e=>{setBoxFill(e.target.value);updateBoxStyle({backgroundColor:e.target.value});}}/></label>
+    <label>Border<input aria-label="Box border colour" type="color" value={boxBorder} onChange={e=>{setBoxBorder(e.target.value);updateBoxStyle({border:boxBorderWidth+'px solid '+e.target.value});}}/></label>
+    <label>Border width <span>{boxBorderWidth}px</span><input aria-label="Box border width" type="range" min="0" max="8" value={boxBorderWidth} onChange={e=>{const value=Number(e.target.value);setBoxBorderWidth(value);updateBoxStyle({border:value+'px solid '+boxBorder});}}/></label>
+    <label>Corner radius <span>{boxRadius}px</span><input aria-label="Box corner radius" type="range" min="0" max="48" value={boxRadius} onChange={e=>{const value=Number(e.target.value);setBoxRadius(value);updateBoxStyle({borderRadius:value+'px'});}}/></label>
+    <label>Inner padding <span>{boxPadding}px</span><input aria-label="Box inner padding" type="range" min="4" max="48" value={boxPadding} onChange={e=>{const value=Number(e.target.value);setBoxPadding(value);updateBoxStyle({padding:value+'px'});}}/></label>
+   </div>}
    <div className="charis-pigeon-formatbar-row charis-pigeon-spacing-row">
     <label>Space before <span>{spaceBefore}px</span><input aria-label="Space before paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceBefore} onChange={e=>updateSpacing('top',Number(e.target.value))}/></label>
     <label>Space after <span>{spaceAfter}px</span><input aria-label="Space after paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceAfter} onChange={e=>updateSpacing('bottom',Number(e.target.value))}/></label>
