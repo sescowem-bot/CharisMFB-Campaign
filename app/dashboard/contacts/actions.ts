@@ -12,7 +12,7 @@ function contactActionMessage(message?:string, code?:string):string {
     message?.toLowerCase().includes('approved campaign') ||
     message?.toLowerCase().includes('foreign key') ||
     message?.toLowerCase().includes('charis_direct_recipients'))
-  return 'This customer has campaign history and cannot be permanently deleted. Archive the customer instead.';
+  return 'This customer is linked to protected campaign, consent or bank records and cannot be permanently deleted. Archive the customer instead.';
  if(message?.toLowerCase().includes('not authorised') ||
     message?.toLowerCase().includes('permission'))
   return 'You do not have permission to manage customers. Please contact your administrator.';
