@@ -542,7 +542,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
      </div>
      {designError&&<p role="alert" className="feedback-error">{designError}</p>}
      <p className="muted">The same saved campaign, recipient details, customer fields and Charis media library are used here and at delivery. Full rendered preview is available in step 3.</p>
-     </>:<GrapesEmailEditor design={design} onChange={next=>setDesign(next)} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/ >}
+     </>:<GrapesEmailEditor design={design} onChange={next=>setDesign(current=>current?.attachments?.length?{...next,attachments:current.attachments}:next)} assets={assets} brandName={brand.name} brandColor={brand.color} websiteUrl={brand.website} availableFields={customFields}/ >}
     </div>}
    {channel==='email'&&<section className={attachmentDragActive?"charis-attachment-panel is-dragover":"charis-attachment-panel"} aria-label="Email file attachments" onDragEnter={event=>{event.preventDefault();setAttachmentDragActive(true);}} onDragOver={event=>event.preventDefault()} onDragLeave={()=>setAttachmentDragActive(false)} onDrop={event=>{event.preventDefault();setAttachmentDragActive(false);void uploadCampaignAttachments(event.dataTransfer.files);}}>
     <div className="charis-attachment-heading"><div><strong>File attachments</strong><p className="muted">Drop files here or attach up to 3 PDF, Word, Excel, CSV, TXT, JPG or PNG files. Maximum 2 MB each and 5 MB combined.</p></div>
