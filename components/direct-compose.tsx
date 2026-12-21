@@ -414,7 +414,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
 
  function selectTemplate(id:string){
   setTemplateId(id);
-  if(!id){setBody(richBody||body);hydrateEditorDesign(null);return;}
+  if(!id){const currentAttachments=design?.attachments||[];setBody(richBody||body);hydrateEditorDesign(null);if(currentAttachments.length)setDesign({...makeSimpleEmailDesign(richBody||body,simpleGreeting,simpleStyle),attachments:currentAttachments});return;}
   const t=templates.find(t=>t.id===id);
   if(!t)return;
   const safe=designSchema.safeParse(t.design);
@@ -424,7 +424,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const profile=footers.find(item=>item.id===footerId)?.design||brand.footer;
   const allowed=Array.isArray(profile?.social_platforms)?profile.social_platforms:['facebook','whatsapp','instagram','linkedin','x','youtube','tiktok'];
   const social=Object.entries(brand.social||{}).flatMap(([platform,url])=>allowed.includes(platform)&&url?[{platform:platform as 'facebook'|'whatsapp'|'instagram'|'linkedin'|'x'|'youtube'|'tiktok',url}]:[]);
-  const selectedDesign={...copy,footerId:footerId||null,footer:{...copy.footer,address:profile?.address??copy.footer?.address??brand.address,website:profile?.website_url??copy.footer?.website??brand.website,social}};
+  const selectedDesign={...copy,attachments:design?.attachments||[],footerId:footerId||null,footer:{...copy.footer,address:profile?.address??copy.footer?.address??brand.address,website:profile?.website_url??copy.footer?.website??brand.website,social}};
   setSubject(t.subject);hydrateEditorDesign(selectedDesign);setSelectedFooterId(footerId);setBody(campaignParagraphs(selectedDesign));
  }
  function insertDetail(target:'subject'|'message'){
