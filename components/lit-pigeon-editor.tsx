@@ -17,6 +17,15 @@ function selectedTextBlock(doc:PigeonDocument,selection:Selection|null):TextBloc
  return block?.type==='text'?block:null;
 }
 
+function keepSystemToolbarVisible(editor:HTMLElement){
+ const root=editor.shadowRoot;
+ if(!root||root.querySelector('[data-charis-sticky-tools]'))return;
+ const style=document.createElement('style');
+ style.dataset.charisStickyTools='true';
+ style.textContent=`\n  :host{--charis-toolbar-z:120}\n  [role="toolbar"],[class*="toolbar" i],[class*="action-bar" i],header,nav{position:sticky!important;top:0!important;z-index:var(--charis-toolbar-z)!important;align-self:start;background:var(--pigeon-surface,#fff)}\n  [role="toolbar"],[class*="toolbar" i],[class*="action-bar" i]{box-shadow:0 2px 8px rgba(16,35,65,.08)}\n `;
+ root.appendChild(style);
+}
+
 function hideRawHtmlField(editor:HTMLElement){
  const properties=editor.shadowRoot?.querySelector('pigeon-properties') as HTMLElement|null;
  const textPanel=properties?.shadowRoot?.querySelector('pigeon-text-panel') as HTMLElement|null;
@@ -47,7 +56,7 @@ function styleTextContent(content:string,styles:Record<string,string>):string{
  return root.innerHTML;
 }
 
-export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,primaryColor='#40239a',onChange}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];primaryColor?:string;onChange:(document:PigeonDocument)=>void}){
+export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=EMPTY_FIELDS,fallbackAssets=EMPTY_ASSETS,primaryColor='#40239a',onChange,historyControls}:{org:string;initialDocument:PigeonDocument;editorKey:number;availableFields?:string[];fallbackAssets?:{id:string;file_name:string;public_url:string}[];primaryColor?:string;onChange:(document:PigeonDocument)=>void;historyControls?:{canUndo:boolean;canRedo:boolean;onUndo:()=>void;onRedo:()=>void}}){
  const hostRef=useRef<HTMLDivElement>(null);
  const onChangeRef=useRef(onChange);
  const editorRef=useRef<(HTMLElement&{document:PigeonDocument;applyDocument:(doc:PigeonDocument)=>void})|null>(null);
@@ -128,6 +137,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.document=initialDocument;
    editorRef.current=element;
    element.config=config as EditorConfig;
+   keepSystemToolbarVisible(element);
    element.theme='light';
    const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';
    element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
@@ -136,7 +146,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    const handleSelect=(event:Event)=>{
     const detail=(event as CustomEvent<{selection:Selection|null}>).detail;
     const nextSelection=detail?.selection??null;setSelection(nextSelection);
-    requestAnimationFrame(()=>{if(element)hideRawHtmlField(element);});
+    requestAnimationFrame(()=>{if(element){hideRawHtmlField(element);keepSystemToolbarVisible(element);}});
     const block=selectedTextBlock(documentRef.current,nextSelection);
     if(block){
      setLineHeight(block.values.lineHeight||'1.5');
@@ -217,6 +227,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  return <div className="charis-pigeon-editor-shell">
   <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
    <div className="charis-pigeon-main-tools">
+    {historyControls&&<div className="charis-pigeon-history-tools" role="group" aria-label="Undo and redo design changes"><button type="button" disabled={!historyControls.canUndo} onClick={historyControls.onUndo} title="Undo last design change" aria-label="Undo last design change">↶ Undo</button><button type="button" disabled={!historyControls.canRedo} onClick={historyControls.onRedo} title="Redo design change" aria-label="Redo design change">↷ Redo</button></div>}
     <button type="button" className="charis-pigeon-add-box" onClick={addTextBox}>＋ Text box</button>
     <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight')}><b>B</b></button>
     <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle')}><i>I</i></button>
