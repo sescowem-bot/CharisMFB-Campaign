@@ -5,7 +5,7 @@ import {CheckCircle2,Clock3,ShieldCheck,AlertCircle,X,ArrowUpRight} from 'lucide
 
 type Outcome='submitted'|'scheduled'|'approval'|'attention'|'unavailable';
 const receiptContent:Record<Outcome,{heading:string,description:string}>={
- submitted:{heading:'Campaign submitted successfully',description:'Your campaign has been submitted for delivery. You can view its progress from Campaigns. Delivery to each inbox may take additional time.'},
+ submitted:{heading:'Campaign sending has started',description:'Your campaign is saved and processing in the background. You can leave this page and track each recipient in Campaign History. A recipient is marked accepted only after the email provider confirms submission; inbox delivery is tracked separately.'},
  scheduled:{heading:'Campaign scheduled',description:'Your campaign has been saved for the selected time. You can check its progress from Campaigns.'},
  approval:{heading:'Campaign sent for approval',description:'Your campaign has been saved and is awaiting authorisation. It has not yet been sent to customers.'},
  attention:{heading:'Campaign saved — review delivery',description:'Some messages may still need attention. Check delivery progress before taking any further action. Please do not send this campaign again.'},
