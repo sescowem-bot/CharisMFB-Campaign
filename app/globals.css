@@ -783,3 +783,7 @@ body{font-family:var(--platform-font,system-ui,sans-serif)}.btn:not(.secondary),
 .charis-brand-identity-preview small{font-size:9px;letter-spacing:.1em;font-weight:800;color:#796d8f}
 .charis-brand-identity-preview strong{font-size:16px;color:#30204f}
 .charis-brand-identity-preview span{font-size:12px;color:#766d84}
+
+.report-export-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.report-export-actions .report-export-button{font-size:12px;padding:9px 11px}
+@media(max-width:600px){.report-export-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));width:100%}.report-export-actions .report-export-button{width:100%;min-width:0}.report-export-actions .report-export-button:last-child{grid-column:1/-1}}
