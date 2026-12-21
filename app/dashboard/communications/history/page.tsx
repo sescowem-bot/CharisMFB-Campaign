@@ -10,6 +10,7 @@ import {designSchema} from '@/lib/campaign/design';
 import {renderCampaign} from '@/lib/campaigns/render';
 import {messageStatusLabel,deliverySummaryText} from '@/lib/direct/delivery-view';
 import {DirectRecipientOutcomes} from '@/components/direct-recipient-outcomes';
+import {getRetryEligibleIds} from '@/lib/direct/retry-eligibility';
 import {DirectHistoryLiveRefresh} from '@/components/direct-history-live-refresh';
 import {DirectDeliveryRecoveryActions} from '@/components/direct-delivery-recovery-actions';
 import {DirectStopControls} from '@/components/direct-stop-controls';
@@ -18,7 +19,7 @@ export const dynamic='force-dynamic';
 export default async function DirectHistory({searchParams}:{searchParams:Promise<{id?:string}>}){
  const account=await currentAccount();if(!account)redirect('/login');const db=await supabaseServer(),org=account.workspace.id,params=await searchParams,id=z.uuid().safeParse(params.id);
  if(!id.success)redirect('/dashboard/communications');
- const [{data:canManage},{data:isAdmin},{data:message}]=await Promise.all([db.rpc('charis_direct_can_manage_history',{p_org:org}),db.rpc('charis_direct_is_admin',{p_org:org}),db.from('charis_direct_messages').select('id,title,subject,body,channel,purpose,product,status,recipient_count,created_at,archived_at,design,scheduled_at,created_by').eq('organization_id',org).eq('id',id.data).maybeSingle()]);
+ const [{data:canManage},{data:isAdmin},{data:message}]=await Promise.all([db.rpc('charis_direct_can_manage_history',{p_org:org}),db.rpc('charis_direct_is_admin',{p_org:org}),db.from('charis_direct_messages').select('id,title,subject,body,channel,purpose,product,status,recipient_count,created_at,archived_at,design,scheduled_at,created_by,preferred_provider').eq('organization_id',org).eq('id',id.data).maybeSingle()]);
  if(!message)redirect('/dashboard/communications');
  const engagementFrom=new Date(Math.max(Date.now()-365*86400000,new Date(message.created_at).getTime())).toISOString();
  const {data:reportDetail}=message.channel==='email'?await db.rpc('charis_campaign_report_detail_096',{p_org:org,p_from:engagementFrom,p_until:new Date(Date.now()+60000).toISOString(),p_run:id.data}):{data:null};
@@ -37,6 +38,10 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  const storedDesign=designSchema.safeParse(message.design);
  let visualPreview='';
  if(storedDesign.success){try{visualPreview=renderCampaign({design:storedDesign.data,subject:message.subject,company:branding?.display_name||'Charis Microfinance Bank',address:branding?.postal_address||'',color:branding?.primary_color||'#40239a',testPreview:true,contact:{first_name:'Customer',last_name:'Example'}}).html;}catch{visualPreview='';}}
+ const retryEligibleIds=canManage===true&&message.channel==='email'&&!error?await getRetryEligibleIds({
+  organizationId:org,messageId:id.data,preferredProvider:message.preferred_provider||null,campaignStatus:message.status,
+  hasUnresolvedOutcome:(rows||[]).some(row=>['sending','unknown'].includes(row.status))
+ }):[];
  const phases=Array.from(new Set((rows||[]).map(r=>r.delivery_batch).filter((n):n is number=>typeof n==='number'))).sort((a,b)=>a-b);
  const totals=(rows||[]).reduce((all,row)=>({...all,[row.status]:(all[row.status]||0)+1}),{} as Record<string,number>);
  const waiting=(totals.pending||0)+(totals.sending||0);
@@ -121,7 +126,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
   </div>
   <p className="charis-delivery-explain"><strong>How to interpret these figures:</strong> Sent means the email provider accepted the request. It does not prove inbox delivery or that the customer read the message. Delivered is shown only when the provider reports it. Not all providers report delivery events.</p>
   {error?<p className="feedback-error" role="alert">Unable to load recipient outcomes. Refresh this page or contact your administrator.</p>:
-   <DirectRecipientOutcomes rows={rows||[]} messageId={message.id} canManage={canManage===true}/>}
+   <DirectRecipientOutcomes rows={rows||[]} messageId={message.id} canManage={canManage===true} retryEligibleIds={retryEligibleIds}/>}
  </section>
  </WorkspaceShell>;
 }
