@@ -130,7 +130,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.config=config as EditorConfig;
    element.theme='light';
    const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';
-   element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
+   element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent,'--pigeon-palette-width':'205px'};
    element.style.display='block';element.style.width='100%';element.style.height='100%';element.style.minHeight='620px';
    const handleChange=(event:Event)=>{const detail=(event as CustomEvent<{document:PigeonDocument}>).detail;if(detail?.document){documentRef.current=detail.document;setCurrentDocument(detail.document);onChangeRef.current(detail.document);}};
    const handleSelect=(event:Event)=>{
