@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {inflateRawSync} from 'node:zlib';
 import {buildCampaignReportXlsx} from '../lib/analytics/report-xlsx.ts';
-import {reportSchema} from '../lib/analytics/report.ts';
+import {reportSchema,reportCsv} from '../lib/analytics/report.ts';
 
 function unzip(buffer){
  const files=new Map();let offset=0;
@@ -44,4 +44,13 @@ test('campaign names remain text cells and are not executable spreadsheet formul
  assert.match(sheet,/t="inlineStr"/);
  assert.doesNotMatch(sheet,/<f>/);
  assert.match(sheet,/HYPERLINK/);
+});
+
+test('CSV export uses management-friendly labels, WAT timestamps and a totals row',()=>{
+ const csv=reportCsv(report);
+ assert.match(csv,/Campaign ID,"Campaign","Email provider"/);
+ assert.match(csv,/Report totals/);
+ assert.match(csv,/Provider accepted/);
+ const unsafe=reportSchema.parse({...report,runs:report.runs.map(run=>({...run,name:'=HYPERLINK("https://example.com","open")'}))});
+ assert.match(reportCsv(unsafe),/\\'=HYPERLINK/);
 });
