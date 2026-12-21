@@ -98,13 +98,13 @@ export function buildCampaignReportXlsx(report:CampaignReport,detail:Detail,peri
  ];
  const headers=['Campaign ID','Campaign','Provider','Status','Created at','Scheduled at','Recipients','Attempts','Submitted','Accepted','Delivered','Opens','Clicks','Bounced','Complaints','Unsubscribed','Failed','Unknown','Skipped','Waiting'];
  const details:Cell[][]=[headers.map(value=>cell(value,4)),...report.runs.map(run=>[
-  cell(run.id),cell(run.name||'Untitled campaign'),cell(run.provider),cell(run.status),
-  cell(run.created_at),cell(run.scheduled_at||'—'),
+  cell(run.id,6),cell(run.name||'Untitled campaign',6),cell(run.provider,6),cell(run.status,6),
+  cell(run.created_at,6),cell(run.scheduled_at||'—',6),
   ...(['recipients','attempts','submitted','accepted','delivered','opened','clicked','bounced','complained','unsubscribed','failed','unknown','skipped','waiting'] as const).map(key=>cell(run[key],5))
  ])];
  const daily:Cell[][]=[
   ['Date','Campaigns','Recipients','Submitted','Delivered'].map(value=>cell(value,4)),
-  ...report.daily.map(row=>[cell(row.day),cell(row.runs,5),cell(row.recipients,5),cell(row.submitted,5),cell(row.delivered,5)])
+  ...report.daily.map(row=>[cell(row.day,6),cell(row.runs,5),cell(row.recipients,5),cell(row.submitted,5),cell(row.delivered,5)])
  ];
  const workbook=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Management Summary" sheetId="1" r:id="rId1"/><sheet name="Campaign Details" sheetId="2" r:id="rId2"/><sheet name="Daily Trend" sheetId="3" r:id="rId3"/></sheets><calcPr calcId="191029"/></workbook>`;
