@@ -40,6 +40,7 @@ CREATE TABLE IF NOT EXISTS public.charis_campaign_attachments(
 
 CREATE INDEX IF NOT EXISTS charis_campaign_attachments_org_created
   ON public.charis_campaign_attachments(organization_id,created_at DESC);
+CREATE INDEX IF NOT EXISTS charis_campaign_attachments_created_by_idx ON public.charis_campaign_attachments(created_by);
 
 ALTER TABLE public.charis_campaign_attachments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.charis_campaign_attachments FROM PUBLIC,anon,authenticated;
