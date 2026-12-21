@@ -21,7 +21,7 @@ export default async function EditTemplate({params,searchParams}:{params:Promise
   db.from('contacts').select('attributes').eq('organization_id',org).is('archived_at',null).limit(300),
   db.from('email_templates').select('id,name,subject,design').or(`organization_id.eq.${org},organization_id.is.null`).neq('id',id).order('updated_at',{ascending:false}).limit(100)
 ,
-  db.from('charis_direct_settings').select('campaign_editor').eq('organization_id',org).maybeSingle()
+  db.from('charis_direct_settings').select('editor_mode').eq('organization_id',org).maybeSingle()
  ]);
  if(!template)notFound();
  const parsed=designSchema.safeParse(template.design);
@@ -31,6 +31,6 @@ export default async function EditTemplate({params,searchParams}:{params:Promise
   <Link className="inline-link" href="/dashboard/templates">← Back to Template Library</Link>
   <TemplateStudio org={org} initial={{...template,design:parsed.data}}
    brandName={branding?.display_name||'Charis Microfinance Bank'} brandColor={branding?.primary_color||'#40239a'}
-   websiteUrl={branding?.website_url||''} brandAddress={branding?.postal_address||''} showCompanyHeader={branding?.email_header_enabled===true} assets={media||[]} availableFields={contactFieldNames(fieldRows||[])} savedTemplates={savedTemplates} editorPreference={settings?.campaign_editor==='legacy'?'legacy':'lit-pigeon'} mode="edit"/>
+   websiteUrl={branding?.website_url||''} brandAddress={branding?.postal_address||''} showCompanyHeader={branding?.email_header_enabled===true} assets={media||[]} availableFields={contactFieldNames(fieldRows||[])} savedTemplates={savedTemplates} editorPreference={settings?.editor_mode==='legacy'?'legacy':'lit-pigeon'} mode="edit"/>
  </WorkspaceShell>;
 }
