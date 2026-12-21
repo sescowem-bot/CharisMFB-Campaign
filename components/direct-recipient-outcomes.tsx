@@ -84,7 +84,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false,retryEli
  }
  return <div className="charis-outcomes">
   {canManage&&eligible.length>0&&<div className="charis-retry-toolbar">
-   <div><strong>{eligible.length} safely retryable</strong><p className="muted">Only definite temporary or preparation failures can be retried. Accepted and hard-bounced emails are excluded.</p></div>
+   <div><strong>{eligible.length} safely retryable</strong><p className="muted">Only recipients with a recently validated email, current marketing consent and no suppression are eligible. Accepted, uncertain, invalid and hard-bounced emails are excluded.</p></div>
    <button className="btn secondary" type="button" disabled={busy!==null} onClick={()=>retry()}>
     <RotateCcw size={15}/>{busy==='all'?'Queueing…':'Retry all eligible'}
    </button>
