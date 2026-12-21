@@ -333,6 +333,8 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const selected=Array.from(files);
   const existing=design?.attachments||[];
   if(existing.length+selected.length>3){setAttachmentError('Attach up to 3 files to one campaign.');return;}
+  const names=new Set(existing.map(item=>item.file_name.toLowerCase()));
+  if(selected.some(file=>names.has(file.name.toLowerCase())||!names.add(file.name.toLowerCase()))){setAttachmentError('Remove duplicate file names before uploading.');return;}
   const total=existing.reduce((sum,item)=>sum+item.bytes,0)+selected.reduce((sum,item)=>sum+item.size,0);
   if(total>5*1024*1024){setAttachmentError('Keep all campaign attachments together below 5 MB.');return;}
   setAttachmentBusy(true);
