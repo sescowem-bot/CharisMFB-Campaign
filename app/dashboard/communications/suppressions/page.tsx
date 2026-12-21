@@ -24,6 +24,7 @@ export default async function SuppressionCenter(){
     <a className="btn secondary" href="/api/communications/suppressions/export">Download suppressed emails (CSV)</a>
     <a className="btn secondary" href={`/dashboard/contacts?org=${org}&view=archived`}>View archived contacts</a>
    </div>
+   {(reasons.bounce||0)>0&&<p className="muted">Bounced addresses stay blocked to prevent repeat delivery failures. If a customer's email has been corrected, open <a href={`/dashboard/contacts?org=${org}&view=archived`}>Archived Contacts</a>, update the address, then restore the contact. The old bounced address remains suppressed.</p>}
    <div className="charis-history-metrics">
     <div><span><Mail size={16}/> Suppressed addresses</span><strong>{rows?.length||0}</strong><small>Never included in eligible sending</small></div>
     <div><span><ShieldAlert size={16}/> Bounced</span><strong>{reasons.bounce||0}</strong><small>Delivery failure</small></div>
