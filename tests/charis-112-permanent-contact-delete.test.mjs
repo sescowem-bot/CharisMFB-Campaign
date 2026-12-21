@@ -40,5 +40,5 @@ test('campaign history separates sent from delivered and reports unique opens an
  assert.match(deliveryView,/accepted:'Sent'/);
  assert.match(historyPage,/unique_openers/);
  assert.match(historyPage,/unique_clickers/);
- assert.match(historyPage,/Sent · provider accepted/);
+ assert.match(historyPage,/Sent · Accepted by provider/);
 });
