@@ -137,6 +137,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
      setAlignment(block.values.textAlign||'left');
      setSpaceBefore(block.values.padding?.top??8);setSpaceAfter(block.values.padding?.bottom??8);
      const content=block.values.content||'';
+     setBoxFill('#ffffff');setBoxBorder('#dbe3ef');setBoxBorderWidth(0);setBoxRadius(0);setBoxPadding(0);
      const size=content.match(/font-size:\s*(\d+(?:\.\d+)?px)/i);if(size)setFontSize(size[1]);
      const family=content.match(/font-family:\s*([^;"']+)/i);if(family)setFontFamily(family[1].trim());
      const color=content.match(/color:\s*(#[0-9a-f]{6})/i);if(color)setTextColor(color[1]);
