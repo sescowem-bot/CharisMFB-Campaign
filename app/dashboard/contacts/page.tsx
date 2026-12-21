@@ -18,14 +18,14 @@ export default async function Contacts({searchParams}:{searchParams:Promise<{org
  const archived=params.view==='archived';
  const consent=['unknown','granted','denied'].includes(params.consent||'')?params.consent||'':'';
  const pageSize=100
- let request=db.from('contacts').select('id,first_name,last_name,email,phone,source,consent_status,email_validation_status,email_validation_reason,email_validated_at,created_at,archived_at',{count:'exact'}).eq('organization_id',org).order('created_at',{ascending:false}).range((page-1)*pageSize,page*pageSize-1);
+ let request=db.from('contacts').select('id,first_name,last_name,email,phone,source,consent_status,email_validation_status,email_validation_reason,email_validated_at,created_at,archived_at',{count:'exact'}).eq('organization_id',org).is('deleted_at',null).order('created_at',{ascending:false}).range((page-1)*pageSize,page*pageSize-1);
  request=archived?request.not('archived_at','is',null):request.is('archived_at',null);
  if(consent)request=request.eq('consent_status',consent);
  if(q)request=request.or(`first_name.ilike.%${q}%,last_name.ilike.%${q}%,email.ilike.%${q}%,phone.ilike.%${q}%`);
  const editId=z.string().uuid().safeParse(params.edit);
  const [{data:contacts,error,count},{data:editing}]=await Promise.all([
   request,
-  editId.success?db.from('contacts').select('id,first_name,last_name,email,phone,consent_status,consent_evidence,attributes').eq('organization_id',org).eq('id',editId.data).maybeSingle():Promise.resolve({data:null})
+  editId.success?db.from('contacts').select('id,first_name,last_name,email,phone,consent_status,consent_evidence,attributes').eq('organization_id',org).eq('id',editId.data).is('deleted_at',null).maybeSingle():Promise.resolve({data:null})
  ]);
  const emailAddresses=(contacts||[]).map(contact=>contact.email?.toLowerCase()).filter((email):email is string=>Boolean(email));
  const {data:suppressions}=emailAddresses.length?await emailServiceDb().from('email_suppressions').select('email,reason').eq('organization_id',org).in('email',emailAddresses):{data:[]};
