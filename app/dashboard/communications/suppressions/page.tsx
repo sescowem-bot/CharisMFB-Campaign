@@ -17,6 +17,10 @@ export default async function SuppressionCenter(){
  return <WorkspaceShell title="Suppressed email addresses" subtitle="Addresses excluded from future campaigns because of bounce, complaint, block or unsubscribe events.">
   <section className="panel">
    <div className="workspace-heading"><div><h2>Suppression register</h2><p className="muted">Suppression is permanent until reviewed through an authorised compliance process. Removing a contact from a group does not remove this protection.</p></div><ShieldAlert size={24}/></div>
+   <div className="charis-staff-quick-actions">
+    <a className="btn secondary" href="/api/communications/suppressions/export">Download suppressed emails (CSV)</a>
+    <a className="btn secondary" href={`/dashboard/contacts?org=${org}&view=archived`}>View archived contacts</a>
+   </div>
    <div className="charis-history-metrics">
     <div><span><Mail size={16}/> Suppressed addresses</span><strong>{rows?.length||0}</strong><small>Never included in eligible sending</small></div>
     <div><span><ShieldAlert size={16}/> Bounced</span><strong>{reasons.bounce||0}</strong><small>Delivery failure</small></div>
@@ -27,7 +31,7 @@ export default async function SuppressionCenter(){
     rows?.length?<div className="table-scroll"><table className="admin-table charis-history-table"><thead><tr><th>Email address</th><th>Reason</th><th>Date added (WAT)</th><th>Campaign eligibility</th></tr></thead><tbody>
      {rows.map((r,i)=><tr key={r.email+'-'+i}><td>{r.email}</td><td>{r.reason.replaceAll('_',' ')}</td><td>{new Date(r.created_at).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})}</td><td><span className="charis-history-status charis-history-status-review">Excluded</span></td></tr>)}
     </tbody></table></div>:<p className="muted">No suppressed email addresses recorded.</p>}
-   <p className="muted">Showing up to 1,000 most recent records. Suppression records are retained for audit and are not deleted when contacts are archived.</p>
+   <p className="muted">The CSV export includes every suppressed address in this bank workspace. Bounced, complained and unsubscribed addresses remain excluded even when their contact record is archived or removed from a group.</p>
   </section>
  </WorkspaceShell>;
 }
