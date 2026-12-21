@@ -24,3 +24,14 @@ test('saved templates are available as starting designs in create and edit flows
 test('template library opens on saved templates when saved designs exist',()=>{
  assert.match(gallery,/saved\.length\?'saved':'starters'/);
 });
+
+test('Lit Pigeon supports editable notice boxes and visual box styling',()=>{
+ const editor=read('components/lit-pigeon-editor.tsx');
+ assert.match(editor,/function addNoticeBox\(\)/);
+ assert.match(editor,/Add notice box/);
+ assert.match(editor,/Text box appearance/);
+ assert.match(editor,/Box background colour/);
+ assert.match(editor,/Box border colour/);
+ assert.match(editor,/Box corner radius/);
+ assert.match(editor,/Box inner padding/);
+});
