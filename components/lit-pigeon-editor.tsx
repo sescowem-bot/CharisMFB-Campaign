@@ -17,11 +17,6 @@ function selectedTextBlock(doc:PigeonDocument,selection:Selection|null):TextBloc
  return block?.type==='text'?block:null;
 }
 
-function keepSystemToolbarVisible(_editor:HTMLElement){
- // Preserve Lit Pigeon's native toolbar, palette, layers, and property-panel layout.
- // Broad sticky selectors inside its shadow root can overlap and hide native controls.
-}
-
 function hideRawHtmlField(editor:HTMLElement){
  const properties=editor.shadowRoot?.querySelector('pigeon-properties') as HTMLElement|null;
  const textPanel=properties?.shadowRoot?.querySelector('pigeon-text-panel') as HTMLElement|null;
@@ -133,7 +128,6 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
    element.document=initialDocument;
    editorRef.current=element;
    element.config=config as EditorConfig;
-   keepSystemToolbarVisible(element);
    element.theme='light';
    const accent=/^#[0-9a-f]{6}$/i.test(primaryColor)?primaryColor:'#40239a';
    element.themeOverrides={'--pigeon-primary':accent,'--pigeon-ring':accent};
