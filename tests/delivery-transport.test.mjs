@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {sendQueuedEmail} from '../lib/delivery/transport.ts';
+import {designSchema} from '../lib/campaign/design.ts';
 import {bearerMatches,brevoEvent,resendEvent,sendbyteEvent} from '../lib/delivery/events.ts';
 import {createHmac} from 'node:crypto';
 import {Webhook} from 'svix';
@@ -67,4 +68,12 @@ test('email attachments are encoded for SendByte, Resend and Brevo without expos
   assert.equal(list[0].content,attachments[0].content);
   assert.equal(JSON.stringify(body).includes('storage.googleapis.com'),false);
  }
+});
+
+test('campaign design validates attachment metadata and caps file count and size',()=>{
+ const attachment={id:'40000000-0000-4000-8000-000000000002',file_name:'statement.pdf',mime_type:'application/pdf',bytes:1024};
+ const design=designSchema.parse({version:'1',blocks:[{type:'paragraph',text:'A campaign message'}],attachments:[attachment]});
+ assert.equal(design.attachments?.[0].file_name,'statement.pdf');
+ assert.throws(()=>designSchema.parse({version:'1',blocks:[{type:'paragraph',text:'A campaign message'}],attachments:Array.from({length:4},(_,i)=>({...attachment,id:`40000000-0000-4000-8000-00000000000${i+2}`}))}));
+ assert.throws(()=>designSchema.parse({version:'1',blocks:[{type:'paragraph',text:'A campaign message'}],attachments:[{...attachment,bytes:3*1024*1024}]}));
 });
