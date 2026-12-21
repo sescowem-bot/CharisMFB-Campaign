@@ -632,3 +632,24 @@ body.charis-focus-mode .page {max-width:1500px}
  body.charis-premium .sidebar .sidebar-label{margin:12px 0 5px!important;padding:0 10px!important;font-size:9.5px!important}
  body.charis-premium .sidebar-foot{padding-top:10px!important}
 }
+
+
+/* Focus mode must win over the later desktop workspace-width override above.
+   Keep the top bar visible so staff can always exit focus mode. */
+body.charis-premium.charis-focus-mode .app {
+  grid-template-columns:minmax(0,1fr)!important;
+}
+body.charis-premium.charis-focus-mode .sidebar {
+  display:none!important;
+}
+body.charis-premium.charis-focus-mode .main {
+  grid-column:1/-1;
+  width:100%;
+  min-width:0;
+}
+body.charis-premium.charis-focus-mode .page {
+  width:100%;
+  max-width:1500px;
+  min-width:0;
+  margin:0 auto;
+}
