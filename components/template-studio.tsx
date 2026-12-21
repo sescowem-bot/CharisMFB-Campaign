@@ -17,7 +17,7 @@ import './email-design-canvas.css';
 import './template-studio-premium.css';
 type MediaAsset={id:string;file_name:string;public_url:string};
 type PreviewState={html:string;subject?:string;error:string};
-export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank',brandColor='#40239a',websiteUrl='',brandAddress='',showCompanyHeader=false,assets=[],mode='create',newDesign,availableFields=[]}:{org:string;brandName?:string;brandColor?:string;websiteUrl?:string;brandAddress?:string;showCompanyHeader?:boolean;assets?:MediaAsset[];mode?:'create'|'edit';newDesign?:EmailDesign;availableFields?:string[];initial?:{id:string;name:string;subject:string;description:string;category:string;design:EmailDesign}}){
+export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank',brandColor='#40239a',websiteUrl='',brandAddress='',showCompanyHeader=false,assets=[],mode='create',newDesign,availableFields=[],savedTemplates=[]}:{org:string;brandName?:string;brandColor?:string;websiteUrl?:string;brandAddress?:string;showCompanyHeader?:boolean;assets?:MediaAsset[];mode?:'create'|'edit';newDesign?:EmailDesign;availableFields?:string[];savedTemplates?:{id:string;name:string;subject:string;design:EmailDesign}[];initial?:{id:string;name:string;subject:string;description:string;category:string;design:EmailDesign}}){
  const website=verifiedBrandWebsite(websiteUrl);
  const fields=customerFieldOptions(availableFields);
  const [fieldKey,setFieldKey]=useState('first_name');
@@ -32,7 +32,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
  const [category,setCategory]=useState(initial?.category||'general');
  const [description,setDescription]=useState(initial?.description||'');
  const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('lit-pigeon');
- const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>legacyDesignToPigeon(design,initial?.name||'Charis email template'));
+ const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>design.pigeonDocument&&typeof design.pigeonDocument==='object'?design.pigeonDocument as PigeonDocument:legacyDesignToPigeon(design,initial?.name||'Charis email template'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(pigeonInitialDoc);
  const legacySnapshotRef=useRef(JSON.stringify(design.blocks));
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
@@ -159,11 +159,14 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
   setEditorMode(nextMode);
  }
  function applyPreset(){
-  const preset=charisTemplatePresets.find(p=>p.id===presetId);
-  if(!preset)return;
-  const next=structuredClone(preset.design);
+  const [source,id]=presetId.split(':',2);
+  const selected=source==='saved'?savedTemplates.find(item=>item.id===id):charisTemplatePresets.find(item=>item.id===id);
+  if(!selected)return;
+  const next=structuredClone(selected.design);
+  if(source==='saved')setSubject(selected.subject);
   if(editorMode==='lit-pigeon'){
-   const nextDocument=legacyDesignToPigeon(next,name);
+   const nextDocument=next.pigeonDocument&&typeof next.pigeonDocument==='object'
+    ?next.pigeonDocument as PigeonDocument:legacyDesignToPigeon(next,name);
    setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
    change({...next,pigeonDocument:nextDocument});
   }else change(next,true);
@@ -200,7 +203,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
     <label>Footer text colour<input type="color" value={design.footer?.textColor||'#64748b'} onChange={event=>change({...design,footer:{...design.footer,textColor:event.target.value}})}/></label>
     <label className="inline-checkbox"><input type="checkbox" checked={design.footer?.showCompany!==false} onChange={event=>change({...design,footer:{...design.footer,showCompany:event.target.checked}})}/> Show bank name in footer</label>
    </div></details>
-   <details className="visual-template-options"><summary>More settings · description and starter design</summary><div className="visual-template-details"><label>Description<input name="description" maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Starting design<select value={presetId} onChange={e=>setPresetId(e.target.value)}><option value="">Choose a design</option>{charisTemplatePresets.map(p=><option key={p.id} value={p.id}>{p.name}</option>)}</select></label><button type="button" disabled={!presetId} onClick={applyPreset}>Apply design</button></div></details>
+   <details className="visual-template-options"><summary>More settings · description and starter design</summary><div className="visual-template-details"><label>Description<input name="description" maxLength={500} value={description} onChange={e=>setDescription(e.target.value)}/></label><label>Starting design<select value={presetId} onChange={e=>setPresetId(e.target.value)}><option value="">Choose a starter or saved template</option><optgroup label="Starter designs">{charisTemplatePresets.map(p=><option key={'preset:'+p.id} value={'preset:'+p.id}>{p.name}</option>)}</optgroup>{savedTemplates.length>0&&<optgroup label="Saved templates">{savedTemplates.map(t=><option key={'saved:'+t.id} value={'saved:'+t.id}>{t.name}</option>)}</optgroup>}</select></label><button type="button" disabled={!presetId} onClick={applyPreset}>Apply design</button></div></details>
    <p className="charis-workflow-hint"><strong>2. Design your message</strong> · Choose the editor you want to use. Existing templates continue using the original visual editor unless Lit Pigeon is selected.</p>
    <div className="charis-editor-mode-picker">
     <label>Design editor<select aria-label="Choose email design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
