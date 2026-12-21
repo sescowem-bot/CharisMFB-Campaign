@@ -198,6 +198,15 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   if(editorRef.current)editorRef.current.applyDocument(next);
   onChangeRef.current(next);
  }
+ function addNoticeBox(){
+  const block=createBlock('text',{content:'<div style="display:block;box-sizing:border-box;background-color:#fff7ed;color:#7c2d12;border:1px solid #fed7aa;border-radius:12px;padding:16px;font-size:15px;line-height:1.55"><p><strong>Important notice</strong></p><p>Type the information you want customers to notice here.</p></div>',padding:{top:8,right:20,bottom:8,left:20},lineHeight:'1.5',textAlign:'left'});
+  const column=createColumn([block]),row=createRow([column]);
+  const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:[...documentRef.current.body.rows,row]}};
+  documentRef.current=next;setCurrentDocument(next);setSelection({type:'block',rowId:row.id,columnId:column.id,blockId:block.id} as Selection);
+  setBoxFill('#fff7ed');setBoxBorder('#fed7aa');setBoxBorderWidth(1);setBoxRadius(12);setBoxPadding(16);
+  if(editorRef.current)editorRef.current.applyDocument(next);
+  onChangeRef.current(next);
+ }
  function updateBoxStyle(styles:Record<string,string>){updateTextStyles(styles);}
  function updateAlignment(value:'left'|'center'|'right'|'justify'){
   setAlignment(value);
@@ -230,6 +239,11 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
     <details className="charis-pigeon-more-tools">
      <summary>More tools</summary>
      <div className="charis-pigeon-more-panel">
+      <div className="charis-pigeon-tool-group">
+       <strong>Insert content</strong>
+       <button type="button" className="charis-pigeon-insert-box" onClick={addNoticeBox}>＋ Add notice box</button>
+       <small>Creates an editable coloured box with a heading and body text. Select it to change its background, border, corners and padding.</small>
+      </div>
       <div className="charis-pigeon-tool-group">
        <strong>Text spacing</strong>
        <label>Line spacing<select aria-label="Line spacing" disabled={controlDisabled} value={lineHeight} onChange={e=>{setLineHeight(e.target.value);updateSelectedText(block=>({...block,values:{...block.values,lineHeight:e.target.value}}));}}>{['1','1.25','1.5','1.75','2','2.25','2.5'].map(value=><option key={value}>{value}</option>)}</select></label>
