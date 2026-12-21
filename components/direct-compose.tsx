@@ -345,9 +345,11 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
     if(!response.ok||!result.attachment)throw new Error(result.error||'The attachment could not be uploaded.');
     added.push(result.attachment as CampaignAttachment);
    }
-   if(added.length)setDesign(current=>{const base=current||effectiveDesign||makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);return {...base,attachments:[...(base.attachments||[]),...added]};});
   }catch(error){setAttachmentError(error instanceof Error?error.message:'The attachment could not be uploaded.');}
-  finally{setAttachmentBusy(false);}
+  finally{
+   if(added.length)setDesign(current=>{const base=current||effectiveDesign||makeSimpleEmailDesign(body,simpleGreeting,simpleStyle);return {...base,attachments:[...(base.attachments||[]),...added]};});
+   setAttachmentBusy(false);
+  }
  }
  function removeCampaignAttachment(id:string){
   setDesign(current=>current?{...current,attachments:(current.attachments||[]).filter(item=>item.id!==id)}:current);
