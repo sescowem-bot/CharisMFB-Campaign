@@ -8,8 +8,11 @@ export const dynamic='force-dynamic';
 export default async function SuppressionCenter(){
  const account=await currentAccount();if(!account)redirect('/login');
  const db=await supabaseServer(),org=account.workspace.id;
- const {data:allowed,error:permissionError}=await db.rpc('charis_direct_can_manage_history',{p_org:org});
- if(permissionError||allowed!==true)redirect('/dashboard/communications');
+ const [{data:allowed,error:permissionError},{data:canManageContacts}]=await Promise.all([
+  db.rpc('charis_direct_can_manage_history',{p_org:org}),
+  db.rpc('charis_has_permission',{p_org:org,p_key:'customers.manage'})
+ ]);
+ if((permissionError||allowed!==true)&&!account.owner&&canManageContacts!==true)redirect('/dashboard/communications');
  const service=emailServiceDb();
  const {data:rows,error}=await service.from('email_suppressions')
   .select('email,reason,created_at').eq('organization_id',org).order('created_at',{ascending:false}).limit(1000);
