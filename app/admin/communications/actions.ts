@@ -8,7 +8,7 @@ type State={error?:string;success?:string};
 export async function directAdminAction(_:State,form:FormData):Promise<State>{
  try{const account=await currentAccount();if(!account)throw Error('Sign in first');const db=await supabaseServer(),org=account.workspace.id;
   const {data:allowed,error:permissionError}=await db.rpc('charis_direct_is_admin',{p_org:org});if(permissionError||allowed!==true)throw Error('Super Admin or bank communication administrator required');
-  const action=z.enum(['settings','provider','staff','history']).parse(form.get('action'));let error;
+  const action=z.enum(['settings','provider','staff','history','editor']).parse(form.get('action'));let error;
   if(action==='settings'){
    const n=z.coerce.number().int().min(1).max(10000).parse(form.get('max_recipients'));
    const daily=z.coerce.number().int().min(500).max(10000).parse(form.get('daily_recipient_limit')||10000);
@@ -16,6 +16,10 @@ export async function directAdminAction(_:State,form:FormData):Promise<State>{
     p_org:org,p_approval:form.get('approval')==='on',p_email:form.get('email')==='on',
     p_sms:form.get('sms')==='on',p_max:n,p_daily:daily,
     p_email_preflight_required:form.get('email_preflight_required')==='on'
+   }));
+  }else if(action==='editor'){
+   ({error}=await db.rpc('charis_direct_editor_preference_save_113',{
+    p_org:org,p_editor:z.enum(['lit-pigeon','legacy']).parse(form.get('editor'))
    }));
   }else if(action==='provider'){
    const senderId=z.uuid().parse(form.get('sender'));
