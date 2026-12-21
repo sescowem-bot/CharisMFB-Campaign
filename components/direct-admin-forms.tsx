@@ -48,3 +48,21 @@ export function DirectHistoryStaffForm({staff,rules}:{staff:{id:string;email:str
  {state.error&&<p className="feedback-error" role="alert">{state.error}</p>}{state.success&&<p className="feedback-success" role="status">{state.success}</p>}
  </form>;
 }
+
+export function DirectEditorPreferenceForm({editor}:{editor:'lit-pigeon'|'legacy'}){
+ const [state,action,pending]=useActionState(directAdminAction,{});
+ return <form action={action} className="admin-form">
+  <input name="action" type="hidden" value="editor"/>
+  <h2>Campaign design workspace</h2>
+  <p className="muted">Choose the visual editor that opens by default whenever staff create or continue an email campaign. This setting is managed here, not on the campaign page.</p>
+  <label>Default email editor
+   <select name="editor" defaultValue={editor}>
+    <option value="lit-pigeon">Lit Pigeon visual designer (recommended)</option>
+    <option value="legacy">Classic visual editor</option>
+   </select>
+  </label>
+  <button className="btn" disabled={pending}>Save workspace preference</button>
+  {state.error&&<p role="alert" className="feedback-error">{state.error}</p>}
+  {state.success&&<p role="status" className="feedback-success">{state.success}</p>}
+ </form>;
+}
