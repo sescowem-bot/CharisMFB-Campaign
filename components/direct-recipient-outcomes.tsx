@@ -6,7 +6,6 @@ import {recipientStatusLabel} from '@/lib/direct/delivery-view';
 import './direct-delivery-history.css';
 
 type Outcome={id:string;recipient_email:string|null;provider_message_id:string|null;status:string;provider:string|null;error_code:string|null;updated_at:string;retry_attempts:number};
-const retryableReasons=new Set(['preparation_failed','sender_preparation_failed','provider_rate_limit','provider_http_429','soft_bounce','email_domain_validation_unknown']);
 function maskEmail(value:string|null){
  if(!value)return 'Email unavailable';
  const [local,domain]=value.split('@');
@@ -53,13 +52,14 @@ function reasonLabel(value:string|null){
  };
  return labels[value]||value.replaceAll('_',' ').replaceAll('provider http','provider HTTP');
 }
-export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:Outcome[];messageId:string;canManage?:boolean}){
+export function DirectRecipientOutcomes({rows,messageId,canManage=false,retryEligibleIds=[]}:{rows:Outcome[];messageId:string;canManage?:boolean;retryEligibleIds?:string[]}){
  const router=useRouter();
  const [filter,setFilter]=useState('all');
  const [search,setSearch]=useState('');
  const [busy,setBusy]=useState<string|null>(null);
  const [notice,setNotice]=useState('');
- const eligible=rows.filter(r=>r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce'));
+ const eligibleSet=new Set(retryEligibleIds);
+ const eligible=rows.filter(r=>r.status==='failed'&&eligibleSet.has(r.id));
  const outcomes=useMemo(()=>rows.filter(r=>{
   const statusOk=filter==='all'||r.status===filter;
   const searchOk=[r.recipient_email||'',r.provider||'',r.status,r.error_code||''].join(' ').toLowerCase().includes(search.toLowerCase());
@@ -100,7 +100,7 @@ export function DirectRecipientOutcomes({rows,messageId,canManage=false}:{rows:O
   {outcomes.length?<div className="table-scroll"><table className="admin-table charis-history-table">
    <thead><tr><th>Customer email</th><th>Status</th><th>Provider</th><th>Reason</th><th>Retries</th><th>Last update (WAT)</th>{canManage&&<th>Action</th>}</tr></thead>
    <tbody>{outcomes.map(r=>{
-    const canRetry=canManage&&r.status==='failed'&&retryableReasons.has(r.error_code||'')&&(!r.provider_message_id||r.error_code==='soft_bounce');
+    const canRetry=canManage&&r.status==='failed'&&eligibleSet.has(r.id);
     return <tr key={r.id}><td>{maskEmail(r.recipient_email)}</td><td><span className={'charis-history-status charis-history-status-'+(['pending','sending'].includes(r.status)?'pending':['delivered','accepted'].includes(r.status)?'done':['failed','bounced','blocked','unknown','complained'].includes(r.status)?'review':'neutral')}>{recipientStatusLabel(r.status)}</span></td>
      <td>{r.provider||'Not assigned'}</td>
      <td>{['failed','unknown','skipped','bounced','complained','unsubscribed','blocked'].includes(r.status)?reasonLabel(r.error_code):'—'}</td>
