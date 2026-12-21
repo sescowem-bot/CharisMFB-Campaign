@@ -43,7 +43,8 @@ export async function POST(request:Request){
   if(!(file instanceof File)||file.size<1||file.size>MAX_BYTES)
    return NextResponse.json({error:'Choose a PDF, Word, Excel, CSV, TXT, JPG or PNG file no larger than 2 MB.'},{status:400});
   const original=file.name||'campaign-attachment',ext=original.split('.').pop()?.toLowerCase()||'',mime=types[ext];
-  if(!mime||file.type!==mime)
+  const acceptedTypes=mime==='text/csv'?['text/csv','text/comma-separated-values','application/vnd.ms-excel','application/octet-stream','']:mime==='text/plain'?['text/plain','application/octet-stream','']:mime? [mime,'application/octet-stream','']:[];
+  if(!mime||!acceptedTypes.includes(file.type))
    return NextResponse.json({error:'This file type is not supported. Use PDF, DOCX, XLSX, CSV, TXT, JPG or PNG.'},{status:400});
   const bytes=new Uint8Array(await file.arrayBuffer());
   if(!verifyBytes(ext,bytes))return NextResponse.json({error:'The file content does not match its file type.'},{status:400});
