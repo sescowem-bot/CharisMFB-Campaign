@@ -38,7 +38,7 @@ export async function POST(request:Request){
     p_recipient_ids:input.allEligible?null:input.recipientIds,
     p_actor:account.id
   });
-  if(requeueError)return NextResponse.json({error:'No selected recipient was eligible for a safe retry. Permanent failures and provider-accepted messages cannot be retried.'},{status:409});
+  if(requeueError)return NextResponse.json({error:'No selected recipient passed the current safety checks. A retry requires a recently validated email, active consent, no suppression and a verified sender domain where applicable.'},{status:409});
 
   let processed=0,outcomes:Record<string,number>={};
   // A single-recipient retry targets that exact row. Bulk retries are queued
