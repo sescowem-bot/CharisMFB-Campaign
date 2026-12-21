@@ -48,7 +48,7 @@ test('campaign names remain text cells and are not executable spreadsheet formul
 
 test('CSV export uses management-friendly labels, WAT timestamps and a totals row',()=>{
  const csv=reportCsv(report);
- assert.match(csv,/Campaign ID,"Campaign","Email provider"/);
+ assert.match(csv,/"Campaign ID","Campaign","Email provider"/);
  assert.match(csv,/Report totals/);
  assert.match(csv,/Provider accepted/);
  const unsafe=reportSchema.parse({...report,runs:report.runs.map(run=>({...run,name:'=HYPERLINK("https://example.com","open")'}))});
