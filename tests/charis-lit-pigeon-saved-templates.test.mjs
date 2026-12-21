@@ -42,3 +42,9 @@ test('template designer uses the workspace editor preference without a local sel
  assert.match(studio,/const editorMode=editorPreference/);
  assert.doesNotMatch(studio,/Choose email design editor|changeEditorMode|charis-editor-focus|setFocusMode/);
 });
+
+test('campaign attachments survive editor changes in both Classic and Lit Pigeon modes',()=>{
+ const compose=read('components/direct-compose.tsx');
+ assert.match(compose,/current\?\.attachments\?\.length\?\{\.\.\.next,attachments:current\.attachments\}:next/);
+ assert.match(compose,/setDesign\(current=>current\?\{\.\.\.current,pigeonDocument:next\}:current\)/);
+});
