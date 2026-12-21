@@ -28,10 +28,11 @@ test('suppression remains authoritative and archived contacts are not silently d
 test('scheduled worker increases throughput with bounded parallel sends and atomic claims',()=>{
  const worker=read('app/api/worker/delivery/route.ts');
  const dispatch=read('lib/direct/dispatch.ts');
+ const claim=read('supabase/migrations/20261220205901_charis_email_only_delivery_claim_worker.sql');
  assert.match(worker,/sendDirectBatch\(50,\{org:organizationId,emailOnly:true\}\)/);
  assert.match(dispatch,/Number\(process\.env\.CHARIS_SEND_CONCURRENCY\)\|\|8/);
  assert.match(dispatch,/Math\.min\(Math\.max\(Math\.floor\(Number\(process\.env\.CHARIS_SEND_CONCURRENCY\)\|\|8\),1\),10\)/);
- assert.match(dispatch,/FOR UPDATE/);
+ assert.match(claim,/FOR UPDATE OF r SKIP LOCKED/);
  assert.match(dispatch,/Promise\.all\(Array\.from\(\{length:Math\.min\(concurrency,n\)\}/);
  assert.match(dispatch,/status!=='unknown'/);
 });
