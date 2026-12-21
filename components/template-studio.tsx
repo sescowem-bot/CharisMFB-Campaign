@@ -177,10 +177,6 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
    <input type="hidden" name="organization_id" value={org}/><input type="hidden" name="template_id" value={state.templateId||savedId}/><input type="hidden" name="design" value={JSON.stringify(design)}/>
    <div className="charis-editor-heading"><div><span className="charis-eyebrow">CHARIS TEMPLATE DESIGNER</span><h2>{mode==='edit'?'Edit template':'Create email template'}</h2><p>One shared template record · responsive email design · automatic draft recovery</p></div>
     <div className="charis-editor-actions charis-editor-top-actions">
-     <div className="charis-editor-history-tools" role="group" aria-label="Undo and redo design changes">
-      <button type="button" className="btn secondary" disabled={!history.past.length} onClick={undo} title="Undo last design change" aria-label="Undo last design change"><Undo2 size={17}/> Undo</button>
-      <button type="button" className="btn secondary" disabled={!history.future.length} onClick={redo} title="Redo design change" aria-label="Redo design change"><Redo2 size={17}/> Redo</button>
-     </div>
      <button type="button" className="btn secondary" onClick={()=>setFocusMode(v=>!v)}>{focusMode?<Minimize2 size={16}/>:<Maximize2 size={16}/>} {focusMode?'Exit focus mode':'Focus mode'}</button>
      <button type="button" className="btn secondary" onClick={()=>{if(imageLibraryRef.current){imageLibraryRef.current.open=true;imageLibraryRef.current.scrollIntoView({behavior:'smooth',block:'start'});}}}><Images size={16}/> Media</button>
      <button type="button" className="btn secondary" onClick={()=>setShowRenderedPreview(true)}><Eye size={16}/> Preview</button>
@@ -213,7 +209,7 @@ export function TemplateStudio({org,initial,brandName='Charis Microfinance Bank'
    </div>
    <p className="charis-editor-undo-tip" role="status">{editorMode==='lit-pigeon'?`${blockCount} design blocks · Use Lit Pigeon controls plus Undo / Redo above.`:`${design.blocks.length} design sections · Use the visual editor and its formatting controls.`} Draft recovery stays enabled.</p>
    {editorMode==='lit-pigeon'?<div className="lit-pigeon-canvas template-lit-pigeon-canvas">
-    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} primaryColor={brandColor} onChange={handlePigeonChange}/>
+    <LitPigeonCanvas org={org} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={availableFields} fallbackAssets={assets} primaryColor={brandColor} onChange={handlePigeonChange} historyControls={{canUndo:history.past.length>0,canRedo:history.future.length>0,onUndo:undo,onRedo:redo}}/>
    </div>:<GrapesEmailEditor design={design} onChange={next=>change(next)} assets={assets} brandName={brandName} brandColor={brandColor} websiteUrl={website} availableFields={availableFields}/>}
    {showRenderedPreview&&<div className="charis-preview-overlay" onMouseDown={event=>{if(event.target===event.currentTarget)setShowRenderedPreview(false);}}><section role="dialog" aria-modal="true" aria-label="Actual rendered email preview" className="charis-preview-modal">
     <div className="charis-preview-header"><div><h3>Final email preview</h3><p className="muted">Preview uses illustrative customer information. No email is sent.</p></div>
