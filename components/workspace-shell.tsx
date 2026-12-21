@@ -66,7 +66,7 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
           <NavLink href="/dashboard/notifications"><Bell size={18}/> Notifications</NavLink>
           <NavLink href="/dashboard/help"><BookOpen size={18}/> Help & Guides</NavLink>
         </SidebarSection>
-        {canAdmin&&<><div className="sidebar-label">Administration</div><NavLink href="/admin"><Settings2 size={18}/> Administration</NavLink></>}
+        {canAdmin&&<><div className="sidebar-label">Administration</div><NavLink href="/admin"><Settings2 size={18}/> Administration</NavLink><NavLink href="/admin/communications"><Mail size={18}/> Communication settings</NavLink></>}
       </nav>
       <div className="sidebar-foot">
         <Link className="user-card" href="/dashboard/profile" aria-label="View my profile and account permissions"><span className="avatar" aria-hidden="true">{initials}</span><div style={{minWidth:0}}><strong>My profile</strong><small>View account details</small></div></Link>
