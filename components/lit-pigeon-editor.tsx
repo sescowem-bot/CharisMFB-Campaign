@@ -27,17 +27,23 @@ function hideRawHtmlField(editor:HTMLElement){
 }
 
 function styleTextContent(content:string,styles:Record<string,string>):string{
- const parsed=new DOMParser().parseFromString('<div id="charis-text-root">'+content+'</div>','text/html');
+ const parsed=new DOMParser().parseFromString('<div id="charis-text-root">'+(content||'')+'</div>','text/html');
  const root=parsed.getElementById('charis-text-root');
  if(!root)return content;
- if(!root.childNodes.length)return content;
- for(const node of Array.from(root.childNodes)){
-  if(node.nodeType===Node.TEXT_NODE&&node.textContent?.trim()){
-   const span=parsed.createElement('span');span.textContent=node.textContent;root.replaceChild(span,node);Object.assign(span.style,styles);
-  }else if(node instanceof HTMLElement){
-   Object.assign(node.style,styles);
+ const cssNames:Record<string,string>={backgroundColor:'background-color',borderRadius:'border-radius',fontSize:'font-size',fontFamily:'font-family',fontWeight:'font-weight',fontStyle:'font-style',textDecoration:'text-decoration',textAlign:'text-align',lineHeight:'line-height'};
+ const apply=(element:HTMLElement)=>{
+  for(const [key,value] of Object.entries(styles)){
+   const cssName=cssNames[key]||key.replace(/[A-Z]/g,letter=>'-'+letter.toLowerCase());
+   element.style.setProperty(cssName,value);
   }
+ };
+ let elements=Array.from(root.children) as HTMLElement[];
+ if(!elements.length){
+  const paragraph=parsed.createElement('p');
+  while(root.firstChild)paragraph.appendChild(root.firstChild);
+  root.appendChild(paragraph);elements=[paragraph];
  }
+ for(const element of elements)apply(element);
  return root.innerHTML;
 }
 
@@ -210,30 +216,36 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
  const controlDisabled=!activeText;
  return <div className="charis-pigeon-editor-shell">
   <section className="charis-pigeon-formatbar" aria-label="Text formatting controls">
-   <div className="charis-pigeon-formatbar-heading"><strong>Text formatting</strong><span>{activeText?'Edit text on the canvas · no HTML required':'Select a Text block on the canvas to enable formatting'}</span></div>
-   <div className="charis-pigeon-formatbar-row">
-    <button type="button" className="charis-pigeon-add-box" onClick={addTextBox}>＋ Add text box</button>
+   <div className="charis-pigeon-main-tools">
+    <button type="button" className="charis-pigeon-add-box" onClick={addTextBox}>＋ Text box</button>
     <button type="button" disabled={controlDisabled} aria-label="Bold" title="Bold" onClick={()=>toggleTextStyle('fontWeight')}><b>B</b></button>
     <button type="button" disabled={controlDisabled} aria-label="Italic" title="Italic" onClick={()=>toggleTextStyle('fontStyle')}><i>I</i></button>
     <button type="button" disabled={controlDisabled} aria-label="Underline" title="Underline" onClick={()=>toggleTextStyle('textDecoration')}><u>U</u></button>
     <label>Size<select aria-label="Font size" disabled={controlDisabled} value={fontSize} onChange={e=>{setFontSize(e.target.value);updateTextStyles({fontSize:e.target.value});}}>{['12px','14px','16px','18px','20px','22px','24px','28px','32px','36px'].map(size=><option key={size}>{size}</option>)}</select></label>
     <label>Font<select aria-label="Font family" disabled={controlDisabled} value={fontFamily} onChange={e=>{setFontFamily(e.target.value);updateTextStyles({fontFamily:e.target.value});}}>{['Arial, sans-serif','Georgia, serif','Verdana, sans-serif','Tahoma, sans-serif','Trebuchet MS, sans-serif'].map(font=><option key={font}>{font}</option>)}</select></label>
-    <label className="charis-pigeon-color">Text colour<input aria-label="Text colour" type="color" disabled={controlDisabled} value={textColor} onChange={e=>{setTextColor(e.target.value);updateTextStyles({color:e.target.value});}}/></label>
+    <label className="charis-pigeon-color">Text <input aria-label="Text colour" type="color" disabled={controlDisabled} value={textColor} onChange={e=>{setTextColor(e.target.value);updateTextStyles({color:e.target.value});}}/></label>
     <label>Align<select aria-label="Text alignment" disabled={controlDisabled} value={alignment} onChange={e=>updateAlignment(e.target.value as 'left'|'center'|'right'|'justify')}>{['left','center','right','justify'].map(value=><option key={value}>{value}</option>)}</select></label>
-    <label>Line spacing<select aria-label="Line spacing" disabled={controlDisabled} value={lineHeight} onChange={e=>{setLineHeight(e.target.value);updateSelectedText(block=>({...block,values:{...block.values,lineHeight:e.target.value}}));}}>{['1','1.25','1.5','1.75','2','2.25','2.5'].map(value=><option key={value}>{value}</option>)}</select></label>
+    <details className="charis-pigeon-more-tools">
+     <summary>More tools</summary>
+     <div className="charis-pigeon-more-panel">
+      <div className="charis-pigeon-tool-group">
+       <strong>Text spacing</strong>
+       <label>Line spacing<select aria-label="Line spacing" disabled={controlDisabled} value={lineHeight} onChange={e=>{setLineHeight(e.target.value);updateSelectedText(block=>({...block,values:{...block.values,lineHeight:e.target.value}}));}}>{['1','1.25','1.5','1.75','2','2.25','2.5'].map(value=><option key={value}>{value}</option>)}</select></label>
+       <label>Space before <span>{spaceBefore}px</span><input aria-label="Space before paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceBefore} onChange={e=>updateSpacing('top',Number(e.target.value))}/></label>
+       <label>Space after <span>{spaceAfter}px</span><input aria-label="Space after paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceAfter} onChange={e=>updateSpacing('bottom',Number(e.target.value))}/></label>
+      </div>
+      <div className="charis-pigeon-tool-group">
+       <strong>Text box appearance</strong>
+       {activeText?<><label>Background <input aria-label="Box background colour" type="color" value={boxFill} onChange={e=>{setBoxFill(e.target.value);updateBoxStyle({'background-color':e.target.value});}}/></label>
+       <label>Border colour <input aria-label="Box border colour" type="color" value={boxBorder} onChange={e=>{setBoxBorder(e.target.value);updateBoxStyle({border:boxBorderWidth+'px solid '+e.target.value});}}/></label>
+       <label>Border width <span>{boxBorderWidth}px</span><input aria-label="Box border width" type="range" min="0" max="8" value={boxBorderWidth} onChange={e=>{const value=Number(e.target.value);setBoxBorderWidth(value);updateBoxStyle({border:value+'px solid '+boxBorder});}}/></label>
+       <label>Corner radius <span>{boxRadius}px</span><input aria-label="Box corner radius" type="range" min="0" max="48" value={boxRadius} onChange={e=>{const value=Number(e.target.value);setBoxRadius(value);updateBoxStyle({borderRadius:value+'px'});}}/></label>
+       <label>Inner padding <span>{boxPadding}px</span><input aria-label="Box inner padding" type="range" min="4" max="48" value={boxPadding} onChange={e=>{const value=Number(e.target.value);setBoxPadding(value);updateBoxStyle({padding:value+'px'});}}/></label></>:<span>Select a text box to edit its appearance.</span>}
+      </div>
+     </div>
+    </details>
    </div>
-   {activeText&&<div className="charis-pigeon-formatbar-row charis-pigeon-box-row" aria-label="Text box styling">
-    <strong>Box style</strong>
-    <label>Fill<input aria-label="Box background colour" type="color" value={boxFill} onChange={e=>{setBoxFill(e.target.value);updateBoxStyle({backgroundColor:e.target.value});}}/></label>
-    <label>Border<input aria-label="Box border colour" type="color" value={boxBorder} onChange={e=>{setBoxBorder(e.target.value);updateBoxStyle({border:boxBorderWidth+'px solid '+e.target.value});}}/></label>
-    <label>Border width <span>{boxBorderWidth}px</span><input aria-label="Box border width" type="range" min="0" max="8" value={boxBorderWidth} onChange={e=>{const value=Number(e.target.value);setBoxBorderWidth(value);updateBoxStyle({border:value+'px solid '+boxBorder});}}/></label>
-    <label>Corner radius <span>{boxRadius}px</span><input aria-label="Box corner radius" type="range" min="0" max="48" value={boxRadius} onChange={e=>{const value=Number(e.target.value);setBoxRadius(value);updateBoxStyle({borderRadius:value+'px'});}}/></label>
-    <label>Inner padding <span>{boxPadding}px</span><input aria-label="Box inner padding" type="range" min="4" max="48" value={boxPadding} onChange={e=>{const value=Number(e.target.value);setBoxPadding(value);updateBoxStyle({padding:value+'px'});}}/></label>
-   </div>}
-   <div className="charis-pigeon-formatbar-row charis-pigeon-spacing-row">
-    <label>Space before <span>{spaceBefore}px</span><input aria-label="Space before paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceBefore} onChange={e=>updateSpacing('top',Number(e.target.value))}/></label>
-    <label>Space after <span>{spaceAfter}px</span><input aria-label="Space after paragraph" type="range" min="0" max="64" step="1" disabled={controlDisabled} value={spaceAfter} onChange={e=>updateSpacing('bottom',Number(e.target.value))}/></label>
-   </div>
+   <p className="charis-pigeon-selection-hint">{activeText?'Formatting the selected text block':'Select a text block on the canvas to format it'}</p>
   </section>
   <div ref={hostRef} className="lit-pigeon-host" style={{display:'block',width:'100%',height:'100%',minHeight:'620px'}} role="region" aria-label="Lit Pigeon email designer"/>
  </div>;
