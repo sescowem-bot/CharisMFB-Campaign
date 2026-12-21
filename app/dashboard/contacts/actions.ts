@@ -13,6 +13,10 @@ function contactActionMessage(message?:string, code?:string):string {
     message?.toLowerCase().includes('foreign key') ||
     message?.toLowerCase().includes('charis_direct_recipients'))
   return 'This customer is linked to protected campaign, consent or bank records and cannot be permanently deleted. Archive the customer instead.';
+ if(message?.toLowerCase().includes('bank operations'))
+  return 'This customer is linked to bank operations. Archive the customer so the bank records remain intact.';
+ if(message?.toLowerCase().includes('permanently removed'))
+  return 'This customer profile has already been permanently removed and cannot be restored.';
  if(message?.toLowerCase().includes('not authorised') ||
     message?.toLowerCase().includes('permission'))
   return 'You do not have permission to manage customers. Please contact your administrator.';
@@ -33,7 +37,7 @@ export async function manageContact(_:FormResult,form:FormData):Promise<FormResu
    :await db.rpc('charis_contact_archive',{p_org:org,p_contact:id,p_archive:operation==='archive'});
   if(error)return {error:contactActionMessage(error.message,error.code)};
   revalidatePath('/dashboard/contacts');revalidatePath('/dashboard');
-  return {success:operation==='delete'?'Customer deleted.':operation==='restore'?'Customer restored. Marketing remains stopped until permission is recorded again.':'Customer archived and removed from future marketing.'};
+  return {success:operation==='delete'?'Customer profile permanently removed. Campaign, consent, audit and suppression history have been retained.':operation==='restore'?'Customer restored. Marketing remains stopped until permission is recorded again.':'Customer archived and removed from future marketing.'};
  }catch{return {error:'We could not complete that action. Please refresh the page and try again.'};}
 }
 
