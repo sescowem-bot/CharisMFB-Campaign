@@ -62,3 +62,10 @@ test('editor choice is centrally managed and the campaign page stays uncluttered
  assert.match(editor,/aria-label="Text alignment"/);
  assert.match(editor,/Paragraph spacing/);
 });
+
+test('disabled preliminary validation and hidden provider choice leave no removed-feature notices',()=>{
+ const compose=read('components/direct-compose.tsx');
+ assert.match(compose,/emailPreflightRequired&&/);
+ assert.doesNotMatch(compose,/Preliminary validation is optional|Email is sent through the bank/);
+ assert.doesNotMatch(compose,/Choose email provider|Choose sending provider|Provider not configured/);
+});
