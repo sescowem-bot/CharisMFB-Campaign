@@ -35,7 +35,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string
  const outcomes:Record<string,number>={};let processed=0;
  if(process.env.CHARIS_SIMPLE_SENDING_ENABLED!=='true'||process.env.EMAIL_DELIVERY_ENABLED!=='true')return {processed,outcomes:{disabled:1}};
  preparedOrigin();const db=emailServiceDb(),n=Math.min(Math.max(Math.floor(limit),1),100);
- const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||5),1),10);
+ const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||8),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
  const approvedPigeonMedia=new Map<string,Promise<void>>();
  const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
