@@ -1,6 +1,14 @@
 -- Reuse the existing editor_mode workspace setting; avoid two competing preferences.
 BEGIN;
 
+ALTER TABLE public.charis_direct_settings
+  ADD COLUMN IF NOT EXISTS editor_mode text NOT NULL DEFAULT 'lit-pigeon';
+ALTER TABLE public.charis_direct_settings
+  DROP CONSTRAINT IF EXISTS charis_direct_settings_editor_mode_check;
+ALTER TABLE public.charis_direct_settings
+  ADD CONSTRAINT charis_direct_settings_editor_mode_check
+  CHECK (editor_mode IN ('lit-pigeon','legacy'));
+
 UPDATE public.charis_direct_settings
 SET editor_mode=campaign_editor
 WHERE campaign_editor IN ('lit-pigeon','legacy');
