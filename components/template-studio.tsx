@@ -1,6 +1,6 @@
 'use client';
 import {useActionState,useEffect,useRef,useState} from 'react';
-import {Undo2,Redo2,Eye,Save,Images,Maximize2,Minimize2} from 'lucide-react';
+import {Eye,Save,Images,Maximize2,Minimize2} from 'lucide-react';
 import Link from 'next/link';
 import {useRouter} from 'next/navigation';
 import {uploadCharisMedia} from '@/app/dashboard/branding/media-actions';
