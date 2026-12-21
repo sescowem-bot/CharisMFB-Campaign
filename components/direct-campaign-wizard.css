@@ -178,3 +178,5 @@
 .charis-attachment-review li{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;padding:7px 9px;border:1px solid #e8e5f0;border-radius:9px;background:white;font-size:11px;color:#40239a}
 .charis-attachment-review li span{overflow-wrap:anywhere}
 .charis-attachment-review li small{white-space:nowrap;color:#777188}
+
+.charis-attachment-panel.is-dragover{border-color:#5279c9;background:#f1f6ff;box-shadow:inset 0 0 0 1px #9bb9ed}
