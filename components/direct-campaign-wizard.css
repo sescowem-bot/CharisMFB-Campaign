@@ -152,3 +152,22 @@
 .direct-wizard.charis-campaign-flow .btn{border-radius:10px;min-height:44px}
 .direct-wizard.charis-campaign-flow button:focus-visible,.direct-wizard.charis-campaign-flow a:focus-visible{outline:3px solid #356df355;outline-offset:3px}
 @media(prefers-reduced-motion:reduce){.direct-wizard.charis-campaign-flow *{scroll-behavior:auto!important}}
+
+
+/* Secure file attachments in the campaign composer. */
+.charis-attachment-panel{border:1px solid #e4e1f0;border-radius:14px;background:#fff;padding:15px 16px;margin:16px 0;min-width:0}
+.charis-attachment-heading{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.charis-attachment-heading>div{min-width:0}
+.charis-attachment-heading strong{font-size:13px;color:#21183e}
+.charis-attachment-heading p{margin:4px 0 0;font-size:12px}
+.charis-attachment-button{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.charis-attachment-button input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.charis-attachment-button input:disabled{cursor:not-allowed}
+.charis-attachment-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:8px;list-style:none;margin:13px 0 0;padding:0}
+.charis-attachment-list li{display:flex;align-items:center;gap:9px;min-width:0;padding:9px 10px;border:1px solid #e9e6f2;border-radius:10px;background:#faf9fd;color:#40239a}
+.charis-attachment-list li>span{display:grid;min-width:0;flex:1;gap:2px}
+.charis-attachment-list li strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:#241d3e}
+.charis-attachment-list li small{font-size:10px;color:#777188}
+.charis-attachment-remove{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#716b80;cursor:pointer}
+.charis-attachment-remove:hover{background:#f1edf8;color:#9b2c47}
+@media(max-width:560px){.charis-attachment-panel{padding:12px}.charis-attachment-heading{align-items:flex-start}.charis-attachment-button{width:100%;justify-content:center}}
