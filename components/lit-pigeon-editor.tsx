@@ -17,13 +17,9 @@ function selectedTextBlock(doc:PigeonDocument,selection:Selection|null):TextBloc
  return block?.type==='text'?block:null;
 }
 
-function keepSystemToolbarVisible(editor:HTMLElement){
- const root=editor.shadowRoot;
- if(!root||root.querySelector('[data-charis-sticky-tools]'))return;
- const style=document.createElement('style');
- style.dataset.charisStickyTools='true';
- style.textContent=`\n  :host{--charis-toolbar-z:120}\n  [role="toolbar"],[class*="toolbar" i],[class*="action-bar" i],header,nav{position:sticky!important;top:0!important;z-index:var(--charis-toolbar-z)!important;align-self:start;background:var(--pigeon-surface,#fff)}\n  [role="toolbar"],[class*="toolbar" i],[class*="action-bar" i]{box-shadow:0 2px 8px rgba(16,35,65,.08)}\n `;
- root.appendChild(style);
+function keepSystemToolbarVisible(_editor:HTMLElement){
+ // Preserve Lit Pigeon's native toolbar, palette, layers, and property-panel layout.
+ // Broad sticky selectors inside its shadow root can overlap and hide native controls.
 }
 
 function hideRawHtmlField(editor:HTMLElement){
@@ -193,7 +189,7 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:documentRef.current.body.rows.map(row=>row.id!==selected.rowId?row:{...row,columns:row.columns.map(column=>column.id!==selected.columnId?column:{...column,blocks:column.blocks.map(block=>block.id===selected.blockId&&block.type==='text'?update(block):block)})})}};
   documentRef.current=next;setCurrentDocument(next);
   if(editorRef.current)editorRef.current.applyDocument(next);
-  else onChangeRef.current(next);
+  onChangeRef.current(next);
  }
  function updateTextStyles(styles:Record<string,string>){
   updateSelectedText(block=>({...block,values:{...block.values,content:styleTextContent(block.values.content,styles)}}));
@@ -205,7 +201,8 @@ export function LitPigeonCanvas({org,initialDocument,editorKey,availableFields=E
   const next:PigeonDocument={...documentRef.current,body:{...documentRef.current.body,rows:[...documentRef.current.body.rows,row]}};
   documentRef.current=next;setCurrentDocument(next);setSelection({type:'block',rowId:row.id,columnId:column.id,blockId:block.id} as Selection);
   setBoxFill('#f1f5f9');setBoxBorder('#dbe3ef');setBoxBorderWidth(1);setBoxRadius(12);setBoxPadding(18);
-  if(editorRef.current)editorRef.current.applyDocument(next);else onChangeRef.current(next);
+  if(editorRef.current)editorRef.current.applyDocument(next);
+  onChangeRef.current(next);
  }
  function updateBoxStyle(styles:Record<string,string>){updateTextStyles(styles);}
  function updateAlignment(value:'left'|'center'|'right'|'justify'){
