@@ -54,3 +54,17 @@ test('SendByte webhook signatures authenticate the original body and reject tamp
  assert.equal(sendbyteEvent(clickRaw,new Headers({'sendbyte-signature':`t=${timestamp},v1=${clickSignature}`}),secret).type,'clicked');
  assert.throws(()=>sendbyteEvent(raw+' ',headers,secret));
 });
+
+test('email attachments are encoded for SendByte, Resend and Brevo without exposing storage URLs',async()=>{
+ const attachments=[{filename:'statement.pdf',content:Buffer.from('%PDF-test').toString('base64'),content_type:'application/pdf'}];
+ for(const provider of ['sendbyte','resend','brevo']){
+  let body;
+  const result=await sendQueuedEmail({...input,provider,key:'provider-test-key',attachments},async(_url,options)=>{body=JSON.parse(options.body);return Response.json({id:'attachment-message'});});
+  assert.equal(result.status,'accepted');
+  const list=provider==='brevo'?body.attachment:body.attachments;
+  assert.equal(list.length,1);
+  assert.equal(provider==='brevo'?list[0].name:list[0].filename,'statement.pdf');
+  assert.equal(list[0].content,attachments[0].content);
+  assert.equal(JSON.stringify(body).includes('storage.googleapis.com'),false);
+ }
+});
