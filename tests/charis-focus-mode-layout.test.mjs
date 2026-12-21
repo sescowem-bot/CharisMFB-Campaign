@@ -13,6 +13,7 @@ test('workspace Focus Mode overrides the desktop grid and keeps the content colu
  assert.match(css,/body\.charis-premium\.charis-focus-mode \.main\s*\{[^}]*min-width:0/s);
  assert.match(css,/@media\(max-width:760px\)/);
  assert.match(css,/\.page\s*\{[^}]*box-sizing:border-box/s);
+ assert.doesNotMatch(read('components/template-studio-premium.css'),/charis-editor-focus/);
 });
 test('all campaign and template pages use the single shared Focus Mode control',()=>{
  assert.match(shell,/<SidebarFocusToggle\/>/);
