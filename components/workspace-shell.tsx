@@ -39,7 +39,7 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
         {directAllowed&&<NavLink href="/dashboard/communications/new"><Send size={18}/> Create Campaign</NavLink>}
         {canCommunicate&&<SidebarSection title="Campaigns" routes={['/dashboard/communications','/dashboard/communications/drafts','/dashboard/communications/suppressions','/dashboard/templates','/dashboard/footers']}>
           <NavLink href="/dashboard/communications" exact><Mail size={18}/> All Campaigns</NavLink>
-          {directAllowed&&<><NavLink href="/dashboard/communications/drafts"><FileText size={18}/> Drafts</NavLink><NavLink href="/dashboard/communications/suppressions"><ShieldAlert size={18}/> Suppressed Emails</NavLink></>}
+          {directAllowed&&<><NavLink href="/dashboard/communications/drafts"><FileText size={18}/> Drafts</NavLink>{!permitted('customers.manage')&&<NavLink href="/dashboard/communications/suppressions"><ShieldAlert size={18}/> Suppressed Emails</NavLink>}</>}
           {permitted('templates.manage')&&<NavLink href={forBank('/dashboard/templates')}><FileText size={18}/> Design Templates</NavLink>}
           {directAllowed&&<NavLink href={`/dashboard/footers?org=${account?.workspace.id||''}`}><FileText size={18}/> Email Footers</NavLink>}
         </SidebarSection>}
