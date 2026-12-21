@@ -1,5 +1,6 @@
 'use server';
 import {revalidatePath} from 'next/cache';
+import {after} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
 import {supabaseServer} from '@/lib/supabase/server';
@@ -127,14 +128,15 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
   if(message?.status==='pending_approval')return {id,outcome:'approval',success:(scheduledAt?'Scheduled campaign saved for approval.':'Campaign saved for approval.')+exclusionNote};
   if(message?.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now())return {id,outcome:'scheduled',success:'Campaign scheduled. View Campaigns to track it.'+exclusionNote};
   if(message?.status!=='queued')return {id,outcome:'attention',success:'Campaign saved. Check its status before sending again.'};
-  try{
-   const result=await sendDirectBatch(50,{org,message:id});
-   if(result.outcomes.disabled)return {id,outcome:'unavailable',success:'Campaign saved. Sending is currently unavailable.'};
-   const accepted=result.outcomes.accepted||0,failed=result.outcomes.failed||0,uncertain=result.outcomes.unknown||0;
-   if(uncertain)return {id,outcome:'attention',success:'Campaign saved. Delivery needs review before taking further action.'};
-   if(failed&&!accepted)return {id,outcome:'attention',success:'Campaign saved. Some messages need attention.'};
-   return {id,outcome:failed?'attention':'submitted',success:'Campaign submitted for delivery.'+exclusionNote};
-  }catch{return {id,outcome:'attention',success:'Campaign saved. Check delivery progress before trying again.'};}
+  // Do not make staff wait for provider API calls. The durable database queue and
+  // scheduled worker remain the recovery path if this post-response task is interrupted.
+  after(async()=>{
+   try{await sendDirectBatch(50,{org,message:id});}
+   catch{/* The scheduled worker will resume eligible recipients; history remains authoritative. */}
+   revalidatePath('/dashboard/communications');
+   revalidatePath('/dashboard/communications/history');
+  });
+  return {id,outcome:'submitted',success:'Campaign queued. Background sending has started; track recipient results in Campaign History.'+exclusionNote};
  }catch(e){return {error:e instanceof z.ZodError?'Complete the required campaign details.':e instanceof SyntaxError?'Invalid email design.':e instanceof Error?e.message:'Unable to create campaign.'};}
 }
 export async function approveDirectMessage(_:DirectState,form:FormData):Promise<DirectState>{
@@ -143,11 +145,13 @@ export async function approveDirectMessage(_:DirectState,form:FormData):Promise<
   revalidatePath('/dashboard/communications');
   const {data:message}=await db.from('charis_direct_messages').select('scheduled_at').eq('organization_id',org).eq('id',id).maybeSingle();
   if(message?.scheduled_at&&new Date(message.scheduled_at).getTime()>Date.now())return {id,success:'Campaign approved and scheduled.'};
-  try{const result=await sendDirectBatch(50,{org,message:id});
-   if(result.outcomes.disabled)return {id,success:'Approved. Sending is currently disabled.'};
-   if(result.outcomes.unknown)return {id,success:'Approved, but a delivery outcome needs review. Do not resubmit.'};
-   return {id,success:`Approved. ${result.outcomes.accepted||0} accepted by provider; ${result.outcomes.failed||0} failed. Check delivery history.`};}
-  catch{return {id,success:'Approved and queued. Review delivery status before resubmitting.'};}
+  after(async()=>{
+   try{await sendDirectBatch(50,{org,message:id});}
+   catch{/* The scheduled worker will resume eligible recipients; never replay uncertain rows. */}
+   revalidatePath('/dashboard/communications');
+   revalidatePath('/dashboard/communications/history');
+  });
+  return {id,success:'Approved. Background delivery has started. Track each recipient in Campaign History.'};
  }catch(e){return {error:e instanceof Error?e.message:'Unable to approve campaign.'};}
 }
 export async function cancelScheduledCampaign(_:DirectState,form:FormData):Promise<DirectState>{
