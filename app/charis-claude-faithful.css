@@ -653,3 +653,45 @@ body.charis-premium.charis-focus-mode .page {
   min-width:0;
   margin:0 auto;
 }
+
+
+/* Shared workspace containment: prevent wide cards, tables, editors and form
+   controls from forcing page grids to overflow, including in Focus Mode. */
+body.charis-premium .main,
+body.charis-premium .page {
+  min-width:0;
+  max-width:100%;
+}
+body.charis-premium .main {width:100%}
+body.charis-premium .page {box-sizing:border-box}
+body.charis-premium .page > *,
+body.charis-premium .page :is(.panel,.card,.admin-columns,.studio-grid,.tile-grid,.feature-grid,.workspace-company-grid) {
+  min-width:0;
+  max-width:100%;
+}
+body.charis-premium .page :is(.admin-table-wrap,.table-wrap,.table-responsive,.overflow-x-auto) {
+  max-width:100%;
+  overflow-x:auto;
+  overscroll-behavior-x:contain;
+}
+body.charis-premium .page :is(input,select,textarea) {
+  box-sizing:border-box;
+  min-width:0;
+  max-width:100%;
+}
+body.charis-premium .page :is(img,video,iframe) {max-width:100%}
+body.charis-premium .page pre {max-width:100%;overflow:auto}
+body.charis-premium .page :is(.admin-columns,.studio-grid,.tile-grid,.feature-grid,.workspace-company-grid) > * {
+  min-width:0;
+}
+body.charis-premium.charis-focus-mode .main,
+body.charis-premium.charis-focus-mode .page {
+  min-width:0;
+  width:100%;
+}
+@media(max-width:760px){
+  body.charis-premium .page {padding-left:16px;padding-right:16px}
+  body.charis-premium .page-head {align-items:flex-start}
+  body.charis-premium .page-head .actions {max-width:100%;flex-wrap:wrap}
+  body.charis-premium .page :is(.admin-columns,.studio-grid) {grid-template-columns:minmax(0,1fr)}
+}
