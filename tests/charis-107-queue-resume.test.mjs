@@ -76,3 +76,12 @@ test('Campaign submission returns immediately and hands delivery to background p
  assert.ok(receipt.includes('A recipient is marked accepted only after the email provider confirms submission'));
  assert.ok(worker.includes('sendDirectBatch(20,{org:organizationId,emailOnly:true})'));
 });
+
+test('Active campaign history refreshes delivery progress without manual reload',()=>{
+ const page=read('app/dashboard/communications/history/page.tsx');
+ const refresh=read('components/direct-history-live-refresh.tsx');
+ assert.ok(page.includes('DirectHistoryLiveRefresh enabled='));
+ assert.ok(page.includes('waiting>0'));
+ assert.ok(refresh.includes('window.setInterval(()=>router.refresh(),8000)'));
+ assert.ok(refresh.includes('window.clearInterval(timer)'));
+});
