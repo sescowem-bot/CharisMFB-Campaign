@@ -49,10 +49,14 @@ test('footer editing supports create, edit and selected social channels',()=>{
  assert.match(draftMigration,/ADD COLUMN IF NOT EXISTS footer_id/);
  assert.match(draftMigration,/p_footer_id/);
 });
-test('visual editor exposes rich-text controls without requiring manual HTML',()=>{
+test('editor choice is centrally managed and the campaign page stays uncluttered',()=>{
  const compose=read('components/direct-compose.tsx');
+ const settings=read('components/direct-admin-forms.tsx');
  const editor=read('components/grapes-email-editor.tsx');
- assert.match(compose,/No code is required/);
+ assert.doesNotMatch(compose,/charis-editor-mode-picker|Choose campaign design editor|No code is required/);
+ assert.match(settings,/Campaign design workspace/);
+ assert.match(settings,/Lit Pigeon visual designer/);
+ assert.match(settings,/Classic visual editor/);
  assert.match(editor,/aria-label="Bold"/);
  assert.match(editor,/aria-label="Italic"/);
  assert.match(editor,/aria-label="Text alignment"/);
