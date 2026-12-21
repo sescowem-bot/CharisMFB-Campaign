@@ -66,7 +66,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [design,setDesign]=useState<EmailDesign|null>(null);
  const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
  const legacySnapshotRef=useRef('');
- const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('legacy');
+ const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('lit-pigeon');
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
@@ -74,9 +74,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [focusMode,setFocusMode]=useState(false);
  useEffect(()=>{document.body.classList.toggle('charis-editor-focus',focusMode);return()=>document.body.classList.remove('charis-editor-focus');},[focusMode]);
  useEffect(()=>{
-  if(!design){lastPigeonDoc.current=null;if(editorMode!=='legacy')setEditorMode('legacy');return;}
-  const expected=design.pigeonDocument!==undefined?'lit-pigeon':'legacy';
-  if(editorMode!==expected){setEditorMode(expected);return;}
+  if(!design){lastPigeonDoc.current=null;return;}
   if(editorMode!=='lit-pigeon')return;
   const stored=design.pigeonDocument;
   if(stored&&typeof stored==='object'&&stored===lastPigeonDoc.current)return;
@@ -111,7 +109,7 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   const document=next?legacyDesignToPigeon(next,'Charis campaign email'):createDefaultDocument('Charis campaign email');
   setPigeonInitialDoc(document);setPigeonDoc(document);lastPigeonDoc.current=next?.pigeonDocument!==undefined?document:null;
   setPigeonEditorKey(value=>value+1);legacySnapshotRef.current=JSON.stringify(next?.blocks||[]);
-  setEditorMode(next?.pigeonDocument!==undefined?'lit-pigeon':'legacy');
+  setEditorMode('lit-pigeon');
  }
  const [templateId,setTemplateId]=useState('');
  const [simpleStyle,setSimpleStyle]=useState<SimpleEmailStyle>('classic');
