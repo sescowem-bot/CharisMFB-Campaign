@@ -25,7 +25,7 @@ type MediaAsset={id:string;file_name:string;public_url:string};
 type FooterOption={id:string;name:string;is_default:boolean;design:{company_name?:string;address?:string;contact_email?:string;website_url?:string;disclaimer?:string;social_platforms?:string[]}};
 export function DirectCompose({token,userId,organizationId,contacts,groups,canBulk,emailEnabled,smsEnabled,maxRecipients,templates,assets,footers,defaultFooterId,templateStudioUrl,brand,schedulingEnabled,approvalRequired=false,emailPreflightRequired=false,customFields=[],readyEmailProviders=[],initialCampaign,fresh=false,resumeDraftId}:{
  token:string;userId:string;organizationId:string;contacts:Contact[];groups:Group[];canBulk:boolean;emailEnabled:boolean;smsEnabled:boolean;maxRecipients:number;initialCampaign?:{subject:string;body:string;design:EmailDesign|null};fresh?:boolean;resumeDraftId?:string;
- templates:Template[];assets:MediaAsset[];footers:FooterOption[];defaultFooterId:string;templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>;showHeader?:boolean;footer?:FooterOption['design']};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;customFields?:string[];readyEmailProviders?:string[];
+ templates:Template[];assets:MediaAsset[];footers:FooterOption[];defaultFooterId:string;templateStudioUrl:string;brand:{name:string;color:string;address:string;website:string;social?:Record<string,string>;showHeader?:boolean;footer?:FooterOption['design']};schedulingEnabled:boolean;approvalRequired?:boolean;emailPreflightRequired?:boolean;editorPreference?:'lit-pigeon'|'legacy';customFields?:string[];readyEmailProviders?:string[];
 }){
  const [state,submit,pending]=useActionState(createDirectMessage,{});
  const [step,setStep]=useState(0);
@@ -65,14 +65,11 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
  const [ccEmails,setCcEmails]=useState('');const [bccEmails,setBccEmails]=useState('');
  const [design,setDesign]=useState<EmailDesign|null>(null);
  const [selectedFooterId,setSelectedFooterId]=useState(defaultFooterId);
- const legacySnapshotRef=useRef('');
- const [editorMode,setEditorMode]=useState<'legacy'|'lit-pigeon'>('lit-pigeon');
+ const [editorMode]=useState<'legacy'|'lit-pigeon'>(editorPreference);
  const [pigeonInitialDoc,setPigeonInitialDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonDoc,setPigeonDoc]=useState<PigeonDocument>(()=>createDefaultDocument('Charis campaign email'));
  const [pigeonEditorKey,setPigeonEditorKey]=useState(0);
  const lastPigeonDoc=useRef<PigeonDocument|null>(null);
- const [focusMode,setFocusMode]=useState(false);
- useEffect(()=>{document.body.classList.toggle('charis-editor-focus',focusMode);return()=>document.body.classList.remove('charis-editor-focus');},[focusMode]);
  useEffect(()=>{
   if(!design){lastPigeonDoc.current=null;return;}
   if(editorMode!=='lit-pigeon')return;
@@ -89,27 +86,11 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
   lastPigeonDoc.current=next;setPigeonDoc(next);
   setDesign(current=>current?{...current,pigeonDocument:next}:current);
  }
- function changeEditorMode(nextMode:'legacy'|'lit-pigeon'){
-  if(!design||nextMode===editorMode)return;
-  if(nextMode==='lit-pigeon'){
-   const legacyChanged=JSON.stringify(design.blocks)!==legacySnapshotRef.current;
-   const nextDocument=design.pigeonDocument&&typeof design.pigeonDocument==='object'
-    ?design.pigeonDocument as PigeonDocument:legacyChanged?legacyDesignToPigeon(design,'Charis campaign email'):pigeonDoc;
-   lastPigeonDoc.current=nextDocument;setPigeonInitialDoc(nextDocument);setPigeonDoc(nextDocument);setPigeonEditorKey(v=>v+1);
-   setDesign({...design,pigeonDocument:nextDocument});
-  }else{
-   const {pigeonDocument:_pigeonDocument,...legacyDesign}=design;
-   legacySnapshotRef.current=JSON.stringify(legacyDesign.blocks);
-   setDesign(legacyDesign);
-  }
-  setEditorMode(nextMode);
- }
  function hydrateEditorDesign(next:EmailDesign|null){
   setDesign(next);
   const document=next?legacyDesignToPigeon(next,'Charis campaign email'):createDefaultDocument('Charis campaign email');
   setPigeonInitialDoc(document);setPigeonDoc(document);lastPigeonDoc.current=next?.pigeonDocument!==undefined?document:null;
-  setPigeonEditorKey(value=>value+1);legacySnapshotRef.current=JSON.stringify(next?.blocks||[]);
-  setEditorMode('lit-pigeon');
+  setPigeonEditorKey(value=>value+1);
  }
  const [templateId,setTemplateId]=useState('');
  const [simpleStyle,setSimpleStyle]=useState<SimpleEmailStyle>('classic');
@@ -511,20 +492,13 @@ export function DirectCompose({token,userId,organizationId,contacts,groups,canBu
    </section>}
    {!design||channel==='sms'?<label>Message<textarea rows={6} maxLength={channel==='sms'?480:20000} value={body} onChange={e=>setBody(e.target.value)} placeholder="Write a clear message. Never request a PIN, password or OTP."/><small className="muted charis-message-counter">{channel==='sms'?`${body.length}/480 characters`:`${body.length.toLocaleString()}/20,000 characters used`}</small></label>:
     <div className="direct-editor">
-     <div className="charis-editor-mode-picker">
-      <label>Design editor<select aria-label="Choose campaign design editor" value={editorMode} onChange={event=>changeEditorMode(event.target.value as 'legacy'|'lit-pigeon')}>
-       <option value="legacy">Rich text visual editor</option><option value="lit-pigeon">Lit Pigeon visual designer</option>
-      </select></label>
-      <p className="muted">Both options are visual editors. Type and format your message directly, add images and sections, and use the toolbar for bold, italic, alignment and spacing. No code is required.</p>
-     </div>
      {editorMode==='lit-pigeon'?<>
      <div className="charis-editor-commandbar" role="toolbar" aria-label="Lit Pigeon email editor actions">
       <div className="charis-editor-history-tools">
        <button type="button" className="btn secondary" onClick={undoDraft} disabled={!historyCounts.undo} title="Undo last campaign change"><Undo2 size={16}/> Undo</button>
        <button type="button" className="btn secondary" onClick={redoDraft} disabled={!historyCounts.redo} title="Redo campaign change"><Redo2 size={16}/> Redo</button>
       </div>
-      <span className="charis-editor-commandbar-hint">Lit Pigeon · campaign design is saved with this draft</span>
-      <button type="button" className="btn secondary" onClick={()=>setFocusMode(v=>!v)}>{focusMode?'Exit focus mode':'Focus mode'}</button>
+      <span className="charis-editor-commandbar-hint">The selected workspace editor is saved with your settings</span>
      </div>
      <div className="lit-pigeon-canvas direct-lit-pigeon-canvas">
       <LitPigeonCanvas org={organizationId} initialDocument={pigeonInitialDoc} editorKey={pigeonEditorKey} availableFields={customFields} fallbackAssets={assets} primaryColor={brand.color} onChange={handlePigeonChange}/>
