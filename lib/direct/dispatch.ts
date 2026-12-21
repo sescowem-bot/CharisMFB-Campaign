@@ -67,6 +67,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string
  const concurrency=Math.min(Math.max(Math.floor(Number(process.env.CHARIS_SEND_CONCURRENCY)||8),1),10);
  const checkedDomains=new Map<string,Promise<boolean>>();
  const approvedPigeonMedia=new Map<string,Promise<void>>();
+ const campaignAttachmentCache=new Map<string,Promise<ProviderAttachment[]>>();
  const recipientDomainCache=new Map<string,Promise<{status:'valid'|'invalid'|'unknown';reason:string}>>();
  /** Processes one claimed recipient. Returns false when the run must stop (queue empty or uncertain outcome). */
  const runOne=async():Promise<boolean>=>{
@@ -97,7 +98,12 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string
    const m=msg as Message;
    if(!['sending','queued'].includes(m.status))throw Error('message_not_active');
    if(contact.archived_at)throw Error('customer_archived');
-   const campaignAttachments=m.channel==='email'?await loadDirectAttachments(db,row.organization_id,m.design):[];
+   let campaignAttachments:ProviderAttachment[]=[];
+   if(m.channel==='email'){
+    let cachedAttachments=campaignAttachmentCache.get(row.message_id);
+    if(!cachedAttachments){cachedAttachments=loadDirectAttachments(db,row.organization_id,m.design);campaignAttachmentCache.set(row.message_id,cachedAttachments);}
+    campaignAttachments=await cachedAttachments;
+   }
    if(m.channel==='email'){
     if(!settings.email_enabled||!row.recipient_email||contact.email?.toLowerCase()!==row.recipient_email.toLowerCase())throw Error('email_destination_changed');
     const addressCheck=await validateEmailAddress(row.recipient_email,recipientDomainCache);
