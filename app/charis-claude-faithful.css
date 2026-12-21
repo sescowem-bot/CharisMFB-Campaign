@@ -601,3 +601,23 @@ body.charis-premium .page .admin-columns {gap:16px}
 .brand-lockup .charis-crisp-wordmark strong{font-size:29px;line-height:1.02;letter-spacing:-.065em;font-weight:800;color:#3c218e;font-family:'Century Gothic',CenturyGothic,'Trebuchet MS',Arial,sans-serif}
 .brand-lockup .charis-crisp-wordmark small{font-size:6.8px;letter-spacing:.10em;white-space:nowrap;font-weight:800;color:#3f278d;margin-top:3px}
 @media(max-width:760px){.brand-lockup .charis-crisp-wordmark strong{font-size:28px}}
+
+
+/* Focus mode: remove the navigation rail without shrinking the workspace. */
+.focus-mode-toggle {
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  min-height:38px;padding:8px 12px;border:1px solid var(--border);
+  border-radius:10px;background:#fff;color:var(--ink-2);
+  font:inherit;font-size:12px;font-weight:650;cursor:pointer;white-space:nowrap;
+}
+.focus-mode-toggle:hover {background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)}
+.focus-mode-toggle[aria-pressed="true"] {background:var(--purple-50);border-color:var(--purple-200);color:var(--purple-800)}
+body.charis-focus-mode .app {grid-template-columns:minmax(0,1fr)!important}
+body.charis-focus-mode .sidebar {display:none!important}
+body.charis-focus-mode .topbar {padding-left:clamp(18px,3vw,40px)}
+body.charis-focus-mode .page {max-width:1500px}
+@media(max-width:980px){
+ .focus-mode-toggle {min-width:42px;padding:8px 10px}
+ .focus-mode-toggle span {display:none}
+ body.charis-focus-mode .menu-btn {display:none}
+}
