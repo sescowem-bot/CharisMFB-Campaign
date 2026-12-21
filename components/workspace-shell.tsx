@@ -8,6 +8,7 @@ import {canSendDirect} from '@/lib/auth/direct-send-access';
 import {SignOutForm} from '@/components/signout-form';
 import {NavLink} from '@/components/nav-link';
 import {SidebarSection} from '@/components/sidebar-section';
+import {SidebarFocusToggle} from '@/components/sidebar-focus-toggle';
 
 /** Permission-aware staff shell. Keep administrative tools outside ordinary staff menus. */
 export async function WorkspaceShell({title,subtitle,actions,children}:{
@@ -74,7 +75,7 @@ export async function WorkspaceShell({title,subtitle,actions,children}:{
     </aside>
     <div className="main">
       <header className="topbar">
-        <label htmlFor="nav-toggle" className="menu-btn" aria-label="Open navigation"><Menu size={20}/></label>
+        <label htmlFor="nav-toggle" className="menu-btn" aria-label="Open navigation"><Menu size={20}/></label><SidebarFocusToggle/>
         <div className="crumbs"><Link href="/dashboard">Charis</Link><ArrowRight size={13} aria-hidden="true"/><span className="topbar-title">{title}</span></div>
         <div className="topbar-spacer"/><Link className="charis-top-help" href="/dashboard/help"><ShieldCheck size={15}/> Help</Link>
 
