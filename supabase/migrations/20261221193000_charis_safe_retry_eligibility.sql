@@ -2,6 +2,10 @@
 -- and a currently verified/connected sender for sender-domain failures.
 BEGIN;
 
+CREATE INDEX IF NOT EXISTS charis_direct_retry_candidates_115
+  ON public.charis_direct_recipients(organization_id,message_id,updated_at,id)
+  WHERE status='failed' AND retry_attempts<5;
+
 CREATE OR REPLACE FUNCTION public.charis_direct_requeue_093(
   p_org uuid,
   p_message uuid,
