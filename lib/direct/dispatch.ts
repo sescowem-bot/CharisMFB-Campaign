@@ -14,6 +14,35 @@ import {validateEmailAddress} from '@/lib/email/address-check';
 
 type Item={id:string;organization_id:string;message_id:string;contact_id:string;recipient_email:string|null;recipient_phone:string|null;retry_attempts:number};
 type Message={id:string;organization_id:string;subject:string;body:string;design:unknown|null;channel:'email'|'sms';purpose:string;status:string;cc_emails?:string[];bcc_emails?:string[]};
+type ProviderAttachment={filename:string;content:string;content_type:string};
+async function loadDirectAttachments(db:ReturnType<typeof emailServiceDb>,org:string,design:unknown):Promise<ProviderAttachment[]>{
+ const raw=design&&typeof design==='object'&&!Array.isArray(design)?(design as {attachments?:unknown}).attachments:undefined;
+ if(raw===undefined)return [];
+ if(!Array.isArray(raw)||raw.length>3)throw Error('campaign_attachment_metadata_invalid');
+ const ids=raw.map(item=>item&&typeof item==='object'&&!Array.isArray(item)?String((item as {id?:unknown}).id||''):'');
+ if(ids.some(id=>!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id))||new Set(ids).size!==ids.length)
+  throw Error('campaign_attachment_metadata_invalid');
+ const {data:files,error}=await db.from('charis_campaign_attachments')
+  .select('id,object_path,file_name,mime_type,byte_size').eq('organization_id',org).in('id',ids);
+ if(error||!files||files.length!==ids.length)throw Error('campaign_attachment_missing');
+ const total=files.reduce((sum,file)=>sum+Number(file.byte_size||0),0);
+ if(total>5*1024*1024||files.some(file=>Number(file.byte_size)<1||Number(file.byte_size)>2*1024*1024))
+  throw Error('campaign_attachment_size_invalid');
+ const refs=new Map(raw.map(item=>[(item as {id:string}).id,item as {id:string;file_name:string;mime_type:string;bytes:number}]));
+ const attachments:ProviderAttachment[]=[];
+ for(const file of files){
+  const ref=refs.get(file.id);
+  if(!ref||ref.file_name!==file.file_name||ref.mime_type!==file.mime_type||ref.bytes!==file.byte_size)
+   throw Error('campaign_attachment_metadata_mismatch');
+  const {data,error:downloadError}=await db.storage.from('charis-email-attachments').download(file.object_path);
+  if(downloadError||!data)throw Error('campaign_attachment_download_failed');
+  const buffer=Buffer.from(await data.arrayBuffer());
+  if(buffer.byteLength!==file.byte_size)throw Error('campaign_attachment_integrity_failed');
+  attachments.push({filename:file.file_name,content:buffer.toString('base64'),content_type:file.mime_type});
+ }
+ return attachments;
+}
+
 const charisOrg=()=>process.env.SINGLE_COMPANY_ORG_ID||'';
 const preparedOrigin=()=>{const origin=new URL(process.env.NEXT_PUBLIC_APP_URL||'');if(origin.protocol!=='https:'||origin.pathname!=='/'||origin.username||origin.password||origin.search||origin.hash)throw Error('Set NEXT_PUBLIC_APP_URL to an HTTPS origin without a path');return origin;};
 function smsRecipient(phone:string){const raw=phone.replace(/[^0-9]/g,'');const n=raw.startsWith('0')?'234'+raw.slice(1):raw;if(!/^234[789][0-9]{9}$/.test(n))throw Error('invalid_sms_destination');return n;}
@@ -68,6 +97,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string
    const m=msg as Message;
    if(!['sending','queued'].includes(m.status))throw Error('message_not_active');
    if(contact.archived_at)throw Error('customer_archived');
+   const campaignAttachments=m.channel==='email'?await loadDirectAttachments(db,row.organization_id,m.design):[];
    if(m.channel==='email'){
     if(!settings.email_enabled||!row.recipient_email||contact.email?.toLowerCase()!==row.recipient_email.toLowerCase())throw Error('email_destination_changed');
     const addressCheck=await validateEmailAddress(row.recipient_email,recipientDomainCache);
@@ -171,7 +201,7 @@ export async function sendDirectBatch(limit=3,scope?:{org:string;message?:string
        if((used||0)+(legacyUsed||0)>=providerLimit.daily_limit){routeFailureReason='provider_daily_limit_reached';continue;}
       }
       transportStarted=true;
-      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
+      const result=await sendQueuedEmail({provider:provider as Provider,key,id:row.id,name:sender.from_name,from:sender.from_email,replyTo:sender.reply_to||sender.from_email,domain:mailbox(sender.from_email).split('@')[1],to:row.recipient_email,cc:m.cc_emails||[],bcc:m.bcc_emails||[],subject:renderedSubject,html,attachments:campaignAttachments,unsubscribe:preference.replace('/unsubscribe?','/api/preferences/unsubscribe?'),attempt:row.retry_attempts||0});
       status=result.status==='retry'?'failed':result.status;reason=result.reason;providerId=result.message||null;
       if(result.reason==='provider_suppressed_recipient'){
        const {error:suppressionWriteError}=await db.from('email_suppressions').insert({organization_id:row.organization_id,email:row.recipient_email.toLowerCase(),reason:'blocked'});
