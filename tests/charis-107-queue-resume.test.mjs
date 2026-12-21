@@ -64,3 +64,15 @@ test('Scheduled worker claims only due email campaigns and leaves SMS rows untou
  assert.ok(dispatch.includes('charis_direct_claim_email_worker_111'));
  assert.ok(worker.includes('emailOnly:true'));
 });
+
+test('Campaign submission returns immediately and hands delivery to background processing',()=>{
+ const actions=read('app/dashboard/communications/actions.ts');
+ const receipt=read('components/direct-campaign-receipt.tsx');
+ const worker=read('app/api/worker/delivery/route.ts');
+ assert.ok(actions.includes("import {after} from 'next/server'"));
+ assert.equal((actions.match(/after\(async\(\)=>/g)||[]).length,2);
+ assert.ok(!actions.includes('const result=await sendDirectBatch(50,{org,message:id})'));
+ assert.ok(actions.includes('Background sending has started'));
+ assert.ok(receipt.includes('A recipient is marked accepted only after the email provider confirms submission'));
+ assert.ok(worker.includes('sendDirectBatch(20,{org:organizationId,emailOnly:true})'));
+});
