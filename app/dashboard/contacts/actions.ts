@@ -9,7 +9,9 @@ function contactActionMessage(message?:string, code?:string):string {
  if(code==='23505') return 'A customer with this email address or phone number already exists.';
  if(message?.toLowerCase().includes('delivery history') ||
     message?.toLowerCase().includes('submitted/approved campaign') ||
-    message?.toLowerCase().includes('approved campaign'))
+    message?.toLowerCase().includes('approved campaign') ||
+    message?.toLowerCase().includes('foreign key') ||
+    message?.toLowerCase().includes('charis_direct_recipients'))
   return 'This customer has campaign history and cannot be permanently deleted. Archive the customer instead.';
  if(message?.toLowerCase().includes('not authorised') ||
     message?.toLowerCase().includes('permission'))
