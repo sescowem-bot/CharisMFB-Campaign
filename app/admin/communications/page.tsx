@@ -20,7 +20,7 @@ export default async function CommunicationSettings(){
  const settings=settingsResult.data||legacySettings?.data||null;
  const settingsError=legacySettings?.error||(!legacySettings&&settingsResult.error);
  return <WorkspaceShell title="Communication settings" subtitle="Sending, providers and team access." actions={<Link className="btn secondary" href="/dashboard/communications">Back to communications</Link>}>
- {settingsError||!settings?<p className="feedback-error" role="alert">Communication settings are missing. Apply SQL 047 before using this page.</p>:<DirectSettingsForm settings={settings}/>}
+ {settingsError||!settings?<p className="feedback-error" role="alert">Communication settings are missing. Apply the current communication settings migrations before using this page.</p>:<><DirectSettingsForm settings={settings}/><DirectEditorPreferenceForm editor={settings.campaign_editor==='legacy'?'legacy':'lit-pigeon'}/></>}
  <section className="panel"><h2>Email preferences</h2><p className="muted">View opt-outs, send verification links and assign staff permissions.</p><Link className="btn secondary" href="/admin/subscriptions">Manage email subscriptions</Link></section>
  <section className="panel"><h2>Email providers</h2><p className="muted">Manage SendByte, Resend and Brevo. Choose the provider for each customer campaign.</p>
  <Link className="btn secondary" href="/admin/providers">Manage email providers</Link></section>
