@@ -52,5 +52,5 @@ test('CSV export uses management-friendly labels, WAT timestamps and a totals ro
  assert.match(csv,/Report totals/);
  assert.match(csv,/Provider accepted/);
  const unsafe=reportSchema.parse({...report,runs:report.runs.map(run=>({...run,name:'=HYPERLINK("https://example.com","open")'}))});
- assert.match(reportCsv(unsafe),/\\'=HYPERLINK/);
+ assert.match(reportCsv(unsafe),/"'=HYPERLINK/);
 });
