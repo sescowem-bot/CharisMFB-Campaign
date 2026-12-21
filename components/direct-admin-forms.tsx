@@ -54,7 +54,7 @@ export function DirectEditorPreferenceForm({editor}:{editor:'lit-pigeon'|'legacy
  return <form action={action} className="admin-form">
   <input name="action" type="hidden" value="editor"/>
   <h2>Campaign design workspace</h2>
-  <p className="muted">Choose the visual editor that opens by default whenever staff create or continue an email campaign. This setting is managed here, not on the campaign page.</p>
+  <p className="muted">Choose the visual editor used for new campaigns and template design. Staff cannot switch editors inside the composer; change the workspace default here.</p>
   <label>Default email editor
    <select name="editor" defaultValue={editor}>
     <option value="lit-pigeon">Lit Pigeon visual designer (recommended)</option>
