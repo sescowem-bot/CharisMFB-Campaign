@@ -20,6 +20,9 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
  if(!id.success)redirect('/dashboard/communications');
  const [{data:canManage},{data:isAdmin},{data:message}]=await Promise.all([db.rpc('charis_direct_can_manage_history',{p_org:org}),db.rpc('charis_direct_is_admin',{p_org:org}),db.from('charis_direct_messages').select('id,title,subject,body,channel,purpose,product,status,recipient_count,created_at,archived_at,design,scheduled_at,created_by').eq('organization_id',org).eq('id',id.data).maybeSingle()]);
  if(!message)redirect('/dashboard/communications');
+ const engagementFrom=new Date(Math.max(Date.now()-365*86400000,new Date(message.created_at).getTime())).toISOString();
+ const {data:reportDetail}=message.channel==='email'?await db.rpc('charis_campaign_report_detail_096',{p_org:org,p_from:engagementFrom,p_until:new Date(Date.now()+60000).toISOString(),p_run:id.data}):{data:null};
+ const engagement=(reportDetail?.engagement||{}) as {unique_openers?:number;unique_clickers?:number;open_events?:number;click_events?:number};
  let {data:rows,error}=await db.from('charis_direct_recipients')
   .select('id,recipient_email,provider_message_id,status,provider,error_code,updated_at,delivery_batch,retry_attempts')
   .eq('organization_id',org).eq('message_id',id.data).order('delivery_batch',{ascending:true}).order('updated_at',{ascending:true});
@@ -66,7 +69,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
   {canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} showReconcile pendingCount={0}/>}
   {phases.length>0&&<div className="charis-batch-list" aria-label="Delivery groups of up to 50 recipients">
    <h3>Sending batches</h3>
-   <p className="muted">Each group contains up to 50 customers. The system sends in controlled groups of six and moves to the next group only when earlier groups no longer have recipients waiting or sending.</p>
+   <p className="muted">Each group contains up to 50 customers. The system processes up to eight recipients at a time and moves to the next group only when earlier groups no longer have recipients waiting or sending.</p>
    {phases.map(phase=>{
     const items=(rows||[]).filter(r=>r.delivery_batch===phase);
     const count=(status:string)=>items.filter(r=>r.status===status).length;
@@ -86,7 +89,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
      </div>
      <div className="charis-batch-counts">
       <div><strong>{delivered}</strong><span>Delivered</span></div>
-      <div><strong>{accepted}</strong><span>Accepted by provider</span></div>
+      <div><strong>{accepted}</strong><span>Sent · provider accepted</span></div>
       <div><strong>{pending}</strong><span>Not sent yet</span></div>
       <div><strong>{sending}</strong><span>Sending now</span></div>
       <div><strong>{failed}</strong><span>Failed</span></div>
@@ -95,7 +98,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
       <div><strong>{blocked+complained}</strong><span>Blocked / complaint</span></div>
       <div><strong>{skipped+unsubscribed}</strong><span>Skipped / unsubscribed</span></div>
      </div>
-     <p className="charis-batch-footnote">{completed} of {items.length} recipients have a recorded outcome. Accepted is not the same as delivered.{lastUpdate?' Last recipient update: '+new Date(lastUpdate).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT.':''}</p>
+     <p className="charis-batch-footnote">{completed} of {items.length} recipients have a recorded outcome. Sent means accepted by the provider; it is not the same as delivered.{lastUpdate?' Last recipient update: '+new Date(lastUpdate).toLocaleString('en-NG',{timeZone:'Africa/Lagos',dateStyle:'medium',timeStyle:'short'})+' WAT.':''}</p>
      {pending>0&&<div className="charis-batch-action">
       {canManage===true&&message.channel==='email'&&<DirectStopControls messageId={message.id} batchNumber={phase}/>}
       {sending>0?<p className="muted">This group has a recipient recorded as sending. Wait for its outcome or reconcile with the provider before starting another retry.</p>:
@@ -107,14 +110,16 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
   {phases.length===0&&canManage===true&&message.channel==='email'&&<DirectDeliveryRecoveryActions messageId={message.id} pendingCount={totals.pending||0}/>}
   <div className="charis-delivery-kpis">
    <div><span>Delivered</span><strong>{totals.delivered||0}</strong><small>Provider-confirmed delivery</small></div>
-   <div><span>Accepted</span><strong>{totals.accepted||0}</strong><small>Accepted for processing; not inbox delivery</small></div>
+   <div><span>Sent</span><strong>{totals.accepted||0}</strong><small>Accepted by the email provider</small></div>
    <div><span>Not sent yet</span><strong>{totals.pending||0}</strong><small>Still waiting in the queue</small></div>
    <div><span>Sending now</span><strong>{totals.sending||0}</strong><small>Currently being processed</small></div>
    <div><span>Needs attention</span><strong>{attention}</strong><small>Failed, bounced, blocked or unknown</small></div>
    <div><span>Skipped / unsubscribed</span><strong>{(totals.skipped||0)+(totals.unsubscribed||0)}</strong><small>Held back and not submitted</small></div>
+   <div><span>Opened</span><strong>{engagement.unique_openers||0}</strong><small>Unique recipients who opened</small></div>
+   <div><span>Clicked</span><strong>{engagement.unique_clickers||0}</strong><small>Unique recipients who clicked</small></div>
    <div><span>Recorded outcomes</span><strong>{(rows||[]).length}</strong><small>Individual recipient records</small></div>
   </div>
-  <p className="charis-delivery-explain"><strong>How to interpret these figures:</strong> Accepted means the email provider received the request. It does not prove inbox delivery or that the customer read the message. Delivered is shown only when the provider reports it. Not all providers report delivery events.</p>
+  <p className="charis-delivery-explain"><strong>How to interpret these figures:</strong> Sent means the email provider accepted the request. It does not prove inbox delivery or that the customer read the message. Delivered is shown only when the provider reports it. Not all providers report delivery events.</p>
   {error?<p className="feedback-error" role="alert">Unable to load recipient outcomes. Refresh this page or contact your administrator.</p>:
    <DirectRecipientOutcomes rows={rows||[]} messageId={message.id} canManage={canManage===true}/>}
  </section>
