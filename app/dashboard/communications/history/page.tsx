@@ -89,7 +89,7 @@ export default async function DirectHistory({searchParams}:{searchParams:Promise
      </div>
      <div className="charis-batch-counts">
       <div><strong>{delivered}</strong><span>Delivered</span></div>
-      <div><strong>{accepted}</strong><span>Sent · provider accepted</span></div>
+      <div><strong>{accepted}</strong><span>Sent · Accepted by provider</span></div>
       <div><strong>{pending}</strong><span>Not sent yet</span></div>
       <div><strong>{sending}</strong><span>Sending now</span></div>
       <div><strong>{failed}</strong><span>Failed</span></div>
