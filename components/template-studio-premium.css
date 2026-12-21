@@ -516,3 +516,7 @@ body.charis-premium.charis-editor-focus .page{max-width:none;width:100%;padding:
 .lit-pigeon-host pigeon-editor::part(toolbar){position:sticky!important;top:0!important;z-index:120!important;flex:0 0 var(--pigeon-toolbar-height,48px)!important;box-shadow:0 2px 10px rgba(16,35,65,.10)!important}
 .lit-pigeon-host pigeon-editor::part(palette){width:var(--pigeon-palette-width,205px)!important;flex:0 0 var(--pigeon-palette-width,205px)!important;min-width:var(--pigeon-palette-width,205px)!important}
 @media(max-width:760px){.lit-pigeon-host pigeon-editor::part(palette){width:175px!important;flex-basis:175px!important;min-width:175px!important}}
+
+.charis-pigeon-insert-box{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:7px 10px;border:1px solid #d7e0ed;border-radius:8px;background:#f7f9fc;color:#23446f;font-size:11px;font-weight:700;cursor:pointer}
+.charis-pigeon-insert-box:hover{background:#eef4ff;border-color:#9bb9ed}
+.charis-pigeon-tool-group>small{font-size:10px;line-height:1.5;color:#667085}
