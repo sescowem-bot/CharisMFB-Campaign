@@ -3,6 +3,7 @@ import {revalidatePath} from 'next/cache';
 import {after} from 'next/server';
 import {z} from 'zod';
 import {currentAccount} from '@/lib/auth/account';
+import {emailServiceDb} from '@/lib/email/server';
 import {supabaseServer} from '@/lib/supabase/server';
 import {sendDirectBatch} from '@/lib/direct/dispatch';
 import {directEmailReadiness,directWorkerIsHealthy} from '@/lib/direct/readiness';
@@ -67,6 +68,22 @@ export async function createDirectMessage(_:DirectState,form:FormData):Promise<D
   const designInput=String(form.get('design')||'');
   if(parsed.channel==='email'&&designInput){
    design=readDirectDesign(designInput);
+   if(design.attachments?.length){
+    if(parsed.channel!=='email')throw Error('File attachments are available for email campaigns only.');
+    const ids=design.attachments.map(item=>item.id);
+    if(new Set(ids).size!==ids.length||design.attachments.length>3||design.attachments.reduce((sum,item)=>sum+item.bytes,0)>5*1024*1024)
+     throw Error('Review the campaign attachments. Use up to 3 files and 5 MB combined.');
+    const service=emailServiceDb();
+    const {data:stored,error:attachmentError}=await service.from('charis_campaign_attachments')
+     .select('id,file_name,mime_type,byte_size').eq('organization_id',org).in('id',ids);
+    if(attachmentError||!stored||stored.length!==ids.length)throw Error('One or more attachments are no longer available. Upload them again.');
+    const lookup=new Map(stored.map(item=>[item.id,item]));
+    for(const item of design.attachments){
+     const file=lookup.get(item.id);
+     if(!file||file.file_name!==item.file_name||file.mime_type!==item.mime_type||file.byte_size!==item.bytes)
+      throw Error('Attachment details could not be verified. Remove the file and upload it again.');
+    }
+   }
    const {data:brand,error:brandError}=await db.from('organization_branding').select('display_name,website_url,postal_address,primary_color').eq('organization_id',org).maybeSingle();
    if(brandError||!brand)throw Error('Bank branding is unavailable.');
    checkDirectDesign(design,brand.website_url,parsed.subject);
