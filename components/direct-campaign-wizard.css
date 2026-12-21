@@ -171,3 +171,10 @@
 .charis-attachment-remove{display:inline-grid;place-items:center;width:32px;height:32px;border:0;border-radius:8px;background:transparent;color:#716b80;cursor:pointer}
 .charis-attachment-remove:hover{background:#f1edf8;color:#9b2c47}
 @media(max-width:560px){.charis-attachment-panel{padding:12px}.charis-attachment-heading{align-items:flex-start}.charis-attachment-button{width:100%;justify-content:center}}
+
+.charis-attachment-review{margin:12px 0 18px;padding:12px 14px;border:1px solid #e8e5f0;border-radius:12px;background:#fbfaff}
+.charis-attachment-review>strong{font-size:12px;color:#30244d}
+.charis-attachment-review ul{display:flex;flex-wrap:wrap;gap:8px;list-style:none;padding:0;margin:9px 0 0}
+.charis-attachment-review li{display:flex;align-items:center;gap:7px;min-width:0;max-width:100%;padding:7px 9px;border:1px solid #e8e5f0;border-radius:9px;background:white;font-size:11px;color:#40239a}
+.charis-attachment-review li span{overflow-wrap:anywhere}
+.charis-attachment-review li small{white-space:nowrap;color:#777188}
