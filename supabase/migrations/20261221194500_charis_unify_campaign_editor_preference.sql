@@ -9,14 +9,27 @@ ALTER TABLE public.charis_direct_settings
   ADD CONSTRAINT charis_direct_settings_editor_mode_check
   CHECK (editor_mode IN ('lit-pigeon','legacy'));
 
-UPDATE public.charis_direct_settings
-SET editor_mode=campaign_editor
-WHERE campaign_editor IN ('lit-pigeon','legacy');
+DO $migration$
+BEGIN
+  -- The live workspace may already have been normalised by the one-time
+  -- operational repair. Keep this migration safe in either state.
+  IF EXISTS (
+    SELECT 1 FROM information_schema.columns
+    WHERE table_schema='public'
+      AND table_name='charis_direct_settings'
+      AND column_name='campaign_editor'
+  ) THEN
+    UPDATE public.charis_direct_settings
+    SET editor_mode=campaign_editor
+    WHERE campaign_editor IN ('lit-pigeon','legacy');
 
-ALTER TABLE public.charis_direct_settings DROP CONSTRAINT IF EXISTS charis_direct_settings_campaign_editor_check;
-
-ALTER TABLE public.charis_direct_settings
-  DROP COLUMN IF EXISTS campaign_editor;
+    ALTER TABLE public.charis_direct_settings
+      DROP CONSTRAINT IF EXISTS charis_direct_settings_campaign_editor_check;
+    ALTER TABLE public.charis_direct_settings
+      DROP COLUMN campaign_editor;
+  END IF;
+END;
+$migration$;
 
 CREATE OR REPLACE FUNCTION public.charis_direct_editor_preference_save_113(
   p_org uuid,
