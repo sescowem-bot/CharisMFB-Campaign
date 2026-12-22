@@ -28,12 +28,18 @@ function pageFiles(directory){
   return entry.isDirectory()?pageFiles(full):entry.isFile()&&entry.name==='page.tsx'?[full]:[];
  });
 }
-test('every dashboard page uses the shared workspace shell or redirects to its canonical page',()=>{
- const pages=pageFiles(new URL('../app/dashboard',import.meta.url).pathname);
- assert.ok(pages.length>=30);
- for(const file of pages){
-  const source=readFileSync(file,'utf8');
-  const canonicalRedirect=source.includes("redirect('/dashboard/tasks")||source.includes("redirect(`/dashboard/tasks")||source.includes("redirect('/admin/providers'");
-  if(!canonicalRedirect)assert.match(source,/WorkspaceShell/,file+' must use the shared workspace shell');
+test('every dashboard and admin page uses the shared workspace shell or redirects canonically',()=>{
+ const areas=[
+  {directory:'app/dashboard',minimum:30,allowRedirect:true},
+  {directory:'app/admin',minimum:8,allowRedirect:false}
+ ];
+ for(const area of areas){
+  const pages=pageFiles(new URL('../'+area.directory,import.meta.url).pathname);
+  assert.ok(pages.length>=area.minimum,area.directory+' page inventory unexpectedly shrank');
+  for(const file of pages){
+   const source=readFileSync(file,'utf8');
+   const canonicalRedirect=area.allowRedirect&&(source.includes("redirect('/dashboard/tasks")||source.includes("redirect(`/dashboard/tasks")||source.includes("redirect('/admin/providers'"));
+   if(!canonicalRedirect)assert.match(source,/WorkspaceShell/,file+' must use the shared workspace shell');
+  }
  }
 });
